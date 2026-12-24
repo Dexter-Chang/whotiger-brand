@@ -1,0 +1,55 @@
+name: 更新筆記
+
+on:
+  schedule:
+    - cron: "0 19 * * *"   # 每天 UTC 19:00 = 台灣時間凌晨 3:00（GitHub 排程可能晚幾分鐘到一小時）
+  workflow_dispatch:        # 想馬上更新：到 Actions 頁按 Run workflow
+  push:
+    branches: [main]
+    paths:                  # 改了版面或設定，也重新產生一次
+      - build.py
+      - site.yaml
+      - static/**
+      - requirements.txt
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-notes
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 取出品牌頁
+        uses: actions/checkout@v4
+
+      - name: 取出公開筆記
+        uses: actions/checkout@v4
+        with:
+          repository: Dexter-Chang/tiger-notes-public
+          path: _notes
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安裝套件
+        run: pip install -r requirements.txt
+
+      - name: 產生網站
+        run: python build.py --notes _notes --out public
+
+      - name: 有變動才 commit
+        run: |
+          git add public
+          if git diff --cached --quiet; then
+            echo "筆記沒有變動，不用更新。"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "自動更新筆記（tiger-notes-public $(git -C _notes rev-parse --short HEAD)）"
+          git push

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>搬移專案資料夾：venv、git worktree 與雜湊驗證｜WhoTiger</title>
+<meta name="description" content="專案資料夾裡常藏著絕對路徑，搬之前先查誰引用它，搬的時候用改名，搬完用雜湊和 git 狀態證明內容沒變。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#powershell">PowerShell</a></div>
+<h1>搬移專案資料夾：venv、git worktree 與雜湊驗證</h1>
+<div class="meta">PowerShell・建立 2026-12-01・更新 2026-12-09</div>
+<div class="tags"><span>#windows</span><span>#powershell</span><span>#git</span><span>#python</span><span>#檔案系統</span></div>
+<div class="summary">專案資料夾裡常藏著絕對路徑，搬之前先查誰引用它，搬的時候用改名，搬完用雜湊和 git 狀態證明內容沒變。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>內容來自這次實際搬移 15 個資料夾的過程（Windows 11、PowerShell 7、git 2.53.0.windows.1）。沒有另外查官方文件。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>搬之前：查誰引用這個路徑</h3>
+<ul>
+<li>AI 工具設定：<code>~/.claude/settings.json</code>、hooks、<code>push-allowlist.txt</code>、排程任務的 <code>SKILL.md</code>、<code>~/.codex/config.toml</code>、桌面版 Claude 設定。</li>
+<li>系統：工作排程、啟動項目、啟動捷徑、環境變數與 <code>PATH</code>、Windows 服務、正在執行的行程指令列。</li>
+<li>資料夾內部：venv、editable 安裝、git worktree、符號連結、寫死絕對路徑的腳本。</li>
+<li>「停滯」要看最新檔案時間。<strong>自己的檢查動作也會改時間</strong>（見下方 git 索引）。</li>
+</ul>
+<h3>哪些東西會因為搬移而壞掉</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>東西</th>
+<th>為什麼</th>
+<th>處理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>git worktree</td>
+<td>worktree 裡的 <code>.git</code> 是一個文字檔，寫著主 repo 的絕對路徑</td>
+<td>在主 repo 新位置跑 <code>git worktree repair</code>（本次實測通過）</td>
+</tr>
+<tr>
+<td>editable 安裝</td>
+<td><code>site-packages</code> 裡的 <code>__editable__*.pth</code> 和 <code>direct_url.json</code> 記著原始碼路徑</td>
+<td>重新啟用時在 venv 重跑 <code>pip install -e .</code>（本次只查到路徑，沒有實測壞掉與修復）</td>
+</tr>
+<tr>
+<td>venv 的啟動腳本</td>
+<td><code>activate.bat</code>、<code>pip.exe</code> 通常寫死建立時的路徑（一般行為，本次未實測）</td>
+<td>改用 <code>venv\Scripts\python.exe -m pip</code>，或重建 venv</td>
+</tr>
+<tr>
+<td>AI 工具的路徑設定</td>
+<td>信任清單、開啟偏好依路徑記錄</td>
+<td>視需要重新設定</td>
+</tr>
+</tbody>
+</table></div>
+<p>git 的 remote 與 repo 本地設定放在 <code>.git</code> 裡，會跟著資料夾走。</p>
+<h3>用改名搬移</h3>
+<p>同一顆磁碟上，<code>[System.IO.Directory]::Move</code> 只改目錄的名稱位置，不複製檔案內容；本次 15 個資料夾（含約 1.26 GB 的一個）都是這樣搬，沒有出現搬一半的情況。跨磁碟不適用。</p>
+<h3>怎麼證明內容沒變</h3>
+<ul>
+<li>搬前、搬後各做一次快照：每個檔案的相對路徑、大小、SHA-256，加上子資料夾清單、連結指向。兩份快照比對差異要是 0。</li>
+<li>檔案用 <code>\\?\</code> 前置詞開啟，叫 <code>nul</code> 的檔案和長路徑才讀得到。</li>
+<li>PowerShell 7 的 <code>Get-ChildItem -Recurse</code> 預設不跟著符號連結走進去，連結另外記錄指向。</li>
+<li>git repo 另外比對 HEAD 和 <code>git status</code>；有 worktree 的再比對 <code>git diff HEAD</code> 的雜湊。</li>
+</ul>
+<h3>唯讀檢查時別讓 git 改到索引</h3>
+<p><code>git status</code> 可能順手更新索引檔（<code>.git/index</code>）。加 <code>--no-optional-locks</code>，或設環境變數 <code>GIT_OPTIONAL_LOCKS=0</code>，可以避免。本次第一輪沒加，之後看到 7 個 worktree 索引檔的時間變成當天，推測就是這個原因。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>venv（virtual environment）</td>
+<td>虛擬環境</td>
+<td>Python 專案專用的獨立套件環境。</td>
+</tr>
+<tr>
+<td>editable install</td>
+<td>可編輯安裝</td>
+<td><code>pip install -e .</code>：套件不複製進環境，而是指向原始碼資料夾。</td>
+</tr>
+<tr>
+<td>git worktree</td>
+<td>工作樹</td>
+<td>同一個 repo 的額外工作資料夾，共用版本資料。</td>
+</tr>
+<tr>
+<td><code>git worktree repair</code></td>
+<td>修復工作樹指向</td>
+<td>資料夾搬移後，重新寫好主 repo 與 worktree 之間的路徑。</td>
+</tr>
+<tr>
+<td><code>GIT_OPTIONAL_LOCKS</code></td>
+<td>git 選用鎖定開關</td>
+<td>設為 <code>0</code> 時，<code>git status</code> 這類指令不順手更新索引。</td>
+</tr>
+<tr>
+<td><code>[System.IO.Directory]::Move</code></td>
+<td>.NET 搬移資料夾</td>
+<td>同磁碟上等於改名；目的地已存在會失敗。</td>
+</tr>
+<tr>
+<td>SHA-256</td>
+<td>雜湊函數</td>
+<td>內容指紋，內容相同指紋就相同。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<ol>
+<li>確認目的地不存在、沒有行程在用，記下搬前快照（有 worktree 的，每個 worktree 的 HEAD、狀態、diff 也要記）。</li>
+<li>搬移：<pre><code class="language-powershell">[System.IO.Directory]::Move('C:\Projects\&lt;名稱&gt;', 'C:\Projects\&lt;分類&gt;\&lt;名稱&gt;')
+</code></pre>
+</li>
+<li>做搬後快照並比對，不一致就停下來。</li>
+<li>有 worktree 時修復指向：<pre><code class="language-powershell">git -C 'C:\Projects\&lt;分類&gt;\&lt;名稱&gt;' worktree repair
+</code></pre>
+本次輸出每個 worktree 一行 <code>repair: .git file broken: &lt;路徑&gt;</code>，結束碼 0；意思是它找到壞掉的指向並處理，不能只看到 broken 就以為失敗，要自己核對。</li>
+<li>核對每個 worktree：<pre><code class="language-powershell">git -C '&lt;worktree 路徑&gt;' --no-optional-locks status --porcelain
+</code></pre>
+</li>
+</ol>
+<h2>心得與注意事項</h2>
+<ul>
+<li>分批做，每批先列清單確認，出問題時範圍小。</li>
+<li><code>git worktree repair</code> 會改寫 worktree 資料夾裡的 <code>.git</code> 檔，那些資料夾可能在專案目錄外面（本次在 <code>~/.codex/worktrees</code>）。</li>
+<li>檔案數很多時快照很花時間：64,294 個檔案、約 890 MB 的資料夾，前後兩次快照超過 10 分鐘，要用背景執行。</li>
+<li>很快就會重新啟用的專案，搬移要付修 venv 的成本；本次 5 個 demo 因此留在原位。</li>
+<li>重建 venv 需要刪舊檔，屬於另一個要確認的動作。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/powershell/Windows-%E4%BF%9D%E7%95%99%E6%AA%94%E5%90%8D-nul-%E6%AA%94%E6%A1%88%E6%80%8E%E9%BA%BC%E5%88%AA%E9%99%A4/" rel="noopener">Windows 保留檔名：nul 檔案怎麼刪除</a>：<code>\\?\</code> 前置詞的用法</li>
+<li><a href="../../../notes/powershell/%E5%90%8C%E4%B8%80%E5%80%8B%E6%8C%87%E4%BB%A4%E8%A3%9D%E4%BA%86%E5%A4%9A%E4%BB%BD-PATH-%E9%A0%86%E5%BA%8F%E8%88%87-fnm-%E6%9A%AB%E6%99%82%E8%B7%AF%E5%BE%91/" rel="noopener">同一個指令裝了多份：PATH 順序與 fnm 暫時路徑</a>：連結類型與路徑解讀</li>
+<li><a href="../../../notes/python/pandas-3-%E5%AD%97%E4%B8%B2%E6%AC%84%E4%BD%8D%E7%9A%84%E7%BC%BA%E5%80%BC%E8%AE%8A-NaN-not-%E5%88%A4%E6%96%B7%E5%A4%B1%E6%95%88/" rel="noopener">pandas 3 字串欄位的缺值變 NaN：not 判斷失效</a>：資料夾改名後 venv 的 pip.exe 寫死舊路徑而失效的實例</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-01：建立（來源：Claude 對話中實際整理 <code>C:\Projects</code>）</li>
+<li>2026-12-09：相關筆記加入 pandas 3 缺值筆記（同次除錯遇到 venv 因資料夾改名失效）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/powershell/%E6%90%AC%E7%A7%BB%E5%B0%88%E6%A1%88%E8%B3%87%E6%96%99%E5%A4%BE-venv-git-worktree-%E8%88%87%E9%9B%9C%E6%B9%8A%E9%A9%97%E8%AD%89.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>先問對問題：問題規格書與思考習慣｜WhoTiger</title>
+<meta name="description" content="叫 AI 做事前，先把問題拆成目標、限制、障礙，再寫出可以驗證的成功標準，最後才想方案。這份「問題規格書」能讓 AI 一次做對。再加上一套思考方法（思考習慣），AI 會主動建議從哪些角度看問題，人也會跟著學會。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
+<h1>先問對問題：問題規格書與思考習慣</h1>
+<div class="meta">AI・建立 2026-11-29</div>
+<div class="tags"><span>#提問</span><span>#問題規格書</span><span>#思考習慣</span><span>#需求</span><span>#deep-question</span></div>
+<div class="summary">叫 AI 做事前，先把問題拆成目標、限制、障礙，再寫出可以驗證的成功標準，最後才想方案。這份「問題規格書」能讓 AI 一次做對。再加上一套思考方法（思考習慣），AI 會主動建議從哪些角度看問題，人也會跟著學會。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>課程錄影逐字稿</td>
+<td>李佳達《AI 超級大腦》體驗課（兩段）</td>
+<td>2026-11-29 讀</td>
+<td>本機逐字稿（未公開）</td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>逐字稿是自動語音辨識，有錯字。學員案例與成效數字都是講者自述，沒有查證。課程內容用自己的話整理。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>人的角色：出題目和驗收</h3>
+<p>講者舉一位六十多歲的法師為例：他想用 AI 重做寺廟的法會系統，第一個念頭卻是先去學 Python，結果第一題就卡住。講者的建議是：不用自己變成工程師，要當的是「出題目、會驗收」的人。和 AI 一起討論出開發規格，讓 AI 去寫，自己負責檢查做出來的是不是想要的。</p>
+<h3>問對問題：目標、限制、障礙</h3>
+<p>任何問題都先拆成三塊：</p>
+<ul>
+<li><strong>目標</strong>：具體、可量化、可執行。</li>
+<li><strong>限制</strong>：改變不了、或不想改變的條件。</li>
+<li><strong>障礙</strong>：自己有能力改變的事。要找的是「對的那個障礙」去處理它。</li>
+</ul>
+<p>講者用鐵達尼號舉例：救生艇不夠是改變不了的限制，真正的障礙是掉進海裡會失溫，所以重點是想辦法撐到救援來，而不是去搶救生艇。</p>
+<p>同一件事，目標不同，解法就完全不同。例如幼兒園老師每週傳一大包活動照片：講者的目標是「每週處理不超過 10 分鐘」，但她母親的目標可能是「每個小孩的照片都留著」。</p>
+<h3>問題規格書：先定義問題，再想方案</h3>
+<pre><code class="language-mermaid">flowchart LR
+  A[痛點] --&gt; B[目標&lt;br/&gt;具體可量化]
+  B --&gt; C[限制&lt;br/&gt;改不了的]
+  C --&gt; D[障礙&lt;br/&gt;能改的]
+  D --&gt; E[成功標準&lt;br/&gt;可驗證]
+  E --&gt; F[方案&lt;br/&gt;逐項對應成功標準]
+  F --&gt; G[開發規格&lt;br/&gt;交給 AI 做]
+</code></pre>
+<p><em>圖說：</em> 問題規格書的順序。最常被跳過的是「成功標準」，有了它才能判斷方案和成品合不合格。</p>
+<p>照片的例子：</p>
+<ul>
+<li><strong>成功標準</strong>：執行一次就跑完全部流程、孩子的辨識率超過 90%、本機暫存自動清空、Google 相簿出現分類好的相簿、每月費用 0 元。</li>
+<li><strong>方案</strong>：偵測到老師更新相簿就下載，用最便宜的模型比對自己孩子的臉，有比中的才上傳到自己的雲端相簿，最後清掉本機檔案。</li>
+</ul>
+<p>直接把問題丟給 AI，常會得到「有雷」的方案，例如請老師幫每張照片標上小孩名字。AI 不懂真實生活，這種方案會讓家長被當成「恐龍家長」。</p>
+<p>問題規格書不只能用在開發，也能處理人生決定。例如考慮辭職開店，可以排 30／60／90 天的驗證計畫，並先釐清是工作倦怠想離開，還是真的想經營這門生意。</p>
+<h3>思考習慣：讓 AI 從多個角度看問題</h3>
+<p>講者把 Minerva 大學整理的 76 個思考習慣（分批判、創意、溝通、互動四大類）餵給 AI。之後 AI 會主動建議「這件事該用哪個思考習慣」，人用多了也跟著學會。課堂舉的例子：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>思考習慣</th>
+<th>怎麼用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>受眾</td>
+<td>一份問卷依讀者分開整理（講師、助教、主辦、招生），每條建議附原始編號可回查，收穫用學員原話、不改寫</td>
+</tr>
+<tr>
+<td>多層次分析</td>
+<td>設備故障分硬體、軟體、設備間通訊、廠務環境四層，逐層檢查</td>
+</tr>
+<tr>
+<td>問對問題</td>
+<td>業務報價時多問一句「買回去要讓誰滿意」：客戶的客戶是誰</td>
+</tr>
+<tr>
+<td>限制條件＋決策樹</td>
+<td>列出自己的生存、現金流、精力、年齡風險限制，畫出各選項在不同情境的結果，違反限制的直接排除</td>
+</tr>
+<tr>
+<td>系統描繪</td>
+<td>把影響目標的所有因素、流程、卡關點和流失點畫成系統圖，再對著圖一點一點討論優先順序</td>
+</tr>
+<tr>
+<td>證據基礎</td>
+<td>看出投資人重視過去的實績，簡報就從「市場多大」改成「做過什麼、錢會怎麼用」</td>
+</tr>
+<tr>
+<td>差距分析</td>
+<td>先抓出現況和目標差在哪，才知道該補什麼</td>
+</tr>
+</tbody>
+</table></div>
+<p>另一種簡單的用法是請 AI「四大類各挑一個思考習慣來分析」，避免只從一個角度看問題（多元思維模型）。</p>
+<h3>三種 AI</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>種類</th>
+<th>加了什麼</th>
+<th>給的答案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>通用 AI</td>
+<td>什麼都沒加</td>
+<td>大方向，常是「正確的廢話」</td>
+</tr>
+<tr>
+<td>超級大腦</td>
+<td>思考習慣</td>
+<td>診斷問題出在哪</td>
+</tr>
+<tr>
+<td>專業分身（如 AI 財務長）</td>
+<td>思考習慣＋專業知識庫</td>
+<td>可執行、可量化檢驗的建議</td>
+</tr>
+</tbody>
+</table></div>
+<h3>讓人也一起進步</h3>
+<ul>
+<li><strong>AI 虛假掌握感</strong>：講者引用一份 MIT 研究，沒有主動參與時大腦其實沒在運作，離開 AI 就什麼都不會。</li>
+<li>很多人 AI 回一次就不知道怎麼接，其實多追問 3～4 輪，答案就會越來越貼近需求。</li>
+<li><strong>陪練助手</strong>：拿真實的商業個案和 AI 辯論，分初、中、高三種難度，高難度會一直挑戰你的論點。</li>
+<li><strong>「拷問我」</strong>：自己講不清楚需求時，反過來讓 AI 一題一題問你。</li>
+<li>新手的學法是拿自己真實的痛點，每天做一個小任務。只看課程影片學不會。</li>
+<li>講者對使用 AI 的期待：讓 AI 幫你解決超出自己能力範圍的問題。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>問題規格書</td>
+<td>—</td>
+<td>痛點、目標、限制、障礙、成功標準、方案依序寫下的需求文件，寫好再交給 AI 開發。</td>
+</tr>
+<tr>
+<td>思考習慣（habits of mind）</td>
+<td>—</td>
+<td>Minerva 大學整理的 76 個思考方法，分批判、創意、溝通、互動四類。</td>
+</tr>
+<tr>
+<td>限制與障礙</td>
+<td>—</td>
+<td>限制是改變不了的條件；障礙是有能力改變、該去處理的事。</td>
+</tr>
+<tr>
+<td>決策樹</td>
+<td>—</td>
+<td>把每個選項在不同情境下的結果畫成樹狀圖，用來比較與排除。</td>
+</tr>
+<tr>
+<td>差距分析（gap analysis）</td>
+<td>—</td>
+<td>比較現況和目標，找出中間缺了什麼。</td>
+</tr>
+<tr>
+<td>系統描繪</td>
+<td>—</td>
+<td>把影響某個目標的所有因素和流程畫成系統圖。</td>
+</tr>
+<tr>
+<td>AI 虛假掌握感</td>
+<td>—</td>
+<td>用 AI 時以為自己會了，離開 AI 卻什麼都不會。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li>問題規格書和 deep-question skill 的想法很接近：都是先把問題想深，再動手。差別在規格書把「成功標準」明確寫出來，正好對上自己原型「固定驗收方式」的點子。</li>
+<li>「成功標準要可驗證」也適用自己的 AI：某個自寫 skill 的「送出前自我檢查」就是一份寫死的成功標準。</li>
+<li>76 個思考習慣的清單在付費課裡，體驗課只看到架構和幾個例子。Minerva 大學公開的資料可以另外查（未查證）。</li>
+<li>學員案例裡的業績倍數、募資金額都是講者轉述，只能當作舉例。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/AI-%E7%AD%94%E6%A1%88%E5%A4%AA%E6%99%AE%E9%80%9A-%E5%95%8F%E9%A1%8C%E5%9C%A8%E6%8F%90%E5%95%8F-%E6%B7%B1%E5%BA%A6%E6%8F%90%E5%95%8F%E8%A8%AD%E8%A8%88%E5%B8%AB-Skill/" rel="noopener">AI 答案太普通：問題常在提問，「深度提問設計師」Skill 的做法</a>：同樣是「先把問題想深」，自己做的 deep-question skill</li>
+<li><a href="../../../notes/ai/%E8%AE%93-AI-%E6%87%82%E4%BD%A0%E7%9A%84%E8%A8%98%E6%86%B6%E7%B3%BB%E7%B5%B1-%E4%B8%89%E5%B1%A4%E8%A8%98%E6%86%B6-%E5%85%AD%E7%A8%AE%E8%A8%98%E6%86%B6%E8%88%87%E8%AA%AA%E6%98%8E%E6%9B%B8/" rel="noopener">讓 AI 懂你的記憶系統：三層記憶、六種記憶與說明書</a>：同一批課程整理出的筆記</li>
+<li><a href="../../../notes/ai/AI-%E7%9F%A5%E8%AD%98%E5%BA%AB%E5%89%8D%E8%99%95%E7%90%86-%E8%BD%89-Markdown-%E6%AE%B5%E8%90%BD%E6%91%98%E8%A6%81%E8%88%87%E5%9C%96%E8%A1%A8%E8%BD%89%E6%96%87%E5%AD%97/" rel="noopener">AI 知識庫前處理：轉 Markdown、段落摘要與圖表轉文字</a>：專業分身需要的知識庫怎麼做（同一位講者）</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-29：建立（來源：李佳達體驗課逐字稿與截圖說明）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/%E5%85%88%E5%95%8F%E5%B0%8D%E5%95%8F%E9%A1%8C-%E5%95%8F%E9%A1%8C%E8%A6%8F%E6%A0%BC%E6%9B%B8%E8%88%87%E6%80%9D%E8%80%83%E7%BF%92%E6%85%A3.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用 RapidOCR 解析手機截圖：文字框與常見辨識錯誤｜WhoTiger</title>
+<meta name="description" content="OCR 只給你一堆「文字框」，要靠座標排成一列一列、再用規則抓欄位；把「讀字」和「判斷」分開，規則就能用真實輸出當測試資料，不必每次跑模型。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#python">Python</a></div>
+<h1>用 RapidOCR 解析手機截圖：文字框與常見辨識錯誤</h1>
+<div class="meta">Python・建立 2026-11-07・更新 2026-11-14</div>
+<div class="tags"><span>#python</span><span>#ocr</span><span>#rapidocr</span><span>#windows</span><span>#記帳</span></div>
+<div class="summary">OCR 只給你一堆「文字框」，要靠座標排成一列一列、再用規則抓欄位；把「讀字」和「判斷」分開，規則就能用真實輸出當測試資料，不必每次跑模型。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>實際程式在 <code>C:\Projects\&lt;project&gt;\tools\expense-ocr\expense_parser.py</code>。下面的數字都是這次在 RapidOCR 3.10.0、中信與 LINE錢包截圖上的實測，換版本或換版面要重測。</p>
+<h2>核心觀念</h2>
+<h3>OCR 的輸出是文字框，不是一段文字</h3>
+<p>RapidOCR 回傳三個平行清單：<code>boxes</code>（四個角的座標）、<code>txts</code>（文字）、<code>scores</code>（信心分數）。同一列的「標籤」和「值」常被切成兩個框，也可能黏成一個框，所以不能假設格式固定：</p>
+<ul>
+<li><code>交易時間：2</code> 和 <code>2026/01/0209:15</code> 是兩個框</li>
+<li><code>交易時間：2026/01/0318:40</code> 是一個框</li>
+</ul>
+<p><strong>做法：</strong> 先依框的垂直中心排成列，同一列由左到右接起來，再對「列」做比對。這樣兩種切法都走同一條路。</p>
+<h3>三種比對範圍要分清楚</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>要抓什麼</th>
+<th>比對範圍</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>金額 <code>NT$120</code></td>
+<td>單一文字框，整個框完全符合</td>
+<td>旁邊視窗的 <code>次NT$450 ..</code> 不能算；同一列有別的字也不受影響</td>
+</tr>
+<tr>
+<td>交易時間</td>
+<td>整列</td>
+<td>標籤和值常分開</td>
+</tr>
+<tr>
+<td>商店名稱</td>
+<td>標籤右邊緊鄰的一個框</td>
+<td>再右邊可能是別的視窗的字</td>
+</tr>
+</tbody>
+</table></div>
+<h3>一張長圖切成多則：以金額當分隔點</h3>
+<p>每則通知都有一個大字金額，所以「從這個金額到下一個金額之前」就是一則。欄位只在這個範圍內找，不會抓到別則的時間。</p>
+<h2>常見辨識錯誤與處理</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>現象</th>
+<th>例子</th>
+<th>處理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>殘字</td>
+<td><code>交易時間：2</code> 多一個 2</td>
+<td>不去刪，用正規表示式直接找 <code>20\d{2}</code> 開頭的日期</td>
+</tr>
+<tr>
+<td>日期時間黏住</td>
+<td><code>2026/01/0209:15</code></td>
+<td>日期固定兩位數，時間前的空白設成可有可無</td>
+</tr>
+<tr>
+<td>商店換行</td>
+<td><code>範例電子支付股份有限公</code> + <code>司</code></td>
+<td>下一列夠近、又比標籤縮排，才接回來</td>
+</tr>
+<tr>
+<td>說明文字也以標籤開頭</td>
+<td><code>商店名稱僅供参考</code></td>
+<td>內容含「僅供」就排除，只有開頭比對不夠</td>
+</tr>
+<tr>
+<td>右邊露出下一張卡片</td>
+<td>直書的 <code>中信信貸與你同在</code></td>
+<td>濾掉 x 超過畫面 85% 的框，以及高度大於寬度三倍的直書框</td>
+</tr>
+<tr>
+<td>全形符號</td>
+<td><code>：</code>、<code>１</code></td>
+<td>先用 <code>unicodedata.normalize("NFKC", text)</code> 轉半形，規則只寫一種</td>
+</tr>
+<tr>
+<td>簡體錯字</td>
+<td><code>参考</code>、<code>消费</code></td>
+<td>只出現在小字說明，不影響欄位，不處理</td>
+</tr>
+</tbody>
+</table></div>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OCR</td>
+<td>光學文字辨識</td>
+<td>從圖片讀出文字。</td>
+</tr>
+<tr>
+<td>RapidOCR</td>
+<td>本機 OCR 工具</td>
+<td>Python 套件，用 ONNX Runtime 跑模型，在自己電腦上辨識、不用外送圖片。</td>
+</tr>
+<tr>
+<td>ONNX Runtime</td>
+<td>模型執行引擎</td>
+<td>執行 ONNX 格式模型的程式庫，不需要 GPU 也能跑。</td>
+</tr>
+<tr>
+<td>信心分數（score）</td>
+<td>辨識把握度</td>
+<td>OCR 對每個文字框給的 0～1 分數；這次把關鍵欄位低於 0.9 的標待確認。</td>
+</tr>
+<tr>
+<td>NFKC</td>
+<td>Unicode 正規化</td>
+<td>把全形字元等相容字元轉成標準寫法。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<ol>
+<li>建專案外的虛擬環境並安裝（固定版本，日後才重現得出來）：<pre><code class="language-bash">python -m venv C:\&lt;data-dir&gt;\expense-ocr\.venv
+C:\&lt;data-dir&gt;\expense-ocr\.venv\Scripts\python.exe -m pip install rapidocr==3.10.0 onnxruntime==1.31.1
+</code></pre>
+</li>
+<li>讀圖。路徑有中文時要先讀成 bytes 再解碼：<pre><code class="language-python">import cv2
+import numpy as np
+from rapidocr import RapidOCR
+
+image = cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_COLOR)
+result = RapidOCR()(image)
+for points, text, score in zip(result.boxes, result.txts, result.scores):
+    ...
+</code></pre>
+</li>
+<li>把一次真實輸出存進測試當資料，之後改規則只跑純 Python 測試。</li>
+</ol>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart LR
+  A[截圖] --&gt; B[RapidOCR 文字框]
+  B --&gt; C[濾掉右邊雜訊]
+  C --&gt; D[依高度排成列]
+  D --&gt; E[以金額切成多則]
+  E --&gt; F[抓時間 商店 卡號]
+  F --&gt; G{信心夠且欄位齊}
+  G --&gt;|是| H[記帳]
+  G --&gt;|否| I[標待確認]
+</code></pre>
+<p><em>圖說：</em> 只有 B 這一步需要模型，後面都是可以單獨測試的一般程式。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong><code>cv2.imread</code> 在 Windows 讀不了中文路徑</strong>：會回傳 <code>None</code>，不是丟例外，所以要用上面的 <code>np.fromfile</code> 加 <code>cv2.imdecode</code>，並檢查結果是不是 <code>None</code>。（RapidOCR 直接傳路徑字串時這次讀得到，但為了拿圖片寬度還是自己解碼。）</li>
+<li><strong><code>.txts</code> 沒讀到字時是 <code>None</code></strong>，不是空清單，要先判斷。</li>
+<li><strong>排除雜訊的門檻是這批截圖校準出來的</strong>：85% 這個值對手機截圖有效；另一張截圖右邊疊了聊天視窗，商店值靠「只取緊鄰一個框」才沒被污染。</li>
+<li><strong>信心分數高不代表內容對</strong>：這批裡關鍵欄位多在 0.98 以上，但殘字 <code>2</code> 的框也是 1.00，分數抓不到這種錯，要靠格式檢查。</li>
+<li><strong><code>pythonw</code> 沒有 stdout</strong>：背景執行時 <code>sys.stdout</code> 是 <code>None</code>，log 要自己寫檔。實測 RapidOCR 在 pythonw 底下可正常跑，它的訊息會進我們設定的 log 檔。</li>
+<li>處理速度：這幾張 1080 寬的截圖每張約 1～1.6 秒（CPU），第一次要多幾秒載入模型。</li>
+<li><strong>測試結束清程序要用埠號或 PID</strong>：這次用 <code>taskkill /IM pythonw.exe</code> 加篩選條件清理，範圍太寬，差點影響同名的其他常駐服務，事後確認沒事。比照專案做法用 <code>Get-NetTCPConnection -LocalPort</code> 找到特定程序再停。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/engineering/%E9%9B%A2%E7%B7%9A%E5%90%8C%E6%AD%A5%E8%88%87%E9%87%8D%E8%A9%A6-%E8%BC%83%E6%96%B0%E8%80%85%E7%82%BA%E6%BA%96-%E5%88%AA%E9%99%A4%E6%A8%99%E8%A8%98%E8%88%87%E5%86%AA%E7%AD%89/" rel="noopener">離線同步與重試：較新者為準、刪除標記與冪等</a>：同一個對話，講資料怎麼存才不會重複或遺失</li>
+<li><a href="../../../notes/python/Windows-%E8%B7%AF%E5%BE%91%E5%88%86%E9%9A%94%E7%AC%A6-%E7%94%A8-pathlib-%E6%AF%94%E5%B0%8D%E6%AA%94%E6%A1%88%E6%B8%85%E5%96%AE%E6%9C%83%E8%AA%A4%E5%88%A4/" rel="noopener">Windows 路徑分隔符：用 pathlib 比對檔案清單會誤判</a>：另一個 Windows 路徑的坑</li>
+<li><a href="../../../notes/engineering/%E8%A8%98%E5%B8%B3%E9%85%8D%E5%B0%8D-%E5%85%A9%E7%A8%AE%E9%80%9A%E7%9F%A5%E5%90%88%E6%88%90%E4%B8%80%E7%AD%86%E8%88%87%E7%96%91%E4%BC%BC%E5%90%8C%E4%B8%80%E7%AD%86%E6%8F%90%E7%A4%BA/" rel="noopener">記帳配對：兩種通知合成一筆與疑似同一筆提示</a>：解析出來的通知後來怎麼配成一筆</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-07：建立（來源：Claude Code（標題未公開））</li>
+<li>2026-11-14：相關筆記加入「記帳配對」</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/python/%E7%94%A8-RapidOCR-%E8%A7%A3%E6%9E%90%E6%89%8B%E6%A9%9F%E6%88%AA%E5%9C%96-%E6%96%87%E5%AD%97%E6%A1%86%E8%88%87%E5%B8%B8%E8%A6%8B%E8%BE%A8%E8%AD%98%E9%8C%AF%E8%AA%A4.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

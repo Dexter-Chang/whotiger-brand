@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>手機自動上傳失敗排查：Tailscale 在背景被停掉｜WhoTiger</title>
+<meta name="description" content="2026-11-05 清晨錄的語音沒有傳到電腦。電腦整夜開著、沒睡眠；FolderSync 的錯誤訊息顯示連線是從行動網路位址 10.0.0.23 發出的，不是手機的 Tailscale 位址，證明當時手機的 Tailscale 被 Android 省電機制停掉了。把 Tailscale 電池改成「不受限制」並開「永久">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#network">網路</a></div>
+<h1>手機自動上傳失敗排查：Tailscale 在背景被停掉</h1>
+<div class="meta">網路・建立 2026-11-05</div>
+<div class="tags"><span>#network</span><span>#tailscale</span><span>#foldersync</span><span>#android</span><span>#排查</span></div>
+<div class="summary">2026-11-05 清晨錄的語音沒有傳到電腦。電腦整夜開著、沒睡眠；FolderSync 的錯誤訊息顯示連線是從行動網路位址 <code>10.0.0.23</code> 發出的，不是手機的 Tailscale 位址，證明當時<strong>手機的 Tailscale 被 Android 省電機制停掉了</strong>。把 Tailscale 電池改成「不受限制」並開「永久開啟 VPN」解決（隔天早上待驗證）。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>圖片出處：使用者自己的 Android 手機 與電腦截圖。使用者每做一步就截圖回報，所以整個過程都有畫面可以對照。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>排查的思路：從兩端往中間找</h3>
+<p>一條連線斷了，先分清楚是哪一端的問題，不要直接猜：</p>
+<pre><code class="language-mermaid">flowchart TD
+  S[症狀：錄音沒有逐字稿] --&gt; Q1{電腦有收到檔案嗎？&lt;br/&gt;看 inbox 與 processed.json}
+  Q1 --&gt;|有收到，沒處理| P[查 〈語音處理排程〉 排程]
+  Q1 --&gt;|沒收到| Q2{電腦當時開著嗎？&lt;br/&gt;開機時間、睡眠事件}
+  Q2 --&gt;|關機或睡眠| PC[電腦端問題]
+  Q2 --&gt;|一直開著| Q3{手機那邊失敗原因？&lt;br/&gt;FolderSync 錯誤訊息}
+  Q3 --&gt;|來源位址不是 100.x| TS[手機 Tailscale 沒在跑&lt;br/&gt;→ 電池、永久 VPN、休眠名單]
+  Q3 --&gt;|來源是 100.x 但被拒絕| SMB[電腦 SMB、防火牆、帳號]
+</code></pre>
+<p><em>圖說：</em> 這次實際走過的判斷順序。每一步都有可以查的證據（檔案、事件紀錄、錯誤訊息），而不是推測。這張圖是依對話內容畫的。</p>
+<h3>最關鍵的證據：錯誤訊息裡的來源位址</h3>
+<pre><code>java.net.SocketTimeoutException: failed to connect to /100.64.0.10 (port 445)
+from /10.0.0.23 (port 39098) after 5000ms
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>片段</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SocketTimeoutException</code></td>
+<td>等了一段時間都沒有回應，逾時放棄（不是被拒絕）</td>
+</tr>
+<tr>
+<td><code>/100.64.0.10 (port 445)</code></td>
+<td>要連的是電腦的 Tailscale 位址、SMB 的 445 埠，目標沒錯</td>
+</tr>
+<tr>
+<td><code>from /10.0.0.23</code></td>
+<td><strong>連線從哪個位址發出</strong>。手機的 Tailscale 位址是 <code>100.64.0.11</code>；<code>10.0.0.23</code> 是電信業者分給手機的行動網路位址</td>
+</tr>
+<tr>
+<td><code>after 5000ms</code></td>
+<td>每次嘗試等 5 秒</td>
+</tr>
+</tbody>
+</table></div>
+<p>連線如果有進入 Tailscale，來源一定是 <code>100.64.0.11</code>。來源是行動網路位址，代表手機上<strong>根本沒有 Tailscale 的 VPN</strong>，封包直接往行動網路送，當然找不到 <code>100.64.0.10</code>。</p>
+<h3>為什麼打開 App 之後就好了</h3>
+<p>使用者打開 Tailscale App 做 ping 時，一開始顯示 disconnected，幾秒後變成 connected：這是 App 被叫醒、重新建立連線的過程。之後手動同步只花 4 秒就成功。所以「手動測試都正常」不代表設定沒問題，<strong>要看沒人操作時的結果</strong>。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SocketTimeoutException</td>
+<td>連線逾時</td>
+<td>Java 的錯誤類型：嘗試連線一段時間都沒回應。和「連線被拒絕」不同，通常代表封包根本到不了對方。</td>
+</tr>
+<tr>
+<td>來源位址（source IP）</td>
+<td>發出連線的位址</td>
+<td>錯誤訊息裡 <code>from /…</code> 的部分，可以看出連線走哪張網卡出去。</td>
+</tr>
+<tr>
+<td>事件 1074</td>
+<td>有人下令重開機</td>
+<td>Windows 系統紀錄，會寫是哪個程式、哪個使用者下令重新啟動。</td>
+</tr>
+<tr>
+<td>事件 42／107</td>
+<td>睡眠／喚醒</td>
+<td>Windows 系統紀錄（Kernel-Power），查電腦有沒有睡著。</td>
+</tr>
+<tr>
+<td>背景用量上限</td>
+<td>Samsung 背景限制</td>
+<td>Samsung 電池設定，裡面有「休眠」「深度休眠」兩份名單，名單裡的 App 背景執行受限。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程（實際經過）</h2>
+<h3>第 1 步：使用者發現問題並先自己測試</h3>
+<ul>
+<li>清晨（05:06、05:07）錄的兩段語音沒有產生逐字稿。</li>
+<li>手機 Tailscale App 對 <code>mypc</code> 做 ping：一開始 disconnected，幾秒後 connected。之後手機才能遠端打開資料夾，新的錄音也能自動上傳並產生逐字稿（20:39 那段）。</li>
+<li>疑問：Tailscale 會斷線嗎？不會自動恢復嗎？還是電腦重開過？</li>
+</ul>
+<h3>第 2 步：查電腦端（排除電腦的問題）</h3>
+<pre><code class="language-powershell">(Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddDays(-3); Id=1,42,107,506,507,6005,6006,6008,1074,41}
+Get-Service Tailscale | Select-Object Status, StartType
+tailscale status
+Get-ScheduledTask &lt;語音處理排程&gt; | Get-ScheduledTaskInfo
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>查到的</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>開機時間</td>
+<td>11/5 <strong>13:10</strong>，事件 1074：從開始選單手動重開機。清晨時電腦是開著的</td>
+</tr>
+<tr>
+<td>睡眠／喚醒</td>
+<td>近 3 天<strong>沒有</strong></td>
+</tr>
+<tr>
+<td>Tailscale 服務</td>
+<td>Running、啟動類型自動；<code>tailscale status</code> 看到 phone <code>active; direct</code></td>
+</tr>
+<tr>
+<td>〈語音處理排程〉</td>
+<td>執行中；<code>processed.json</code> 只有 20:39 那段，清晨的錄音<strong>沒有傳到電腦</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>結論：電腦一直在等，是手機沒送出檔案。電腦上 Tailscale 服務的詳細日誌需要系統管理員權限，一般權限讀不到，所以先從手機端找證據。</p>
+<h3>第 3 步：查手機的省電設定</h3>
+<p>使用者照建議逐項檢查：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>檢查項目</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tailscale 電池</td>
+<td>「<strong>最佳化</strong>」 ← 問題所在</td>
+</tr>
+<tr>
+<td>FolderSync 電池</td>
+<td>「不受限制」</td>
+</tr>
+<tr>
+<td>休眠應用程式</td>
+<td>只有翻譯、Google TV，沒有兩者</td>
+</tr>
+<tr>
+<td>深度休眠應用程式（220 個）</td>
+<td>沒有 Tailscale、FolderSync</td>
+</tr>
+<tr>
+<td>永久開啟 VPN</td>
+<td>使用者這時到 VPN 頁開啟（原本是否開著未確認）</td>
+</tr>
+</tbody>
+</table></div>
+<h3>第 4 步：看 FolderSync 的歷史與錯誤</h3>
+<ul>
+<li>11/5 05:09、05:11 兩次「即時同步」失敗，各卡約 1 分半；20:39 手動同步 4 秒成功。</li>
+<li>點開 05:11 的失敗紀錄 →「錯誤」：<code>SocketTimeoutException … from /10.0.0.23</code>，證實當時 Tailscale 沒在運作。</li>
+<li>更早的紀錄：10/26、10/29、10/30 中午 12:00 的「排程」同步也失敗，但圖示是<strong>問號</strong>、10 秒就結束，和這次的逾時不同，原因待查。10/25、10/29 凌晨有成功的紀錄。</li>
+</ul>
+<h3>第 5 步：修正並補傳</h3>
+<ol>
+<li>Tailscale 電池改「<strong>不受限制</strong>」（AI 在截圖中發現還是「最佳化」後提醒修改；改好後的畫面沒有截圖，待確認）。</li>
+<li>開「<strong>永久開啟 VPN</strong>」（已開）：設定 → 連接 → 更多連線設定 → VPN → Tailscale 齒輪。</li>
+<li>FolderSync 按「即時同步」手動補傳：兩段清晨的錄音傳到 <code>inbox\&lt;sub&gt;</code>，21:00 已產生逐字稿與摘要，放在 <code>outbox\&lt;sub&gt;</code>、<code>0507</code>。</li>
+</ol>
+<h3>第 6 步：待驗證</h3>
+<ul>
+<li>[ ] 確認 Tailscale 電池已經是「不受限制」。</li>
+<li>[ ] 隔天早上看 FolderSync：無人操作時的同步是綠色，就代表修好了。</li>
+<li>[ ] 點開中午 12:00「問號」失敗的卡片，看錯誤訊息。</li>
+</ul>
+<h2>圖解</h2>
+<h3>使用者一開始的測試畫面</h3>
+<p>這三張也用在 <a href="../../../notes/network/Tailscale-%E8%A8%AD%E5%AE%9A%E7%B8%BD%E8%A6%BD-%E9%9B%BB%E8%85%A6%E8%88%87%E6%89%8B%E6%A9%9F/" rel="noopener">Tailscale 設定總覽</a>：</p>
+<p><em>（截圖未公開：Tailscale 裝置清單）</em></p>
+<p><em>圖說：</em> 手機 Tailscale App 首頁：Connected，Exit Node 是 None，phone 和 mypc 都是綠點。這是使用者打開 App 之後的狀態；在這之前 App 沒在背景運作。</p>
+<p><em>（截圖未公開：對 mypc 做 ping）</em></p>
+<p><em>圖說：</em> ping 電腦的結果：Direct connection，前 4 次 120～146 ms，第 5 次後降到約 40 ms。</p>
+<h3>FolderSync 的歷史與錯誤</h3>
+<p><em>（截圖未公開：FolderSync 歷史：清晨兩次失敗、晚上成功）</em></p>
+<p><em>圖說：</em> FolderSync 的 folderpair「SD CARD &gt; SMB2」歷史紀錄。最上面綠色是 11/5 20:39 成功（已傳送 1、4 秒）；下面紅色驚嘆號是 05:11、05:09 失敗（已傳送 0、各約 1 分半）。</p>
+<p><em>（截圖未公開：失敗明細）</em></p>
+<p><em>圖說：</em> 點開 05:11 那次：觸發來源是「即時同步」，已檢查的檔案 0、傳輸 0 B，代表連第一步「列出遠端資料夾」都沒做到。下方「錯誤」可以點開看完整訊息。</p>
+<p><em>（截圖未公開：錯誤訊息：SocketTimeoutException）</em></p>
+<p><em>圖說：</em> 完整錯誤：<code>failed to connect to /100.64.0.10 (port 445) from /10.0.0.23 (port 39098) after 5000ms</code>。重點是 <code>from</code> 後面的來源位址不是 Tailscale 的 <code>100.x</code>，這就是破案的證據。下方有「複製到剪貼簿」可以把整段錯誤貼給 AI。</p>
+<p><em>（截圖未公開：歷史：10/29、10/30）</em></p>
+<p><em>圖說：</em> 往下滑的較早紀錄：10/30、10/29 中午 12:00 的「排程」同步失敗，圖示是<strong>問號</strong>、10 秒結束；中間 10/29 02:13 即時同步成功（傳送 1 個檔案）。</p>
+<p><em>（截圖未公開：歷史：10/25、10/26）</em></p>
+<p><em>圖說：</em> 更早：10/26 中午 12:00 排程同樣是問號失敗；10/25 11:35、06:31 兩次即時同步成功。</p>
+<h3>手機的省電設定</h3>
+<p><img src="../../../assets/%E6%89%8B%E6%A9%9F%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%A4%B1%E6%95%97%E6%8E%92%E6%9F%A5-Tailscale-%E5%9C%A8%E8%83%8C%E6%99%AF%E8%A2%AB%E5%81%9C%E6%8E%89/06-Tailscale-%E9%9B%BB%E6%B1%A0-%E6%9C%80%E4%BD%B3%E5%8C%96.jpg" alt="Tailscale 電池：最佳化"></p>
+<p><em>圖說：</em> Tailscale（版本 1.104.5）的電池設定原本是「<strong>最佳化</strong>」，系統會依使用情況限制它在背景執行。這就是原因，要改成最上面的「不受限制」。</p>
+<p><img src="../../../assets/%E6%89%8B%E6%A9%9F%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%A4%B1%E6%95%97%E6%8E%92%E6%9F%A5-Tailscale-%E5%9C%A8%E8%83%8C%E6%99%AF%E8%A2%AB%E5%81%9C%E6%8E%89/07-FolderSync-%E9%9B%BB%E6%B1%A0-%E4%B8%8D%E5%8F%97%E9%99%90%E5%88%B6.jpg" alt="FolderSync 電池：不受限制"></p>
+<p><em>圖說：</em> 對照：FolderSync 早就設成「不受限制」。只放寬 FolderSync、沒放寬 Tailscale，FolderSync 醒著也連不出去。</p>
+<p><img src="../../../assets/%E6%89%8B%E6%A9%9F%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%A4%B1%E6%95%97%E6%8E%92%E6%9F%A5-Tailscale-%E5%9C%A8%E8%83%8C%E6%99%AF%E8%A2%AB%E5%81%9C%E6%8E%89/08-%E8%83%8C%E6%99%AF%E7%94%A8%E9%87%8F%E4%B8%8A%E9%99%90.jpg" alt="背景用量上限"></p>
+<p><em>圖說：</em> Samsung「背景用量上限」頁：「讓未使用的應用程式進入休眠」是關的，休眠應用程式 2 個、深度休眠應用程式 220 個。</p>
+<p><em>（截圖未公開：休眠應用程式）</em></p>
+<p><em>圖說：</em> 休眠應用程式只有翻譯和 Google TV，沒有 Tailscale、FolderSync。</p>
+<p><em>（截圖未公開：深度休眠：F 開頭）</em></p>
+<p><em>圖說：</em> 深度休眠清單 F 開頭的部分：Files by Google、Fit、Fitbit…，沒有 FolderSync。</p>
+<p><em>（截圖未公開：深度休眠：S～T 開頭）</em></p>
+<p><em>圖說：</em> 深度休眠清單 S～T 開頭：Stremio、Tandem、Teams…TikTok，沒有 Tailscale（照字母它會排在 Tandem 附近）。</p>
+<p><em>（截圖未公開：深度休眠：T～U 開頭）</em></p>
+<p><em>圖說：</em> 接續 T～U 開頭：（App 名稱略），同樣沒有 Tailscale。</p>
+<h3>補傳後電腦端的結果</h3>
+<p><em>（截圖未公開：電腦 inbox 收到補傳的錄音）</em></p>
+<p><em>圖說：</em> 手動同步後，電腦的 <code>C:\&lt;data-dir&gt;\&lt;sub&gt;\inbox\&lt;sub&gt;</code> 出現 <code>語音 &lt;日期_時間&gt;.m4a</code>、<code>語音 &lt;日期_時間&gt;.m4a</code>，修改時間是錄音當下的 05:06、05:07。</p>
+<p><em>（截圖未公開：電腦 outbox 產生逐字稿資料夾）</em></p>
+<p><em>圖說：</em> 處理完後 <code>outbox\&lt;sub&gt;\1105</code> 底下有 <code>0506</code>、<code>0507</code>、<code>2039</code> 三個資料夾，每個裡面是音檔、逐字稿、摘要。補傳的錄音依檔名時間歸到 <code>0506</code>、<code>0507</code>。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>錯誤訊息要整段看</strong>。「failed to connect to 100.64.0.10」只說連不到；後半段的 <code>from /10.0.0.23</code> 才說出原因。這種「從哪裡出去」的資訊，在任何連線錯誤裡都值得找。</li>
+<li><strong>先排除電腦端</strong>：開機時間、睡眠事件、服務狀態、檔案有沒有到，幾個指令就能確定是不是電腦的問題，省得在手機上亂改。</li>
+<li><strong>兩個 App 都要放寬</strong>：只有 FolderSync 設「不受限制」不夠，負責連線的 Tailscale 也要。Android 預設是「最佳化」，安裝後不會自己改。</li>
+<li><strong>永久開啟 VPN 是第二道保險</strong>：就算 Tailscale 被停掉，系統也會把它重新啟動。</li>
+<li><strong>手動測試成功不等於自動化沒問題</strong>：手動時人正在用手機，App 是醒的；自動化的問題常常只在「沒人碰手機」的時段出現。</li>
+<li><strong>逐步截圖很有用</strong>：使用者每做一步就截圖回報，AI 才能從畫面看出「Tailscale 還是最佳化」「錯誤是逾時不是被拒絕」「來源位址不對」這些關鍵。之後排查別的問題也照這個方式。</li>
+<li>還沒解決的：中午 12:00 排程的「問號」失敗是另一種錯誤，等看到錯誤訊息再補進這份筆記。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/network/Tailscale-%E8%A8%AD%E5%AE%9A%E7%B8%BD%E8%A6%BD-%E9%9B%BB%E8%85%A6%E8%88%87%E6%89%8B%E6%A9%9F/" rel="noopener">Tailscale 設定總覽：電腦與手機</a>：這次修正的設定在總覽裡的位置</li>
+<li><a href="../../../notes/network/FolderSync-%E7%B6%93-Tailscale-%E7%94%A8-SMB-%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%88%B0%E9%9B%BB%E8%85%A6/" rel="noopener">FolderSync 經 Tailscale 用 SMB 自動上傳到電腦</a>：上傳流程與 FolderSync 設定</li>
+<li><a href="../../../notes/network/Android-%E7%A7%81%E4%BA%BA-DNS-%E8%88%87-Tailscale-DNS-%E7%9A%84%E6%9F%A5%E8%A9%A2%E8%B7%AF%E5%BE%91/" rel="noopener">Android 私人 DNS 與 Tailscale DNS 的查詢路徑</a>：另一個手機端 Tailscale 問題（DNS）</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-05：建立（來源：Claude Code 對話 11/05 段落，使用者的 17 張截圖與電腦端查詢結果）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/network/%E6%89%8B%E6%A9%9F%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%A4%B1%E6%95%97%E6%8E%92%E6%9F%A5-Tailscale-%E5%9C%A8%E8%83%8C%E6%99%AF%E8%A2%AB%E5%81%9C%E6%8E%89.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

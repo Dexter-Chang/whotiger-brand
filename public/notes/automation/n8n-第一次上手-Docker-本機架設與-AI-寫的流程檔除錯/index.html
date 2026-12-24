@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>n8n 第一次上手：Docker 本機架設與 AI 寫的流程檔除錯｜WhoTiger</title>
+<meta name="description" content="用 Docker 在本機起 n8n 3.4.4，實測 omniflow repo 裡 AI 寫的流程檔，發現匯入後網址被換掉、回 500、欄位空白三個問題，修正後跑通。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#automation">自動化</a></div>
+<h1>n8n 第一次上手：Docker 本機架設與 AI 寫的流程檔除錯</h1>
+<div class="meta">自動化・建立 2026-12-07・更新 2026-12-08</div>
+<div class="tags"><span>#n8n</span><span>#自動化</span><span>#webhook</span><span>#docker</span><span>#除錯</span></div>
+<div class="summary">用 Docker 在本機起 n8n 3.4.4，實測 omniflow repo 裡 AI 寫的流程檔，發現匯入後網址被換掉、回 500、欄位空白三個問題，修正後跑通。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>n8n 官方文件：Webhook node</td>
+<td>2026-12-07</td>
+<td><a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>n8n 官方文件：Respond to Webhook</td>
+<td>2026-12-07</td>
+<td><a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.respondtowebhook/" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>n8n 官方文件：Edit Fields (Set)</td>
+<td>2026-12-07</td>
+<td><a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.set/" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>n8n 官方文件：Docker 安裝</td>
+<td>2026-12-07</td>
+<td><a href="https://docs.n8n.io/hosting/installation/docker/" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>圖片出處：使用者自己在本機 n8n（3.4.4）的操作截圖。實測的 repo 是 omniflow，修正 commit <code>95e4c61</code>。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>n8n 是什麼</h3>
+<p>n8n 是<strong>流程自動化（workflow automation）</strong>工具，和 Zapier、Make 同類：在畫布上把一個個<strong>節點（node）</strong>連起來，資料從左往右流，每個節點做一件事（收請求、改欄位、發通知、呼叫 API）。和 Zapier、Make 最大的差別是 n8n 可以<strong>自己架設</strong>，這次就是用 Docker 在本機跑起來。</p>
+<h3>用 Docker 在本機起 n8n</h3>
+<ul>
+<li><strong>映像檔（image）</strong>像安裝光碟，<strong>容器（container）</strong>是用它跑起來的機器，<strong>volume</strong> 是外接硬碟。容器刪掉重建，接回同一個 volume，帳號和流程都還在。</li>
+<li>這次用的指令（官方文件寫的是 <code>-p 5678:5678</code>、volume <code>n8n_data</code>，這裡改成只綁本機、換個 volume 名稱）：<pre><code class="language-bash">docker pull n8nio/n8n:latest
+docker run -d --name n8n-verify -p 127.0.0.1:5678:5678 \
+  -e GENERIC_TIMEZONE=Asia/Taipei -e TZ=Asia/Taipei \
+  -v n8n-verify-data:/home/node/.n8n n8nio/n8n:latest
+</code></pre>
+</li>
+<li><code>127.0.0.1:5678:5678</code> 讓<strong>只有這台電腦</strong>連得到；repo 的 <code>docker-compose.yml</code> 寫 <code>"5678:5678"</code>，區網其他裝置也連得到。</li>
+<li>2026-12-07 拉到的 <code>latest</code> 是 <strong>3.4.4</strong>，也是官方標示的 stable 版。映像檔在 Docker Desktop 顯示 2.17 GB。</li>
+<li>官方 Docker 頁目前標註內容過時，建議改看 Docker Compose 安裝頁（查證時發現）。</li>
+</ul>
+<h3>介面重點</h3>
+<ul>
+<li>第一次開 <code>http://localhost:5678</code> 要建 <strong>owner</strong> 帳號（第一個註冊的人就是管理員）。帳號存在 volume 裡的資料庫，不是 n8n 雲端帳號；email 可以填假的，不會寄驗證信 (未查證)。</li>
+<li>中間上方三個分頁：<strong>Editor</strong>（畫布）、<strong>Executions</strong>（執行紀錄）、<strong>Evaluations</strong>（AI 流程評測）。</li>
+<li>新版 n8n 有很多 AI 入口：n8n Assistant、匯入時跳出的 <strong>MCP connector</strong>（讓 Claude、ChatGPT 直接改流程）。今天都按略過：接上 MCP 等於多開一個讓 AI 改流程的權限入口，要另外決定。</li>
+<li>匯入流程檔：先開一個流程（左側「+」→ New workflow），再按<strong>流程名稱右邊的「⋯」→ Import from File</strong>。左側欄的「+」選單裡沒有匯入。</li>
+</ul>
+<h3>測試網址與正式網址</h3>
+<p>Webhook 節點有兩個網址：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>測試網址 Test URL</th>
+<th>正式網址 Production URL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>路徑</td>
+<td><code>/webhook-test/&lt;path&gt;</code></td>
+<td><code>/webhook/&lt;path&gt;</code></td>
+</tr>
+<tr>
+<td>什麼時候有效</td>
+<td>按 <strong>Execute</strong> 或節點裡的 <strong>Listen for test event</strong> 之後</td>
+<td>流程按 <strong>Publish</strong> 之後</td>
+</tr>
+<tr>
+<td>資料看得到嗎</td>
+<td>畫布上直接看到每個節點的資料</td>
+<td>畫布上不顯示，要到 Executions 看</td>
+</tr>
+<tr>
+<td>用途</td>
+<td>開發、除錯</td>
+<td>給外部程式正式呼叫</td>
+</tr>
+</tbody>
+</table></div>
+<p>實測：按一次 Execute 只收一筆請求，收到後就停止監聽（錯誤訊息的提示也這樣寫）；官方文件沒寫等待時間上限。新版文件都用「publish」，不再說「activate」。</p>
+<h3>Executions：除錯的地方</h3>
+<p>每次執行都會存下每個節點的輸入（INPUT）與輸出（OUTPUT）。點開某一筆，雙擊節點就看得到資料。<strong>Copy to editor</strong> 可以把那次的資料帶回編輯器，用同一筆資料重跑。</p>
+<h3>資料在節點之間怎麼傳</h3>
+<ul>
+<li>Webhook 節點把收到的請求包成 <code>{ headers, params, query, body }</code>，<strong>送來的 JSON 在 <code>body</code> 底下</strong>。後面的節點要寫 <code>$json.body.category</code>，不是 <code>$json.category</code>。</li>
+<li><strong>表達式（expression）</strong>：參數值以 <code>=</code> 開頭、用 <code>{{ }}</code> 包起來的部分才會當 JavaScript 執行，例如 <code>={{ $json.body.priority }}</code>。沒有 <code>{{ }}</code> 的 <code>$json.xxx</code> 只是普通文字。</li>
+<li><strong>Edit Fields (Set)</strong> 節點：新增或改寫欄位。Manual Mapping 模式在畫面上逐欄設定；「Include Other Input Fields」關掉時只輸出這裡設定的欄位，其他輸入資料都丟掉（3.4.4 介面上看到的名稱，官方文件寫成 Include in Output）。</li>
+</ul>
+<h2>實測紀錄：AI 寫的流程檔哪裡壞了</h2>
+<p>omniflow repo 的 <code>workflows/n8n_ticket_triage_workflow.json</code> 是之前請 AI 寫的：Webhook → Set「Annotate Ticket」→ Respond to Webhook。JSON 格式正確，但匯入 n8n 3.4.4 後不能用：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>現象</th>
+<th>原因</th>
+<th>修法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>送到 <code>/webhook-test/omniflow-ticket-triage</code> 一直 404</td>
+<td>原檔 <code>webhookId</code> 和 <code>path</code> 都寫成 <code>omniflow-ticket-triage</code>（不是 UUID），匯入時 n8n 重新產生 webhookId，連路徑也換成一串 UUID</td>
+<td><code>webhookId</code> 改成 UUID、和 <code>path</code> 分開；修正後從介面匯入，路徑保留</td>
+</tr>
+<tr>
+<td>2</td>
+<td>送到正確網址回 <strong>500</strong>：<code>Unused Respond to Webhook node found in the workflow</code></td>
+<td>Webhook 的 <code>responseMode</code> 是 <code>lastNode</code>（When Last Node Finishes），流程裡卻有 Respond to Webhook 節點</td>
+<td>改成 <code>responseNode</code>（Using 'Respond to Webhook' Node）</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Set 節點的欄位是空的</td>
+<td>節點標 <code>typeVersion: 3.4</code>，參數卻是舊版 <code>values.string</code> 寫法；n8n 照 3.4 版的格式（<code>assignments</code>）讀，看不懂的整段丟掉，<strong>不會報錯</strong></td>
+<td>改用 <code>assignments</code> 格式，並從 <code>body</code> 取出欄位</td>
+</tr>
+<tr>
+<td>4</td>
+<td>回覆內容取不到值</td>
+<td><code>responseBody</code> 沒有 <code>{{ }}</code>，而且寫 <code>$json.source_record_id</code>（資料其實在 <code>body</code> 底下）</td>
+<td>改成 <code>={{ { ... } }}</code> 表達式</td>
+</tr>
+</tbody>
+</table></div>
+<p>修正後用 webhook 測試網址實測，回 HTTP 200，5 個欄位齊全（<code>source_record_id</code>、<code>category</code>、<code>priority</code>、<code>workflow_status</code>、<code>handler_team</code>）。</p>
+<p>另一個發現：repo 的 <code>data/sample_ticket_request.json</code> 是送給 <strong>Python API</strong> 的原始工單；Python 處理完送給 n8n 的是 <code>NormalizedRecord</code>（已有 AI 分好的 <code>category</code>、<code>priority</code>），所以測 n8n 要用後者的格式。</p>
+<h3>正式網址與 Python 端到端</h3>
+<ul>
+<li><strong>Publish 前</strong>打正式網址 <code>/webhook/omniflow-ticket-triage</code> 回 404；<strong>Publish 後</strong>回 200，內容和測試網址相同。</li>
+<li>n8n 裡有兩個流程用同一個路徑，但只 Publish 其中一個，正式網址就沒有衝突。</li>
+<li>端到端：啟動 omniflow 的 FastAPI 時<strong>用環境變數臨時帶入</strong> <code>N8N_WEBHOOK_URL</code>（不改 <code>.env</code>；pydantic-settings 讀設定時，環境變數優先於 <code>.env</code> 檔），<code>DATABASE_PATH</code> 指到暫存區，避免在 repo 裡產生資料庫檔：<pre><code class="language-bash">N8N_WEBHOOK_URL="http://127.0.0.1:5678/webhook/omniflow-ticket-triage" \
+DATABASE_PATH="&lt;暫存資料夾&gt;/omniflow.db" \
+venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+</code></pre>
+再把原始工單 POST 到 <code>/api/v1/sync/ticket</code>：mock AI 分類出 <code>billing</code>／<code>high</code>，Python 送給 n8n，n8n 回 200，API 回應的 <code>downstream.workflow</code> 是 <code>status: success</code>、<code>status_code: 200</code>，<code>body_preview</code> 就是 n8n 的回覆。整條 <strong>API → AI 分類 → n8n → 回覆</strong>實際跑通。</li>
+</ul>
+<h2>操作流程</h2>
+<ol>
+<li>開 Docker Desktop，拉映像檔、起容器（見上方指令）。確認有在跑：<pre><code class="language-powershell">docker ps --filter name=n8n-verify
+curl.exe http://localhost:5678/healthz
+</code></pre>
+</li>
+<li>瀏覽器開 <code>http://localhost:5678</code> 建 owner 帳號，AI 助手、MCP 提示都先略過。</li>
+<li>New workflow →「⋯」→ Import from File，選流程檔。</li>
+<li>雙擊每個節點檢查參數：Webhook 的 <strong>Path</strong>、Set 的欄位有沒有值。</li>
+<li>按 <strong>Execute</strong>，從終端機送測試資料：<pre><code class="language-powershell">curl.exe -X POST -H "Content-Type: application/json" --data-binary "@test.json" http://localhost:5678/webhook-test/omniflow-ticket-triage
+</code></pre>
+</li>
+<li>節點全綠就成功；紅色就雙擊看錯誤，或到 Executions 看那一筆。</li>
+<li>要看 n8n 實際存了什麼參數（比對設定檔和匯入後的差異），可以在容器裡匯出（Git Bash 要先關路徑轉換）：<pre><code class="language-bash">MSYS_NO_PATHCONV=1 docker exec n8n-verify n8n export:workflow --id=&lt;流程ID&gt; --output=/tmp/wf.json
+MSYS_NO_PATHCONV=1 docker exec n8n-verify cat /tmp/wf.json
+</code></pre>
+</li>
+</ol>
+<h2>實測紀錄：加上 Switch 分流（自己動手設定）</h2>
+<p>原本 n8n 只負責收件和回覆，判斷都在 Python。改成：Python 的 AI 判斷「這是什麼工單」，<strong>n8n 決定「交給誰、多久內處理」</strong>。路由規則放在 n8n，非工程師也能在畫面上改。</p>
+<p>最後的路線（規則<strong>由上往下比，第一個符合就停</strong>）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>順序</th>
+<th>條件</th>
+<th>路線</th>
+<th>handler_team</th>
+<th>sla_hours</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>priority 是 high <strong>或</strong> urgent</td>
+<td>urgent</td>
+<td>support-tier2</td>
+<td>4</td>
+</tr>
+<tr>
+<td>2</td>
+<td>category 是 billing</td>
+<td>billing</td>
+<td>finance-ops</td>
+<td>24</td>
+</tr>
+<tr>
+<td>3</td>
+<td>category 是 technical（自己在介面上加的）</td>
+<td>technical</td>
+<td>tech-ops</td>
+<td>12</td>
+</tr>
+<tr>
+<td>—</td>
+<td>都不符合（Fallback Output）</td>
+<td>standard</td>
+<td>support-ops</td>
+<td>48</td>
+</tr>
+</tbody>
+</table></div>
+<h3>在介面上怎麼設定</h3>
+<ul>
+<li><strong>Switch 節點</strong>：Mode 選 <strong>Rules</strong>，每條 <strong>Routing Rule</strong> 由「左值（切到 Expression，填 <code>{{ $json.category }}</code>）＋比較方式（String → is equal to）＋右值（<code>technical</code>）」組成；同一條可以放多個條件，用 AND／OR 串起來。打開 <strong>Rename Output</strong> 幫出口取名，畫布上的線就會顯示名稱。<strong>Add Routing Rule</strong> 新增規則，可以拖曳調整順序。</li>
+<li><strong>Fallback Output</strong>：在 Options 設成 <strong>Extra Output</strong>，沒符合任何規則的資料就從多出來的出口走。預設值是 None，會<strong>直接丟掉沒符合的資料</strong>（n8n 原始碼的提示是這樣寫的）。</li>
+<li><strong>分支節點</strong>：從 Switch 的出口圓點拉線到空白處，搜尋 <strong>Edit Fields</strong>，新增欄位：route、handler_team（String）、sla_hours（Number）。再從新節點拉線到 Respond to Webhook。多條分支可以接到同一個 Respond 節點，每筆資料只會走其中一條。</li>
+<li>改完要按 <strong>Publish</strong>，正式網址才會套用新版本。</li>
+</ul>
+<h3>自己設定時踩到的坑</h3>
+<p>新增 Technical 分支時忘了打開 <strong>Include Other Input Fields</strong>。結果路由正確、HTTP 200，但回覆少了 <code>source_record_id</code>、<code>category</code>、<code>priority</code>、<code>workflow_status</code>：這個節點只輸出自己設的 3 個欄位，Respond 讀不到的欄位就被<strong>默默省略，不會報錯</strong>。打開這個開關、再 Publish 一次就修好了。驗收時要<strong>檢查回覆欄位齊不齊</strong>，不能只看有沒有成功。</p>
+<p><img src="../../../assets/n8n-%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%B8%8A%E6%89%8B-Docker-%E6%9C%AC%E6%A9%9F%E6%9E%B6%E8%A8%AD%E8%88%87-AI-%E5%AF%AB%E7%9A%84%E6%B5%81%E7%A8%8B%E6%AA%94%E9%99%A4%E9%8C%AF/06-include-other-fields-off.png" alt="Technical 分支的 Include Other Input Fields 沒打開"></p>
+<p><em>圖說：</em> 自己新增的 Technical 分支節點：sla_hours 設成 Number 12，但下方的「Include Other Input Fields」是關的，所以前面的欄位都沒有帶下去。</p>
+<h3>其他發現</h3>
+<ul>
+<li>介面上新增的 Edit Fields 是 <strong>3.5 版</strong>，之前手寫的是 3.4 版，同一個流程可以混用不同版本。介面一定會用最新版建節點，AI 手寫的流程檔只能猜格式。<strong>從介面建好再匯出，比手寫 JSON 可靠</strong>。</li>
+<li>用 <code>n8n export:workflow</code> 匯出的檔案會附帶 <code>shared</code> 欄位，裡面有擁有者的名字與 email。放進 repo 前只保留 <code>name</code>、<code>nodes</code>、<code>connections</code>、<code>settings</code>。</li>
+<li>用指令切換發布：<code>n8n unpublish:workflow --id=…</code>、<code>n8n publish:workflow --id=…</code>。剛 unpublish 就馬上 publish 另一個同路徑的流程，會出現「There is a conflict with one of the webhooks」；重啟容器後再 publish 就成功了。</li>
+<li>實測：五種工單（technical/low、technical/high、billing/medium、general/low、高優先度）都走到正確路線，欄位齊全。omniflow commit <code>22150a6</code>。</li>
+</ul>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart LR
+  P[Python WorkflowService&lt;br/&gt;POST NormalizedRecord] --&gt; W[Webhook 節點&lt;br/&gt;包成 headers/params/query/body]
+  W --&gt; S[Edit Fields Set&lt;br/&gt;從 body 取 3 欄 + 加 2 欄]
+  S --&gt; R[Respond to Webhook&lt;br/&gt;組成 JSON 回覆]
+  R --&gt;|HTTP 200| P
+</code></pre>
+<p><em>圖說：</em> 修正後的資料流。Python 把整理好的工單送進 Webhook，Set 節點取出工單編號、分類、優先度並加上 <code>workflow_status</code>、<code>handler_team</code>，Respond 節點回覆給 Python。原版壞在三處：Webhook 的網址被換、回覆模式和 Respond 節點衝突、Set 節點欄位是空的。</p>
+<p><img src="../../../assets/n8n-%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%B8%8A%E6%89%8B-Docker-%E6%9C%AC%E6%A9%9F%E6%9E%B6%E8%A8%AD%E8%88%87-AI-%E5%AF%AB%E7%9A%84%E6%B5%81%E7%A8%8B%E6%AA%94%E9%99%A4%E9%8C%AF/01-set-node-empty.png" alt="Set 節點欄位空白"></p>
+<p><em>圖說：</em> 原版匯入後打開「Annotate Ticket」：Mode 是 Manual Mapping，「Fields to Set」是空的，只顯示「Drag input fields here or Add Field」；「Include Other Input Fields」是關的。</p>
+<p><img src="../../../assets/n8n-%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%B8%8A%E6%89%8B-Docker-%E6%9C%AC%E6%A9%9F%E6%9E%B6%E8%A8%AD%E8%88%87-AI-%E5%AF%AB%E7%9A%84%E6%B5%81%E7%A8%8B%E6%AA%94%E9%99%A4%E9%8C%AF/02-path-rewritten-and-500.png" alt="路徑被換成 UUID 並回 500"></p>
+<p><em>圖說：</em> 原版的 Webhook 節點：Path 和 Test URL 都變成 <code>3f858a42-…</code> 這串 UUID，不是檔案裡寫的 <code>omniflow-ticket-triage</code>；右側輸出區的紅字就是 <code>Unused Respond to Webhook node</code> 錯誤。</p>
+<p><em>（截圖未公開：修正版執行成功）</em></p>
+<p><em>圖說：</em> 修正版在 Executions 分頁：Dec 7 09:06:17 那筆 Succeeded in 105ms，三個節點都打綠勾，節點之間標示「1 item」。</p>
+<p><em>（截圖未公開：修正版從介面匯入後路徑保留）</em></p>
+<p><em>圖說：</em> 修正版從介面重新匯入後，Webhook 的 Path 維持 <code>omniflow-ticket-triage</code>，Test URL 是 <code>http://localhost:5678/webhook-test/omniflow-ticket-triage</code>。</p>
+<pre><code class="language-mermaid">flowchart LR
+  W[Webhook] --&gt; A[Annotate Ticket]
+  A --&gt; S{Switch&lt;br/&gt;Route by Priority and Category}
+  S --&gt;|1. priority high/urgent| U[Urgent: Tier 2&lt;br/&gt;SLA 4h]
+  S --&gt;|2. category billing| B[Billing: Finance Ops&lt;br/&gt;SLA 24h]
+  S --&gt;|3. category technical| T[Technical: Tech Ops&lt;br/&gt;SLA 12h]
+  S --&gt;|fallback| D[Standard: Support Ops&lt;br/&gt;SLA 48h]
+  U --&gt; R[Respond to OmniFlow]
+  B --&gt; R
+  T --&gt; R
+  D --&gt; R
+</code></pre>
+<p><em>圖說：</em> 加了分流之後的流程。Switch 由上往下比對，第一個符合的規則決定路線；都不符合就走 fallback。四條分支都接到同一個 Respond 節點。</p>
+<p><img src="../../../assets/n8n-%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%B8%8A%E6%89%8B-Docker-%E6%9C%AC%E6%A9%9F%E6%9E%B6%E8%A8%AD%E8%88%87-AI-%E5%AF%AB%E7%9A%84%E6%B5%81%E7%A8%8B%E6%AA%94%E9%99%A4%E9%8C%AF/05-routing-canvas.png" alt="分流版畫布"></p>
+<p><em>圖說：</em> 剛加上 Switch、還沒加 technical 路線時的畫布。Switch 有 urgent、billing、standard 三個出口，各接一個 Edit Fields，再匯到 Respond to OmniFlow；右上角顯示 Published。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>AI 寫的流程檔要實際匯入跑過才算數</strong>。JSON 格式正確、看起來合理，不代表 n8n 讀得懂：版本對不上的參數會被<strong>悄悄丟掉</strong>，不會報錯。</li>
+<li><strong>看節點畫面上的網址，不要相信設定檔</strong>。畫布顯示「Waiting for you to call the Test URL」只代表在等它自己的網址；這次就是因為網址被換掉，送了好幾分鐘都是 404。</li>
+<li>比對「檔案寫的」和「n8n 實際存的」最快的方法是在容器裡 <code>n8n export:workflow</code> 匯出來看。</li>
+<li>從介面匯入和用 <code>n8n import:workflow</code> 指令匯入，處理方式可能不同；修正版要用介面匯入再驗證一次，因為一般人是用介面匯入。</li>
+<li><strong>規則順序就是商業規則</strong>：帳務急件該給財務還是二線支援，要看哪條規則排在前面，這是業務端要先決定的事。n8n 讓業務人員可以自己在畫面上調整。</li>
+<li>下一步可以考慮接 Slack 或 Google Sheets 節點，把通知從 Python 搬到 n8n（要真實帳號與憑證）。</li>
+<li><code>latest</code> 標籤會跟著官方更新跑，下次拉到的可能是別的版本；紀錄時寫具體版本號。</li>
+</ul>
+<h2>原文對照</h2>
+<blockquote>
+<p>"n8n registers a production webhook when you publish the workflow."
+流程 publish 之後，n8n 才會註冊正式網址。</p>
+</blockquote>
+<blockquote>
+<p>"When using the production URL, n8n doesn't display the data in the workflow."
+用正式網址時，畫布上不會顯示資料。</p>
+</blockquote>
+<blockquote>
+<p>"Use <code>$json</code> to access the request as <code>{ body, headers, params, query }</code>."
+用 <code>$json</code> 取得請求內容，結構是 body、headers、params、query。</p>
+</blockquote>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/security/%E6%9C%AC%E6%A9%9F-server-%E5%8F%AA%E7%B6%81-127.0.0.1-%E9%82%84%E4%B8%8D%E5%A4%A0-%E7%B0%A1%E5%96%AE%E8%AB%8B%E6%B1%82%E8%88%87-DNS-rebinding/" rel="noopener">本機 server 只綁 127.0.0.1 還不夠：瀏覽器簡單請求與 DNS rebinding</a>：這次 n8n 只綁 127.0.0.1；那份說明只綁本機還擋不住哪些情況</li>
+<li><a href="../../../notes/javascript/Google-Apps-Script-%E4%B8%B2-Gemini-%E8%A1%A8%E5%96%AE%E9%80%81%E5%87%BA%E8%87%AA%E5%8B%95%E5%88%86%E9%A1%9E%E8%88%87%E5%AF%84%E4%BF%A1/" rel="noopener">Google Apps Script 串 Gemini：表單送出自動分類與寄信</a>：同類的「觸發 → AI 處理 → 寫回 → 通知」流程，改用 Apps Script 寫程式</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-07：建立（來源：Claude Code（標題未公開），並對照 n8n 官方文件）</li>
+<li>2026-12-07：補上正式網址（Publish 前後）與 Python API 端到端實測</li>
+<li>2026-12-07：補上 Switch 分流的設定方法、規則順序、Fallback Output，以及自己動手時漏開 Include Other Input Fields 的坑</li>
+<li>2026-12-08：相關筆記加入「Google Apps Script 串 Gemini：表單送出自動分類與寄信」（來源：Claude 對話（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/automation/n8n-%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%B8%8A%E6%89%8B-Docker-%E6%9C%AC%E6%A9%9F%E6%9E%B6%E8%A8%AD%E8%88%87-AI-%E5%AF%AB%E7%9A%84%E6%B5%81%E7%A8%8B%E6%AA%94%E9%99%A4%E9%8C%AF.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

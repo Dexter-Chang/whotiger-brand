@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Harness：模型外面那層軟體會不會消失｜WhoTiger</title>
+<meta name="description" content="Harness 是包在模型外面、讓它真的能做事的那層軟體。寫程式這塊，模型越來越強，harness 越來越薄；但「在哪裡跑、能碰什麼、花多少錢」這三件事模型吃不掉，harness 會往那裡移動，而不是消失。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
+<h1>Agent Harness：模型外面那層軟體會不會消失</h1>
+<div class="meta">AI・建立 2026-10-28・更新 2026-11-20</div>
+<div class="tags"><span>#ai</span><span>#agent</span><span>#harness</span><span>#claude-code</span><span>#cursor</span><span>#成本</span><span>#權限</span></div>
+<div class="summary">Harness 是包在模型外面、讓它真的能做事的那層軟體。寫程式這塊，模型越來越強，harness 越來越薄；但「在哪裡跑、能碰什麼、花多少錢」這三件事模型吃不掉，harness 會往那裡移動，而不是消失。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>YouTube 影片</td>
+<td>Agent Harness 已死？越复杂的 Agent，越像智商税（12:13）</td>
+<td>2026-10-28</td>
+<td><a href="https://www.youtube.com/watch?v=KjLmBefKvv4" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
+<ul>
+<li>影片主要引用 <strong>Jediah Katz</strong> 在 <strong>AI Engineer 大會（紐約場）</strong>的演講「Is the Agent Harness Dead?」，官方頻道 2026-10-19 上架。Katz 2025 年初加入 Cursor，是 Cursor 做 harness 資歷最深的人；Cursor 被 SpaceX 收購後轉進 SpaceXAI。
+-：360p mp4、1080p webm、<code>zh-Hans.vtt</code> 簡中字幕。</li>
+<li>這份筆記最初根據網頁版 Claude 整理的重點寫成；之後讀完簡中字幕、擷取 14 張畫面核對；2026-10-28 再上網找原始來源查證（結果見「心得與注意事項」的查證表）。</li>
+</ul>
+<p><strong>查證用的原始來源</strong>（2026-10-28 查閱）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>說法</th>
+<th>原始來源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Katz 的演講</td>
+<td><a href="https://www.youtube.com/watch?v=7Y4sbZgBdnc" rel="noopener">YouTube：Is the Agent Harness Dead? — Jediah Katz, SpaceXAI</a>・<a href="https://x.com/jediahkatz/status/2112669091219542269" rel="noopener">Katz 的 X 貼文</a></td>
+</tr>
+<tr>
+<td>HarnessTax 研究</td>
+<td><a href="https://harnesstax.github.io/" rel="noopener">HarnessTax 專案頁</a>（UC Berkeley × Arena）</td>
+</tr>
+<tr>
+<td>EPFL 論文</td>
+<td><a href="https://arxiv.org/abs/2609.40303" rel="noopener">arXiv:2609.40303</a>・<a href="https://machinelearning.apple.com/research/harness-autonomous-ml-engineering" rel="noopener">Apple 機器學習研究頁</a></td>
+</tr>
+<tr>
+<td>Claude Code 刪 80% 提示詞</td>
+<td><a href="https://x.com/trq212/status/2080710971228918066" rel="noopener">Thariq 的 X 貼文</a></td>
+</tr>
+<tr>
+<td>Garry Tan 的說法</td>
+<td><a href="https://x.com/garrytan/status/2043198780800197025" rel="noopener">Garry Tan 的 X 貼文</a>・<a href="https://x.com/garrytan/status/2042925773300908103" rel="noopener">文章〈Thin Harness, Fat Skills〉</a></td>
+</tr>
+<tr>
+<td>Cursor 幾百個 agent 寫瀏覽器</td>
+<td><a href="https://cursor.com/blog/scaling-agents" rel="noopener">Cursor 部落格：Scaling long-running autonomous coding</a></td>
+</tr>
+<tr>
+<td>SpaceX 收購 Cursor</td>
+<td><a href="https://www.bloomberg.com/news/articles/2026-08-14/spacex-completes-its-60-billion-cursor-acquisition" rel="noopener">Bloomberg：SpaceX Completes $60 Billion Cursor Acquisition</a>（付費牆，只讀到標題與摘要）・<a href="https://en.wikipedia.org/wiki/Anysphere" rel="noopener">Wikipedia：Anysphere</a></td>
+</tr>
+<tr>
+<td>Grok Bot</td>
+<td><a href="https://x.ai/news/introducing-grok-bot" rel="noopener">xAI 官方公告：Introducing Grok Bot</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2>核心觀念</h2>
+<h3>Harness 是什麼</h3>
+<p><strong>Agent harness</strong> 是包在模型外面、讓模型能「做事」而不只是「回話」的整層軟體。模型本身只會讀文字、吐文字；harness 負責其他所有事：</p>
+<ul>
+<li><strong>提示詞</strong>：系統提示詞（system prompt）、規則檔。</li>
+<li><strong>工具</strong>：讀寫檔案、跑指令、上網、呼叫 MCP server。</li>
+<li><strong>記憶與上下文</strong>：要把哪些資料塞進對話、太長時怎麼壓縮（context compaction）。</li>
+<li><strong>權限</strong>：哪些操作可以直接做、哪些要先問人。</li>
+<li><strong>執行環境</strong>：在本機、雲端容器還是沙箱裡跑。</li>
+<li><strong>斷線續跑</strong>：任務中斷後怎麼接回來。</li>
+</ul>
+<p>Harness 直譯是「馬具」：馬有力氣，但沒套上韁繩和車轅就拉不了車。模型是那匹馬，harness 讓它能真正幹活；Katz 自己的比喻是「harness 是模型的眼睛和手」。Claude Code、Codex、Cursor 都是「一個模型＋一套 harness」，模型可以換，外面這層決定用起來順不順手。</p>
+<p>這個角色的稱呼也一路改名：<strong>提示詞工程師（2023）→ 上下文工程師（2025 年中）→ harness 工程師（2026 年初）</strong>。從「把一句話寫好」，到「每次呼叫前把最合適的材料拼好」，再到「設計整套讓模型做事的環境」。三年換三個名字，做的其實是同一件事。</p>
+<h3>從「靠 harness 補」到「做減法」</h3>
+<ul>
+<li><strong>年初的思路：模型不夠強，就靠 harness 補。</strong> Cursor 2026-01-14 的部落格（Wilson Lin〈Scaling long-running autonomous coding〉）讓幾百個 agent 同時分工，從零寫一個瀏覽器，跑了將近一週、寫出超過一百萬行、分布在一千個檔案。分工方式是<strong>規劃者（planner）</strong>拆任務、<strong>工人（worker）</strong>各自做完推上去、每輪結束由<strong>評審（judge）</strong>決定要不要繼續。文章說用掉「上兆個 token」，也承認系統遠稱不上最佳化、agent 有時會跑太久偏掉。</li>
+<li><strong>下半年風向轉變，最懂 harness 的幾家都在做減法：</strong>
+<ul>
+<li>Claude Code 為新一代模型刪掉約 80% 的系統提示詞（Thariq，2026-07-24），程式能力評測沒有可量測的退步。附帶文章談的是為 Claude 5 世代模型寫系統提示詞、skill 和 CLAUDE.md 的新規則：舊提示詞為了約束早期模型寫得很長，規則互相衝突時反而讓模型花力氣調和；連範例都拿掉後，模型更有創意。（有第三方分析認為實際刪減比較接近 70%，未查證）</li>
+<li>YC 總裁 Garry Tan（2026 年 4 月的 X 貼文）：<strong>如果 harness 一掛，記憶就跟著沒了，代表 harness 做得太厚。記憶是 markdown 檔，技能也是 markdown 檔，大腦是一個 git repo；harness 只是指揮，讀這些檔案，但不擁有它們。</strong> 他把這套想法寫成文章〈Thin Harness, Fat Skills〉（薄 harness、厚 skill）：判斷力寫進 markdown 的 skill，固定的操作寫成程式，harness 保持很小。影片引用時省略了「大腦是 git repo」這一句。</li>
+<li>Cursor 也拆掉一堆護欄，例如以前有一個小模型專門把改好的程式碼貼進檔案，因為當時的大模型連這一步都做不好；現在這個小模型也拆了。（演講摘要都有提到這段，但 Katz 和同事 Stefan 寫的原文沒找到。Cursor 另一篇〈What we've learned building cloud agents〉（2026-06-02）也講到類似的減法：原本由 harness 強制驗證、強制 commit 和 push，改成交給 agent 自己用工具決定）</li>
+</ul>
+</li>
+</ul>
+<h3>資料飛輪：harness 為什麼會變薄</h3>
+<p>影片的核心模型是一個循環：</p>
+<ol>
+<li>Harness 用各種鷹架（scaffolding）補上模型還不會的能力。</li>
+<li>有了這些補強，agent 能接下新類型的任務。</li>
+<li>大量實際使用的過程變成訓練資料。</li>
+<li>下一代模型直接學會這些能力。</li>
+<li>Harness 把多餘的鷹架拆掉，變薄。</li>
+<li>再去找下一個模型還做不到的缺口。</li>
+</ol>
+<p>第 4 步「模型學會」的例子：在陌生的程式庫裡找東西、一口氣做很久不跑偏、改完程式自己跑測試檢查。這些以前都要在 harness 裡一條條教，現在模型自己就會。</p>
+<p>所以<strong>寫程式這塊已經轉完一圈</strong>，harness 越來越薄不是失敗，是它的活做完了。Katz 在 X 上的說法是：coding agent 的 harness 因為模型變聰明而停滯了一段時間，現在飛輪又回到起點。</p>
+<h3>研究數據：換 harness 影響多大</h3>
+<p>影片引用的研究（<strong>已對照原始來源，數字一致</strong>）：</p>
+<ul>
+<li><strong>UC Berkeley＋Arena（HarnessTax 專案）</strong>：作者 Melissa Z. Pan、Shuo Yang、Negar Arabzadeh、Wei-Lin Chiang（Arena）、Ion Stoica、Matei Zaharia（Spark 的作者）。7 個模型 × 3 種 harness，共 21 種組合，在 SWE-bench Lite 和 Terminal-Bench 2.0 兩套公開程式測試上跑；<strong>每組隨機抽 30 題、各跑 3 次</strong>。三種 harness 是 Claude Code、OpenAI Codex CLI、開源的 <strong>Pi</strong>（只有讀檔、寫檔、改檔、跑指令 4 個工具）。三個結論：
+<ol>
+<li>換 harness 對<strong>答對率</strong>影響小，對<strong>成本</strong>影響大：同樣成績，成本<strong>最多</strong>差到 5 倍。平均來看（成本比的幾何平均），在 SWE-bench Lite 上 Claude Code 約是 Pi 的 2.0 倍、Codex 的 1.6 倍，在 Terminal-Bench 2.0 約是 Pi 的 1.5 倍；答對率的平均差距在 ±2%（SWE-bench Lite）、約 ±5%（Terminal-Bench 2.0）以內。研究者把這種「品質一樣卻多付錢」稱為 <strong>harness 稅（harness tax）</strong>。</li>
+<li>最簡單的 Pi，在兩套測試上都落在成本與答對率的<strong>帕雷托前緣（Pareto frontier）</strong>。</li>
+<li>模型搭別家 harness 有時比搭自家還好：Anthropic 和 OpenAI 的 6 個模型 × 2 套測試共 12 組比較裡，有 9 組「答對率最高」的是別家 harness。例如 GPT-5.6 Sol 在 Terminal-Bench 2.0 上，用 Pi 答對 83.3%、用自家 Codex 78.9%，成本約一半（$0.42 vs $0.76）。</li>
+</ol>
+</li>
+<li><strong>最直觀的一組數字</strong>：Claude Fable 5 在 Claude Code 答對 97.8%，在 Codex 和 Pi 都是 96.7%，差 1.1 個百分點（大約每 90 題多對 1 題）；成本 Claude Code 每次 $1.33，Pi 只要 $0.67，剛好貴一倍。兩者平均回合數幾乎一樣（Pi 15.4、Claude Code 15.3），所以差別是<strong>每一回合送的東西比較多</strong>，不是做了比較多步。</li>
+<li><strong>貴在哪</strong>：7 個模型平均下來，Claude Code 第一次呼叫模型時送進去的內容超過 Pi 的 10 倍，主要是更長的說明和更多的工具定義（tool schema），等於還沒開始做事就先讀十倍長的說明書。研究本身也提醒：<strong>總成本還受快取、模型產生的 token 和後續呼叫影響</strong>，不是只看第一次呼叫。</li>
+<li><strong>EPFL 論文</strong>（arXiv:2609.40303，2026-09-30 投稿）：作者 Kirill Brilliantov、Alejandro Hernández-Cano、Emmanuel Abbé，三人都是 EPFL，Hernández-Cano 的部分工作是在 Apple 期間完成，論文也放在 Apple 的機器學習研究網站，所以影片寫「EPFL × Apple」。研究讓 AI 自己做機器學習工程（MLE）：這類 agent 外面常套著多 agent 協調、專門查資料的子 agent 等層層機制。結論是同樣的模型、同樣的時間，這些開源的頂尖 harness（multi-agent system 等）對一個只會讀、寫、跑指令的極簡 agent <strong>沒有優勢</strong>，效能主要取決於模型本身；在強模型外面手工堆 harness，在目前的 MLE 測試上報酬很低。</li>
+</ul>
+<p>這就是標題「越複雜的 agent 越像智商稅」的由來：多花的 token 不一定換到更好的結果。</p>
+<h3>模型吃不掉的三件事</h3>
+<p>即使模型越來越聰明，下面三件事不是「變聰明」能解決的，harness 會轉往這裡：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>問題</th>
+<th>為什麼模型解決不了</th>
+<th>Harness 要做的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>在哪裡跑</strong></td>
+<td>長時間任務不能靠一台會關機的筆電，也要能中斷後接回</td>
+<td>雲端執行、狀態保存、斷線續跑</td>
+</tr>
+<tr>
+<td><strong>能碰什麼</strong></td>
+<td>模型再聰明也會出錯，有些操作做了就收不回</td>
+<td>權限邊界、不可逆操作前確認、護欄（guardrail）</td>
+</tr>
+<tr>
+<td><strong>花多少錢</strong></td>
+<td>模型不會替你省錢</td>
+<td>提示詞快取（prompt caching）、控制 token 量、大小模型搭配</td>
+</tr>
+</tbody>
+</table></div>
+<h3>新領域又要把護欄加回去：Grok Bot</h3>
+<p>Grok Bot 是 SpaceXAI 在 2026-08-11 推出的辦公 agent（早期測試版），會登入你的各種工具、像你一樣操作，再把做完的結果交回來：做投影片、訂機票、寄信給同事。官方公告的說法是一群「全天候在線的 agent」，在雲端有自己的電腦，<strong>只有需要你核准時才回來找你</strong>；用量和 Grok、Cursor 的方案分開計算。這些新領域模型還沒拿下，所以 Katz 在這裡做的事<strong>正好和在 Cursor 時相反</strong>，一條條把提示詞和護欄加回去：</p>
+<ul>
+<li>網頁上的流程怎麼走（做 PPT、訂機票）。</li>
+<li>多久回報一次進度：讓你知道它在做什麼，又不一直打擾你。</li>
+<li><strong>最關鍵的判斷：什麼時候直接做、什麼時候先停下來問。</strong> 寄信給同事你希望它能做，但要照你想的方式做。</li>
+</ul>
+<p>架構也不同：有一個<strong>長期在線的協調者（coordinator）</strong>，底下指揮一群做事的 agent。像請了一位厲害的律師，他直接跟你對接、管大方向，具體工作分給手下的助理。官方公告稱這個協調者是「幕僚長（chief of staff）」Bot，底下的專職 Bot 分管收件匣、報帳、招募、修 bug 等，彼此可以傳訊息、在群組裡交接工作。官方公告沒有寫權限範圍、存取控制的細節。</p>
+<h3>三件事的補充細節</h3>
+<ul>
+<li><strong>在哪裡跑</strong>：過去一年多，agent 一個任務從幾分鐘變成幾小時、幾天甚至更久。筆電一闔上就斷了，所以需要雲端機器、狀態保存、斷線續跑。這些是基礎設施，不是智能。</li>
+<li><strong>能碰什麼</strong>：前面「只有命令列＋全部金鑰」的極簡 harness 跑程式題不差，但沒人會想把所有金鑰塞進一個檔案交給模型。每個 agent、每個人能動什麼，要有人劃線，這件事只能在 harness 裡做。</li>
+<li><strong>花多少錢</strong>：成績追平了，成本沒有。Katz 說自己過去一個月一直在優化 Grok Bot 的快取命中率、token 用量和模型搭配，成本和速度都降下來，品質沒掉。用 agent 做越多事，這層越值錢。</li>
+</ul>
+<h3>Harness 接下來的兩個方向</h3>
+<ol>
+<li><strong>從「把一堆模型呼叫拼起來」變成「把一堆 agent 拼起來」。</strong> Cursor 內部的例子：有人在群組回報 bug → 自動分診 → 拉起雲端 agent 去修 → 修完錄一段修復前後的對比影片當證據 → 上線後再拉起一個 agent 盯著線上有沒有出問題。</li>
+<li><strong>內部越來越複雜，給使用者看到的越來越少。</strong> 因為露出來的每個細節都會有人依賴，之後就改不動了。</li>
+</ol>
+<h3>影片給使用者的兩個建議</h3>
+<p>影片作者的結論：harness 會越來越薄、模型越來越聰明；對使用者來說，真正值錢的是 skills、記憶這些<strong>自己累積下來的檔案</strong>。工具可以換，誰便宜順手就用誰，換工具時帶不走的東西才是損失。所以：</p>
+<ol>
+<li><strong>規則與踩坑經驗寫成一般檔案，放在自己的專案裡，不要只存在某個工具的設定裡。</strong> 明天換一個 harness，這些東西跟著你走。</li>
+<li><strong>看一眼帳單：挑一個常做的任務，同一個模型在兩個工具各跑一遍。</strong> 按量付費的看 token 用了多少，包月的看額度用得快不快，差別可能比你想的大。</li>
+</ol>
+<h2>Harness engineering 與 loop engineering 差在哪（2026-11-04 補充，非影片內容）</h2>
+<p><strong>Harness engineering（駕馭層工程）</strong>：設計模型以外的整個環境。常見公式是 <strong>Agent = 模型 + Harness</strong>。範圍包含在哪裡跑（沙箱）、能碰什麼（工具、權限）、狀態與記憶、出錯怎麼復原、怎麼看見它在做什麼。</p>
+<p><strong>Agent loop（代理迴圈）</strong>：agent 完成任務時反覆跑的循環：計畫 → 動作 → 觀察 → 判斷要不要再來一輪。
+<strong>Loop engineering</strong>：設計這個循環，尤其是「什麼時候停」。常被引用的定義出自 Addy Osmani 與 Peter Steinberger：不再自己一次次下指令，而是設計一個替你下指令的系統。</p>
+<p><strong>兩者怎麼放：沒有統一說法。</strong> 一派（Osmani）把 loop 放在 harness 上一層：harness 加上計時器、分派小幫手、自己餵自己。另一派（如 Towards AI 的實務者）把 loop 放在 harness 裡面，當作「模型外面那台機器」的一部分。我查到的來源幾乎都是 2026 年的實務部落格，沒有權威定義，所以兩種畫法都可能看到。</p>
+<pre><code class="language-mermaid">flowchart TB
+  subgraph A[畫法一：loop 在 harness 上一層]
+    H1[Harness：沙箱、工具、權限、記憶] --&gt; L1[Loop：計時、分派、自動續跑]
+  end
+  subgraph B[畫法二：loop 在 harness 裡面]
+    H2[Harness] --- L2[Loop：計畫、動作、觀察、判斷]
+  end
+</code></pre>
+<p><em>圖說：</em> 同一組概念的兩種常見畫法。差別只在邊界怎麼劃，並不是其中一種錯。</p>
+<p><strong>HiSKIO 課程「Loop × Harness」的用法</strong>（<a href="https://hiskio.com/courses/2565" rel="noopener">課程頁</a>，張維元）：頁面沒有解釋命名由來，下面是從頁面內容看出來的。課程把兩個詞當成兩個職責：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>層</th>
+<th>內容</th>
+<th>目標</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Harness</td>
+<td>約束、回饋、沉澱三原則</td>
+<td>讓 AI「做得對」</td>
+</tr>
+<tr>
+<td>Loop</td>
+<td>品質、成本、權限三道防護</td>
+<td>讓 AI 自動跑時「跑不壞」</td>
+</tr>
+<tr>
+<td>評測</td>
+<td>評估集與 Rubric 評分表</td>
+<td>讓品質「量得出」</td>
+</tr>
+</tbody>
+</table></div>
+<p>這個 Loop 偏向「無人看守時的防護」，和業界 loop engineering（循環與退出設計）不完全相同，是課程自己的框架。2026-11-04 頁面顯示 7.5 小時、35 單元、US$99.40（原價 153.40）、募資中、評價 2 則；先前紀錄在 2026-10-10 記的是約 5 小時、22 單元、US$100.36，頁面內容有變動（價格會隨匯率或募資階段變動）。</p>
+<h3>課程與教材評比</h3>
+<p>只看了公開頁面，沒有上過課；「判斷」是依頁面內容，不是品質認證。價格為 2026-11-04 頁面所見，台灣在地價格沒查。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>課程</th>
+<th>費用</th>
+<th>形式</th>
+<th>判斷</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/walkinglabs/learn-harness-engineering" rel="noopener">walkinglabs Learn Harness Engineering</a></td>
+<td>免費（MIT）</td>
+<td>14 講加 8 個專案，有繁中版</td>
+<td>★★★★☆ 免費、完整，需會終端機與 git</td>
+</tr>
+<tr>
+<td><a href="https://hiskio.com/courses/2565" rel="noopener">HiSKIO Loop × Harness</a></td>
+<td>約 US$99</td>
+<td>7.5 小時、中文</td>
+<td>★★★☆☆ 唯一中文付費課，但仍募資、評價僅 2 則</td>
+</tr>
+<tr>
+<td><a href="https://www.educative.io/courses/harness-engineering" rel="noopener">Educative</a></td>
+<td>未顯示</td>
+<td>29 課、約 6 小時</td>
+<td>★★★☆☆ 有實作最小 harness</td>
+</tr>
+<tr>
+<td><a href="https://maven.com/aishwarya-kiriti/harness-engineering" rel="noopener">Maven（Aishwarya &amp; Kiriti）</a></td>
+<td>自學版 US$1,000</td>
+<td>核心約 4 小時加作業</td>
+<td>★★☆☆☆ 內容紮實但價格高</td>
+</tr>
+<tr>
+<td><a href="https://maven.com/fikayo-adepoju/harness-engineering-for-ai-agents" rel="noopener">Maven（Fikayo Adepoju）</a>、<a href="https://www.udemy.com/course/agentic-harness-engineering/" rel="noopener">Udemy</a>、<a href="https://www.oreilly.com/live-events/harness-engineering-for-ai-agents/0642572381264/" rel="noopener">O'Reilly 直播</a>、<a href="https://leanpub.com/c/harness-engineering" rel="noopener">Leanpub</a>（最低 US$40）、<a href="https://agentfactory.panaversity.org/docs/harness-engineering-crash-course" rel="noopener">Panaversity</a></td>
+<td>未取得</td>
+<td>各不相同</td>
+<td>未評，資訊不足（Udemy 頁面被擋，只有搜尋摘要）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>建議順序：</strong> 先讀 walkinglabs 免費版確認需要的深度，再決定要不要買 HiSKIO。尚未涵蓋 Coursera、YouTube 免費系列，這一塊是缺口。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>harness engineering</td>
+<td>駕馭層工程</td>
+<td>設計模型以外的環境：在哪裡跑、能碰什麼、記憶、復原、可觀測。公式 Agent = 模型 + Harness。</td>
+</tr>
+<tr>
+<td>agent loop</td>
+<td>代理迴圈</td>
+<td>計畫 → 動作 → 觀察 → 判斷是否再來一輪的循環。</td>
+</tr>
+<tr>
+<td>loop engineering</td>
+<td>迴圈工程</td>
+<td>設計 agent 的循環，尤其是退出條件，或設計替人下指令的自動系統；與 harness 的包含關係沒有統一說法。</td>
+</tr>
+<tr>
+<td>agent（AI agent）</td>
+<td>AI 代理</td>
+<td>能自己規劃步驟、呼叫工具、連續做完一件事的 AI，不只是一問一答。</td>
+</tr>
+<tr>
+<td>agent harness</td>
+<td>代理外殼（執行框架）</td>
+<td>包在模型外面的軟體層：提示詞、工具、記憶、權限、執行環境、斷線續跑。Claude Code、Codex、Cursor 都是。</td>
+</tr>
+<tr>
+<td>scaffolding</td>
+<td>鷹架</td>
+<td>Harness 裡用來補模型能力不足的額外提示、流程或工具，模型學會後就可以拆掉。</td>
+</tr>
+<tr>
+<td>context engineering</td>
+<td>上下文工程</td>
+<td>設計「要把哪些資料放進模型的上下文」的工作，介於提示詞工程和 harness 工程之間。</td>
+</tr>
+<tr>
+<td>system prompt</td>
+<td>系統提示詞</td>
+<td>每次對話前由 harness 先塞給模型的固定指示，使用者通常看不到。</td>
+</tr>
+<tr>
+<td>data flywheel</td>
+<td>資料飛輪</td>
+<td>使用 → 產生資料 → 模型變強 → 更多人使用的自我加速循環。</td>
+</tr>
+<tr>
+<td>benchmark</td>
+<td>基準測試</td>
+<td>用一組固定題目比較不同模型或工具表現的測驗。</td>
+</tr>
+<tr>
+<td>multi-agent system</td>
+<td>多 agent 系統</td>
+<td>讓多個 agent 分工合作（例如一個規劃、一個寫、一個檢查）的架構。</td>
+</tr>
+<tr>
+<td>guardrail</td>
+<td>護欄</td>
+<td>限制 agent 能做什麼的規則或機制，例如禁止刪檔、付款前要人確認。</td>
+</tr>
+<tr>
+<td>prompt caching</td>
+<td>提示詞快取</td>
+<td>重複送出的相同開頭內容只算一次的完整費用，之後用較便宜的快取價，可大幅降低成本。</td>
+</tr>
+<tr>
+<td>tool schema</td>
+<td>工具定義</td>
+<td>告訴模型「有哪些工具、各要什麼參數」的說明，每次呼叫都要送，工具越多越長。</td>
+</tr>
+<tr>
+<td>coordinator（orchestrator）</td>
+<td>協調者</td>
+<td>多 agent 系統裡負責對接使用者、分派工作給其他 agent 的那一個。</td>
+</tr>
+<tr>
+<td>harness tax</td>
+<td>harness 稅</td>
+<td>同一個模型、差不多的答對率，只因為用了比較重的 harness 而多付的成本。</td>
+</tr>
+<tr>
+<td>Pareto frontier</td>
+<td>帕雷托前緣</td>
+<td>在「成本」和「答對率」兩個條件下，找不到另一個選項能更便宜又更準的那些選項連成的線。</td>
+</tr>
+<tr>
+<td>thin harness, fat skills</td>
+<td>薄 harness、厚 skill</td>
+<td>Garry Tan 的架構主張：判斷力寫進 markdown skill、固定操作寫成程式，harness 只當讀檔的指揮。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart LR
+  A[Harness 補上&lt;br/&gt;模型不會的能力] --&gt; B[Agent 接下&lt;br/&gt;新類型任務]
+  B --&gt; C[使用過程&lt;br/&gt;變成訓練資料]
+  C --&gt; D[下一代模型&lt;br/&gt;直接學會]
+  D --&gt; E[Harness 拆掉&lt;br/&gt;多餘鷹架]
+  E --&gt; F[找下一個&lt;br/&gt;模型的缺口]
+  F --&gt; A
+</code></pre>
+<p><em>圖說：</em> 影片描述的資料飛輪。Harness 先用鷹架讓 agent 做得到，使用資料再讓模型學會，鷹架就能拆掉，harness 轉去補下一個缺口。寫程式這塊已經轉完一圈。</p>
+<pre><code class="language-mermaid">flowchart TB
+  M[模型&lt;br/&gt;越來越強] --&gt;|吃掉| P[寫程式的提示詞與規則&lt;br/&gt;→ harness 變薄]
+  M -.吃不掉.-&gt; R1[在哪裡跑&lt;br/&gt;雲端、狀態保存]
+  M -.吃不掉.-&gt; R2[能碰什麼&lt;br/&gt;權限、不可逆操作]
+  M -.吃不掉.-&gt; R3[花多少錢&lt;br/&gt;快取、token、模型搭配]
+  R1 &amp; R2 &amp; R3 --&gt; H[Harness 往這裡移動]
+</code></pre>
+<p><em>圖說：</em> Harness 不是消失，而是換位置：模型能力能取代的部分變薄，執行環境、權限、成本這三塊則越來越重要。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li>
+<p><strong>查證結果（2026-10-28 上網查）</strong>：影片的說法大多和原始來源一致。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>影片的說法</th>
+<th>查證結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HarnessTax 的數字（97.8%／96.7%、$1.33／$0.67、最多 5 倍、10 倍初始內容、12 組中 9 組）</td>
+<td>✅ 和專案頁一字不差</td>
+</tr>
+<tr>
+<td>EPFL 論文：複雜 harness 對極簡 agent 沒有優勢</td>
+<td>✅ 一致。作者都是 EPFL，Apple 是其中一位作者當時的單位</td>
+</tr>
+<tr>
+<td>Claude Code 刪掉約 80% 系統提示詞</td>
+<td>✅ Thariq 的貼文確實這樣說，日期 2026-07-24；第三方分析認為實際約 70%（未查證）</td>
+</tr>
+<tr>
+<td>Garry Tan 的 markdown 說法</td>
+<td>✅ 原句一致（2026 年 4 月），影片省略了「大腦是 git repo」</td>
+</tr>
+<tr>
+<td>Cursor 幾百個 agent 寫瀏覽器</td>
+<td>✅ 2026-01-14 部落格，一百萬行、一千個檔案、將近一週</td>
+</tr>
+<tr>
+<td>SpaceX 約 600 億美元收購 Cursor</td>
+<td>✅ 多家來源一致：全股票交易，起點是 2026-04-21 xAI 取得「年底前以 600 億美元收購」的選擇權，6 月宣布行使，Bloomberg 報導 2026-08-14 完成。我只讀到報導摘要，沒讀到 SEC 文件原文</td>
+</tr>
+<tr>
+<td>Grok Bot 8 月推出早期測試版</td>
+<td>✅ 官方公告 2026-08-11</td>
+</tr>
+<tr>
+<td>Cursor 拆掉專門套用程式碼修改的小模型</td>
+<td>⚠️ 演講摘要都有提到，但 Katz 和 Stefan 的原文沒找到</td>
+</tr>
+</tbody>
+</table></div>
+<p>這些事件都在 Claude 的訓練資料之後，上面的結論全部來自這次查到的網頁。查證時多數第三方網站是二手整理，表格裡的 ✅ 都以原始來源（專案頁、論文頁、官方公告、本人貼文）為準。</p>
+</li>
+<li>
+<p><strong>「成本差 5 倍」和「貴一倍」不衝突</strong>：5 倍是差最多的情況（第三方整理指出是 GPT-5.6 Luna 在 SWE-bench Lite 上，Claude Code 約是 Pi 的 5.1 倍，未在專案頁確認）；Fable 5 這組是 2 倍；所有共同模型平均起來約 1.5～2 倍。</p>
+</li>
+<li>
+<p><strong>研究規模比影片講的小。</strong> HarnessTax 每組只隨機抽 30 題、各跑 3 次；作者也自己說明，結論可能只適用於這兩套公開測試，而且模型訓練時可能看過這些題目。影片沒有提到這兩個限制。</p>
+</li>
+<li>
+<p><strong>影片結尾是作者自己的判斷，和演講重點有落差。</strong> Katz 說的是「寫程式的 harness 變薄，但 harness 比以往任何時候都重要」；作者的結論卻偏向「harness 越來越薄」。比較準確的理解是：薄的是補模型能力的那層，在哪裡跑、能碰什麼、花多少錢這層反而在變厚。</p>
+</li>
+<li>
+<p><strong>Garry Tan 那段話最值得記住</strong>：記憶和技能是 markdown 檔，harness 只是讀它們的指揮。這正是下面「和自己的做法一致」那條的理由。</p>
+</li>
+<li>
+<p><strong>基準測試不等於實際工作。</strong> 這些研究用的是範圍明確的程式題；長時間、跨多個檔案、需要來回確認的實際工作，harness 的記憶、權限、續跑設計影響可能大得多。「答對率差不多」不代表日常用起來差不多。（Claude 網頁版的評估）HarnessTax 作者在結語也有類似的保留：日常任務可能不需要花俏的附加功能，但在模型能力邊界的難題上，結構化引導仍可能有幫助；下一步該在真實開發流程、跨 session 的任務裡評估 harness。</p>
+</li>
+<li>
+<p><strong>成本數字要看自己的計價方式。</strong> 研究算的是 API 按量計價；用 Pro／Max 這類包月方案的人，該比的是<strong>額度消耗速度</strong>，不是美元。</p>
+</li>
+<li>
+<p><strong>飛輪模型有說服力</strong>，也解釋了為什麼 Claude Code 這類工具的提示詞會越改越短，而權限、沙箱、排程、雲端執行的功能反而越加越多。</p>
+</li>
+<li>
+<p><strong>和自己的做法一致：規則、記憶、技能做成檔案，不綁定單一工具。</strong> 自己的個人 AI 專案、用 Markdown 寫的 Skill、跨 AI 交接資料夾，走的都是這個方向：同一份 <code>.md</code> 規則，Claude、ChatGPT、Codex 都讀得懂。換工具時帶得走的是這些檔案，不是某個 harness 的設定。</p>
+</li>
+<li>
+<p><strong>「能碰什麼」的實例：〈研究專案〉 安全寫入元件</strong>（2026-10-30 對照，非來源內容）。自己研究專案裡的安全寫入元件 把「能碰什麼」做成程式而不是提示詞：正式樹整棵拒寫、Manifest 列出的凍結檔拒寫、只用 <code>open(..., 'xb')</code> 新建不覆寫，三層任何一層失效還有下一層；檢查用 <code>if … raise</code>，<code>python -O</code> 也關不掉。對照影片有三點：</p>
+<ol>
+<li><strong>一致</strong>：邊界放在模型外面。不管哪個 AI 呼叫它都是同一條線，模型變聰明也不會讓這層變薄；相反地，越多 AI 角色要碰同一份資料，這層越重要。</li>
+<li><strong>一致</strong>：規則寫成檔案、不綁定工具。保護清單從 Manifest 產生，不寫死資料夾名稱，Claude、Codex 讀的是同一份。</li>
+<li><strong>差異</strong>：影片講的權限多半是「操作前要不要問人」（agent 層、可互動）；這個元件是「寫入那一刻一律拒絕」（檔案系統層、沒有例外按鈕），再加上 Windows 唯讀屬性當最後一道防線。它只管寫，不管讀；誰能讀哪些資料（盲評不能讀原件這類）還要靠角色與 Exposure 規則，元件本身管不到。</li>
+</ol>
+</li>
+<li>
+<p><strong>可以實際做的比較</strong>（補充，非來源內容）：挑一個固定的小任務，在 Claude Code 和 Codex 各跑一次，記下花了多少額度、改了幾次才對，比看別人的基準測試更貼近自己的使用情境。</p>
+</li>
+<li>
+<p><strong>影片檔的小插曲：webm 確認完好。</strong> 1080p webm（VP9 1920×1080、約 30fps、Opus、約 124 MB）用 ffmpeg 預設設定完整解碼，印出 70 行「non monotonically increasing dts」；加上 <code>-enc_time_base demux</code> 再解碼一次是 <strong>0 個錯誤</strong>。之後用工具箱的 <code>verify_media</code> 實際驗一次，也回報驗證通過。這就是本機工具箱 2026-10-28 查到的<strong>誤判</strong>：webm 時間戳記只到毫秒，ffmpeg 換算時相鄰兩格可能撞成同一格。詳見 <a href="../../../notes/mcp/local-mcp-toolbox-%E6%9C%AC%E6%A9%9F-MCP-%E5%B7%A5%E5%85%B7%E7%AE%B1%E5%AF%A6%E4%BD%9C%E7%B4%80%E9%8C%84/" rel="noopener">local-mcp-toolbox 筆記</a>的 webm 驗證段落；修正已在 2026-10-28 合併到工具箱的 main。</p>
+<pre><code class="language-bash">ffmpeg -v error -i "影片.webm" -enc_time_base demux -f null -
+</code></pre>
+</li>
+<li>
+<p><strong>Claude 怎麼「看」影片</strong>：Claude 不能直接播放影片。可行的做法是讀字幕檔（<code>.vtt</code>）拿到完整旁白，再用 ffmpeg 在旁白提到「原文」「這張圖」的時間點擷取畫面，交給 Claude 看圖。這樣能核對畫面上的數字和來源，比只聽旁白可靠。</p>
+<pre><code class="language-bash">ffmpeg -v error -ss 05:04 -i "影片.webm" -frames:v 1 -vf scale=1280:-1 frame.jpg
+</code></pre>
+</li>
+</ul>
+<h2>原文對照</h2>
+<p>影片畫面上出示的英文原句（擷取畫面核對，後兩句也已對照原始網頁）：</p>
+<blockquote>
+<p>"The model eats the harness. The harness opens the next frontier."
+模型吃掉 harness，harness 去開拓下一片疆土。（演講核心投影片的標題）</p>
+</blockquote>
+<blockquote>
+<p>"The same model often achieves a similar success rate at substantially different costs."
+同一個模型常常答對率差不多，成本卻差很多。（HarnessTax 專案頁）</p>
+</blockquote>
+<blockquote>
+<p>"We removed ~80% of the Claude Code system prompt for our newest models"
+我們為最新的模型刪掉了約 80% 的 Claude Code 系統提示詞。（Thariq 的 X 貼文）</p>
+</blockquote>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/DeepSeek-Super-agent-Router-Worker-%E9%9B%99%E5%B1%A4%E8%88%87%E4%BA%8B%E4%BB%B6%E9%A9%85%E5%8B%95%E6%9E%B6%E6%A7%8B/" rel="noopener">DeepSeek Super-agent：Router／Worker 雙層與事件驅動架構</a>：「在哪裡跑、能碰什麼、花多少錢」的一種具體設計：Router／Worker 雙層與事件驅動</li>
+<li><a href="../../../notes/ai/AI-%E9%96%8B%E7%99%BC%E8%AA%B2%E7%A8%8B%E6%AF%94%E8%BC%83-%E8%81%AF%E6%88%90-%E8%8F%9C%E9%B3%A5%E6%95%91%E6%98%9F%E8%88%87-HiSKIO/" rel="noopener">AI 開發課程比較：聯成、菜鳥救星與 HiSKIO</a>：Loop × Harness 課程和聯成 762、HiSKIO 2475 的重疊與差異</li>
+<li><a href="../../../notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95/" rel="noopener">跨平台通用的 Skill 寫法</a>：「規則寫成檔案、不綁定工具」的實際做法</li>
+<li><a href="../../../notes/ai/Claude-%E6%8C%87%E6%8F%AE-Codex-%E7%94%A8-codex-exec-%E5%81%9A%E5%94%AF%E8%AE%80%E6%B4%BE%E5%B7%A5/" rel="noopener">Claude 指揮 Codex：用 codex exec 做唯讀派工</a>：「能碰什麼」的另一個實例：用唯讀沙箱與腳本限制被派工的 Codex</li>
+<li><a href="../../../notes/editor/Zed-%E7%B7%A8%E8%BC%AF%E5%99%A8-%E5%BE%9E%E5%BD%B1%E7%89%87%E8%BE%A8%E8%AD%98%E4%BB%8B%E9%9D%A2%E8%88%87%E6%8E%A5%E4%B8%8A-Codex/" rel="noopener">Zed 編輯器：從影片辨識介面與接上 Codex</a>：同一個代理（Codex）可以放進不同編輯器，是「換外殼」的實例</li>
+<li><a href="../../../notes/mcp/Tool-%E8%88%87-Skill-%E7%9A%84%E5%88%86%E5%B7%A5/" rel="noopener">Tool 與 Skill 的分工</a>：harness 裡的工具層與規則層怎麼分</li>
+<li><a href="../../../notes/mcp/local-mcp-toolbox-%E6%9C%AC%E6%A9%9F-MCP-%E5%B7%A5%E5%85%B7%E7%AE%B1%E5%AF%A6%E4%BD%9C%E7%B4%80%E9%8C%84/" rel="noopener">local-mcp-toolbox：本機 MCP 工具箱實作紀錄</a>：下載這支影片的工具，以及 webm dts 誤判的原因</li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%AC%8A%E9%99%90%E8%A6%8F%E5%89%87-deny-ask-%E8%88%87%E8%87%AA%E5%8B%95%E6%A8%A1%E5%BC%8F/" rel="noopener">Claude Code 權限規則：deny、ask 與自動模式</a>：「能碰什麼」這層在 Claude Code 裡的實際設定</li>
+<li><a href="../../../notes/ai/A-B-Test-%E7%94%A8%E5%AF%A6%E9%A9%97%E6%AF%94%E8%BC%83%E5%85%A9%E7%A8%AE%E6%96%B9%E6%A1%88%E5%93%AA%E5%80%8B%E5%A5%BD/" rel="noopener">A/B Test：用實驗比較兩種方案哪個好</a>：想自己比較不同 harness 或 Agent 方案時，如何設計才不會誤判</li>
+<li><a href="../../../notes/editor/%E7%A8%8B%E5%BC%8F%E7%B7%A8%E8%BC%AF%E5%99%A8%E7%B8%BD%E8%A6%BD-%E5%AE%9A%E4%BD%8D%E5%8A%9F%E8%83%BD%E8%88%87%E5%83%B9%E6%A0%BC%E6%AF%94%E8%BC%83/" rel="noopener">程式編輯器總覽：定位、功能與價格比較</a></li>
+<li><a href="../../../notes/ai/Hermes-Agent-%E8%A8%98%E6%86%B6%E8%88%87-Skill-%E6%A9%9F%E5%88%B6-%E5%B8%B8%E9%A7%90%E8%A8%98%E6%86%B6%E6%AA%94-%E6%AD%B7%E5%8F%B2%E6%90%9C%E5%B0%8B%E8%88%87%E6%A0%B8%E5%87%86%E8%A8%AD%E5%AE%9A/" rel="noopener">Hermes Agent 的記憶與 Skill 機制：常駐記憶檔、歷史搜尋與核准設定</a>：一個現成 harness 的記憶、skill 與指令核准實例，偏本機自管</li>
+<li><a href="../../../notes/ai/%E9%9B%B2%E7%AB%AF%E8%A8%97%E7%AE%A1-Agent-%E7%9A%84%E5%8F%96%E6%8D%A8-%E4%BB%A5-Grok-Bot-%E7%82%BA%E4%BE%8B/" rel="noopener">雲端託管 Agent 的取捨：以 Grok Bot 為例</a>：Grok Bot 的後續（2026-11-11 發布 1.0），以及登入、隔離、留存這些「能碰什麼」的問題</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-10-28：建立（來源：YouTube 影片「Agent Harness 已死？越复杂的 Agent，越像智商税」、Claude 網頁版對話（標題未公開））</li>
+<li>2026-10-28：讀字幕並擷取畫面核對，補上年初到下半年的轉變、Garry Tan 的說法、研究實際數字、Grok Bot 架構、harness 未來方向、原文對照，並確認 webm 完好（來源：Claude 對話（標題未公開））</li>
+<li>2026-10-28：上網查證影片中的研究與事件，補上原始來源連結、HarnessTax 的作者與研究限制、Cursor 與 Grok Bot 的細節、Garry Tan 的完整原句，新增查證表與 3 個名詞（來源：HarnessTax 專案頁、arXiv:2609.40303、Cursor 部落格、xAI 公告、相關 X 貼文與報導）</li>
+<li>2026-11-04：新增「harness engineering 與 loop engineering 差在哪」、HiSKIO「Loop × Harness」課程命名與課程評比表，新增 3 個名詞（來源：AI 對話（標題未公開）、各課程頁與實務部落格）</li>
+<li>2026-11-20：加入兩篇相關筆記連結（Hermes Agent、Grok Bot）；注意本篇寫的 Grok Bot 是 2026-08 早期測試版，官方已於 2026-11-11 發布 1.0，見後者</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/Agent-Harness-%E6%A8%A1%E5%9E%8B%E5%A4%96%E9%9D%A2%E9%82%A3%E5%B1%A4%E8%BB%9F%E9%AB%94%E6%9C%83%E4%B8%8D%E6%9C%83%E6%B6%88%E5%A4%B1.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

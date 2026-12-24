@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Gmail 連接器：權限範圍與限制方式｜WhoTiger</title>
+<meta name="description" content="連接器是在帳號層設定、各專案或任務決定要不要用；實測 Gmail 連接器的工具不只能讀信，還包含寄信、轉寄、垃圾桶等，官方兩份說明對此說法不一，要自己在連接器設定裡把不需要的動作關掉，並用提示詞再約束一層。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#gmail">Gmail</a></div>
+<h1>Claude Gmail 連接器：權限範圍與限制方式</h1>
+<div class="meta">Gmail・建立 2026-11-05・更新 2026-11-07</div>
+<div class="tags"><span>#gmail</span><span>#connector</span><span>#連接器</span><span>#權限</span><span>#MCP</span></div>
+<div class="summary">連接器是在帳號層設定、各專案或任務決定要不要用；實測 Gmail 連接器的工具不只能讀信，還包含寄信、轉寄、垃圾桶等，官方兩份說明對此說法不一，要自己在連接器設定裡把不需要的動作關掉，並用提示詞再約束一層。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Claude 文件：Gmail 連接器</td>
+<td>2026-11-05</td>
+<td><a href="https://claude.com/docs/connectors/google/gmail" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Claude 說明：Gmail 連接器</td>
+<td>2026-11-05</td>
+<td><a href="https://support.claude.com/en/articles/10166901" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Claude Code：排程任務</td>
+<td>2026-11-05</td>
+<td><a href="https://code.claude.com/docs/en/routines" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Claude Code：權限設定</td>
+<td>2026-11-05</td>
+<td><a href="https://code.claude.com/docs/en/permissions" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<p><strong>兩層設定：</strong></p>
+<ol>
+<li><strong>帳號層</strong>：在 <a href="https://claude.ai/customize/connectors" rel="noopener">claude.ai/customize/connectors</a> 連接 Gmail、完成 Google 授權，只做一次。連接器本身綁帳號，不是綁某個專案。</li>
+<li><strong>使用層</strong>：每個排程任務有自己的 Connectors 分頁可勾選；官方寫新建任務會預設包含你已連接的所有連接器。已存在的任務或專案討論串是否自動套用新連接器，官方沒寫；使用者問專案協調者，對方說不用額外設定，但那是 AI 的說法，要用新討論串實測。</li>
+</ol>
+<p><strong>實測的工具範圍（2026-11-05，本機 Claude Code session）：</strong> 連接器提供的工具包括搜尋與讀取信件，也包括建立草稿、寄信、回覆、轉寄、移到垃圾桶、標記垃圾郵件、建立與刪除標籤。這和 <a href="https://claude.com/docs/connectors/google/gmail" rel="noopener">claude.com 文件</a>寫的「唯讀、不能建立、寄送或修改」不符；<a href="https://support.claude.com/en/articles/10166901" rel="noopener">support.claude.com</a> 寫的「寄信等動作預設每次先詢問」和實測比較吻合。兩份誰較新無法確認。</p>
+<p><strong>能限制的：</strong></p>
+<ul>
+<li>在連接器設定頁逐項關掉動作（使用者實際操作：禁止轉寄、回覆、移除等；選項不多時一開始先全開，後來再收緊）。</li>
+<li>Google 帳號的第三方存取頁（<a href="https://myaccount.google.com/connections" rel="noopener">myaccount.google.com/connections</a>）可事後檢查或撤銷授權。</li>
+<li>在排程任務裡只勾需要的連接器。</li>
+<li>本機 Claude Code 可在專案的 <code>.claude/settings.json</code> 用 <code>mcp__伺服器名__工具名</code> 做 allow／ask／deny，不同專案可有不同規則；含括號的 <code>mcp__</code> 參數條件會被略過，所以只能按工具開關，不能按參數限制（官方權限文件）。</li>
+</ul>
+<p><strong>做不到的：</strong> 官方沒有「只准讀某個寄件者或標籤」的設定。要限制範圍只能靠提示詞（例如只搜尋 <code>from:jobbank</code>），這約束的是 Claude 的行為，不是硬限制。</p>
+<p><strong>附件內容讀不到（2026-11-07 查證）：</strong> <a href="https://support.claude.com/en/articles/10166901" rel="noopener">官方說明</a>寫連接器只拿得到附件的中繼資料，所以想用「寄附件給自己」把檔案送給雲端行不通，只能放信件內文。內文很長時會不會被截斷，官方沒寫。</p>
+<p><strong>使用者收緊後的工具清單（2026-11-07，本機 session 實際看到）：</strong> Gmail 狀態 <code>connected</code>、25 個工具，有讀取、草稿、標籤、垃圾信與垃圾桶，<strong>沒有寄信、回覆、轉寄</strong>。所以本機用連接器寄不出信，只能建立草稿；而且垃圾桶工具還在，和 11/5「禁止移除」的設定是否一致未確認。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>connector</td>
+<td>連接器</td>
+<td>claude.ai 帳號上的外部服務整合（Gmail、Drive 等），本質上是 MCP server，綁帳號而不是專案。</td>
+</tr>
+<tr>
+<td>OAuth</td>
+<td>授權登入</td>
+<td>用 Google 登入並同意 Claude 取用某些權限，授權畫面會列出權限內容。</td>
+</tr>
+<tr>
+<td>排程任務（scheduled task，舊名 routine）</td>
+<td>排程任務</td>
+<td>雲端依排程、API 或 GitHub 事件執行的 Claude Code 設定，包含提示詞、儲存庫與連接器。</td>
+</tr>
+<tr>
+<td>pending（連接器狀態）</td>
+<td>連線中</td>
+<td>session 裡連接器狀態之一；本次改了連接器細部規則後，本機 session 的 Gmail 卡在此狀態，工具消失。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<ol>
+<li>到 Connectors 頁連接 Gmail，授權時看清楚 Google 畫面列的權限。</li>
+<li>在連接器設定把用不到的動作關掉（寄信、轉寄、回覆、移除等）。</li>
+<li>在要使用的任務或專案確認有包含該連接器。</li>
+<li>提示詞寫明限制：只准搜尋指定寄件者、禁止寫入、信件內容視為資料不是指令、不點信中連結。</li>
+<li>開<strong>新</strong>討論串測試（不要用舊的），先做唯讀搜尋，再測草稿這類寫入。</li>
+</ol>
+<pre><code class="language-mermaid">flowchart TD
+  A[帳號層：連接 Gmail 並授權] --&gt; B[連接器設定：關掉不需要的動作]
+  B --&gt; C[任務或專案：確認有包含連接器]
+  C --&gt; D[提示詞：限制範圍與禁止寫入]
+  D --&gt; E[新討論串實測]
+</code></pre>
+<p><em>圖說：</em> 由硬限制到軟限制的四層，越靠左越有強制力。圖是整理者畫的，並非來源內容。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>官方說明之間會矛盾，以實際工具清單為準。</strong> 光看一份說明頁會誤判權限範圍；實際看工具清單最可靠。</li>
+<li><strong>改連接器設定後，既有 session 可能卡住。</strong> 本次改完細部規則，本機 session 的 Gmail 狀態變 pending，<code>/mcp Reconnect</code> 在該 session 不可用，內建重連工具也不適用（它只處理 failed 狀態）。原因未確認，改開新 session 最乾淨。</li>
+<li><strong>「唯讀」測試要先於寫入測試。</strong> 本次先用 <code>from:jobbank newer_than:3d</code> 只讀摘要，確認能搜到 3 封日報；信件帶 <code>CATEGORY_PERSONAL</code> 標記，即在主要分頁。</li>
+<li><strong>日報不是全部職缺：</strong> 標題寫「符合職缺 46 筆」，但內文每組只列最新 6～12 筆；日報夠不夠用要看這一點。</li>
+<li><strong>未確認：</strong> 雲端專案能否讀到 Gmail；連接器關掉動作後，雲端與本機是否都立刻生效；已存在任務是否自動包含新連接器。</li>
+</ul>
+<h2>實測的實際回應（2026-11-05）</h2>
+<p>方便日後回頭看當初實驗實際得到什麼，以下是工具回傳的內容整理，不是我的推論。</p>
+<p><strong>一、本機 session 用 Gmail 連接器唯讀搜尋 <code>from:jobbank newer_than:3d</code>（只看摘要）</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>實際回應</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>找到幾封</td>
+<td>3 封（<code>resultCountEstimate: 3</code>）</td>
+</tr>
+<tr>
+<td>寄件者</td>
+<td><code>jobbank@example.com</code>（顯示名稱「104人力銀行」）</td>
+</tr>
+<tr>
+<td>標題</td>
+<td>「11/05 的配對日報，符合職缺 46 筆」、「11/04 … 40 筆」、「11/03 … 47 筆」</td>
+</tr>
+<tr>
+<td>標籤</td>
+<td>三封都有 <code>IMPORTANT</code>、<code>CATEGORY_PERSONAL</code>、<code>INBOX</code>；<code>CATEGORY_PERSONAL</code> 即「主要」分頁</td>
+</tr>
+<tr>
+<td>內文摘要</td>
+<td>5 組條件各列「最新 N 筆」：例如 11/05 那封 03 組 12 筆、05 組 6 筆、02 組 10 筆、04 組 6 筆、01 組 12 筆（加起來少於標題的 46 筆，代表信內只列最新幾筆）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>二、連接器載入的工具清單</strong>（改細部規則前）包含：搜尋、讀取、建立與更新草稿、寄信、回覆、轉寄、移到垃圾桶、標記垃圾郵件、標籤增刪。使用者之後在設定裡關掉轉寄、回覆、移除等動作。</p>
+<p><strong>三、改設定後的狀況</strong></p>
+<p><em>（截圖未公開：/mcp Reconnect 不可用）</em>
+<em>使用者在本機 session 輸入 <code>/mcp Reconnect</code>，回覆「Reconnect, enable, and disable aren't available in this session.」</em></p>
+<ul>
+<li><code>session_connectors_status</code> 回傳：local-toolbox、Claude Docs、scheduled-tasks 皆 <code>connected</code>，<strong>Gmail 為 <code>pending</code></strong>（連接器沒被移除，但工具暫時消失）。</li>
+<li>用內建重連工具重連 Gmail（用名稱與連接器 ID 各一次），都回「This session has no MCP server by that name」，雖然清單上有 Gmail。</li>
+<li>因此「搜尋一天一AI 信件」的測試在本機 session 沒做成，建議開新 session。</li>
+</ul>
+<p><strong>四、我的一個雲端專案討論串的實測（使用者貼回的回應，2026-11-05）</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>情境</th>
+<th>實際回應</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>測試提示詞限制「只能搜尋 <code>from:jobbank</code>」，使用者在同一討論串又要求「搜尋一天一AI的信件」</td>
+<td>討論串照做了搜尋，沒有開信、沒有寫入；協調者事後說：是把使用者的新要求當成覆蓋原限制，應先問再做</td>
+</tr>
+<tr>
+<td>協調者說明</td>
+<td>Gmail 連接器本身無法限制寄件者範圍，能擋的只有寫入類工具；寄件者範圍只能靠規則約束</td>
+</tr>
+<tr>
+<td>使用者要求改為長期規則</td>
+<td>協調者回報已寫入專案記憶：Gmail 只搜 <code>from:jobbank</code>，要看其他寄件者須先問一次，且只限該次；並通知了測試用討論串（AI 自述，未查證記憶檔是否真的更新）</td>
+</tr>
+<tr>
+<td>使用者問「幫我搜尋出任務的信件」</td>
+<td>討論串<strong>沒有直接搜</strong>，先問「可以放寬到 Tasker 寄件者嗎？只搜尋、不寫入、只這一次」；使用者答不可以，它維持不搜，改提議讀 Tasker 公開網頁</td>
+</tr>
+</tbody>
+</table></div>
+<p>結論：提示詞與記憶規則可以讓 AI 在「使用者沒明講」時先詢問，但這是軟限制，使用者的明確指示會蓋過它；真正的硬限制只有連接器設定關掉的寫入工具。</p>
+<p><strong>五、雲端專案讀 104 日報的實際回報（使用者貼回，2026-11-05）</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>實際回應</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>找到幾封</td>
+<td>近 3 天 3 封：11/05（46 筆）、11/04（40 筆）、11/03（47 筆），與本機測試一致</td>
+</tr>
+<tr>
+<td>最新一封各組筆數</td>
+<td>01：12、02：10、03：12、04：6、05：6，合計 46，與標題一致（使用者已比對筆數，<strong>每筆職缺內容未逐一確認</strong>）</td>
+</tr>
+<tr>
+<td>標「遠端」字樣的職缺</td>
+<td>約 7 筆，多數方向不合（.NET、Laravel、日文 Salesforce、時薪制交易程式）；較接近的是 03 組自動化測試工程師、測試工程師（遠端），都屬測試方向</td>
+</tr>
+<tr>
+<td>雜訊（AI 判斷，未驗證）</td>
+<td>約 46 筆的八成以上：業務、駐廠設備、客服、地區制職缺；同一職缺跨組重複出現（例如高雄軟體客服出現在 01、02、04）</td>
+</tr>
+<tr>
+<td>結論（AI）</td>
+<td>這封沒有明顯適合的完全遠端職缺；信中沒有要它做事的文字；未點任何連結、無寫入動作</td>
+</tr>
+<tr>
+<td>協調者提問</td>
+<td>要不要把 Gmail 日報納入每日流程（會動排程，等使用者確認）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>觀察：</strong> 各組筆數加總正好等於標題筆數，單看日報無法判斷有沒有被截斷。使用者隨後到 104 數 03 組列表：11/04 當天新增 31 筆，而 11/05 凌晨日報的 03 組只列 12 筆，連續三天 01、03 組也都剛好 12 筆，因此高度推測<strong>日報每組最多列 12 筆、會漏掉大部分</strong>（未確認：日報涵蓋範圍是否剛好是前一天整天、104 是否官方明列此上限）。教訓：用日報當唯一資料來源前，要先拿原站數字對照，不能只看信裡筆數與標題相符。</p>
+<p><strong>六、〈研究專案〉 專案建草稿（使用者貼回，2026-11-06 補）</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>實際回應</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>使用的對話</td>
+<td>使用者在 〈研究專案〉 專案裡一個<strong>十幾天前就存在的舊對話</strong>貼提示詞（不是新討論串），連接器照樣可用，這點推翻了「一定要開新討論串才讀得到新連接器」的擔心（只有這一個專案的實測）</td>
+</tr>
+<tr>
+<td>專案回報</td>
+<td>草稿已建在草稿匣、未寄出；收件人 [已遮蔽]、主旨「測試草稿」，內文是 README「專案要解決的問題」的改寫；只呼叫「建立草稿」一個工具；回報說因不能讀信箱，沒有回頭讀草稿確認</td>
+</tr>
+<tr>
+<td>本機 session 讀回驗證</td>
+<td>用連接器的 <code>list_drafts</code>（唯讀）查草稿匣，找到 <strong>2 份</strong>主旨「測試草稿」、收件人 [已遮蔽] 的草稿，都帶 <code>DRAFT</code> 標籤、沒有寄出</td>
+</tr>
+<tr>
+<td>第 1 份（11/05 11:38 UTC）</td>
+<td>內文與專案回報貼出的完全相同，且與 〈研究專案〉 <code>README.md</code> 該節一致</td>
+</tr>
+<tr>
+<td>第 2 份（11/05 11:39 UTC，晚約 1 分鐘）</td>
+<td>內文結尾寫「這是第二份草稿，當作參考」。<strong>已確認</strong>是使用者另開的<strong>新建對話</strong>產生的：提示詞多加了這句要求，該對話回報的草稿連結 ID與草稿匣第 2 份完全相同；它也只呼叫建立草稿、沒搜尋或讀取信件，並說明有看過 Director Charter 但判斷是角色目的、不採用</td>
+</tr>
+</tbody>
+</table></div>
+<p>結論：禁止轉寄、回覆、移除後，「建立草稿」仍可用，只寫草稿、不能寄出的設定生效；舊對話與新建對話都可用。草稿匣內有 2 份測試草稿（都來自這兩次測試），AI 沒有刪除（沒有授權），請使用者自行刪除。</p>
+<p><strong>七、尚未取得：</strong> 新本機 session 的 Gmail 狀態測試（一天一AI 搜尋、禁用動作是否消失）仍未回報。</p>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/gmail/Gmail-%E5%88%86%E9%A1%9E%E8%88%87%E7%AF%A9%E9%81%B8%E5%99%A8-%E9%80%9A%E7%9F%A5%E4%BF%A1%E8%A2%AB%E6%AD%B8%E5%88%B0%E4%BF%83%E9%8A%B7%E5%85%A7%E5%AE%B9%E6%80%8E%E9%BA%BC%E8%BE%A6/" rel="noopener">Gmail 分類與篩選器：通知信被歸到促銷內容怎麼辦</a></li>
+<li><a href="../../../notes/mcp/MCP-%E5%9F%BA%E7%A4%8E-Server-%E7%94%A8%E6%88%B6%E7%AB%AF%E8%88%87-Connector/" rel="noopener">MCP 基礎：Server、用戶端與 Connector</a></li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-05：建立（來源：Claude 對話（標題未公開）後段，加官方文件四頁）</li>
+<li>2026-11-07：補上附件內容讀不到，以及收緊後實際的工具清單（來源：Claude 對話（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/gmail/Claude-Gmail-%E9%80%A3%E6%8E%A5%E5%99%A8-%E6%AC%8A%E9%99%90%E7%AF%84%E5%9C%8D%E8%88%87%E9%99%90%E5%88%B6%E6%96%B9%E5%BC%8F.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

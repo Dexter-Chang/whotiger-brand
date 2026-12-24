@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zed 編輯器：從影片辨識介面與接上 Codex｜WhoTiger</title>
+<meta name="description" content="影片裡那個米黃色底的編輯器是 Zed，右邊的 AI 面板是透過 ACP 接進來的 Codex；顏色很可能是 Zed 內建的 Gruvbox Light Hard 主題。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#editor">編輯器</a></div>
+<h1>Zed 編輯器：從影片辨識介面與接上 Codex</h1>
+<div class="meta">編輯器・建立 2026-11-04</div>
+<div class="tags"><span>#editor</span><span>#zed</span><span>#codex</span><span>#acp</span><span>#主題</span><span>#gruvbox</span></div>
+<div class="summary">影片裡那個米黃色底的編輯器是 Zed，右邊的 AI 面板是透過 ACP 接進來的 Codex；顏色很可能是 Zed 內建的 Gruvbox Light Hard 主題。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>YouTube 影片</td>
+<td>Agents.md一定要手写！AI稳定性大幅提升</td>
+<td>2026-11-04</td>
+<td><a href="https://www.youtube.com/watch?v=vW-2xR6nZdU" rel="noopener">影片</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>Zed Docs：External Agents</td>
+<td>2026-11-04</td>
+<td><a href="https://zed.dev/docs/ai/external-agents" rel="noopener">文件</a></td>
+</tr>
+<tr>
+<td>原始碼</td>
+<td>Zed 的 Gruvbox 內建主題檔</td>
+<td>2026-11-04</td>
+<td><a href="https://github.com/zed-industries/zed/blob/main/assets/themes/gruvbox/gruvbox.json" rel="noopener">gruvbox.json</a></td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>這份筆記只用影片的<strong>畫面</strong>判斷編輯器，沒有整理影片講的內容。影片的 hashtag 寫 <code>#Cursor</code>，但畫面上的介面不是 Cursor。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>怎麼從畫面認出是 Zed</h3>
+<p>用內建瀏覽器開影片，看了約 2:00、4:10、5:00、7:00、10:00、11:40 幾個畫面（1080p）。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>畫面線索</th>
+<th>判斷</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>右側輸入框寫「Message Codex — @ to include context, / for commands」</td>
+<td>Zed 的 Agent 面板接 Codex 時的樣子</td>
+</tr>
+<tr>
+<td>最右邊的對話列表照專案分組（兩個專案名稱），每則有時間</td>
+<td>Zed 的 Threads Sidebar：多個 AI 對話照專案分組、可同時跑</td>
+</tr>
+<tr>
+<td>分頁有「Uncommitted Changes」，路徑列是檔名加 Markdown 標題層級</td>
+<td>符合 Zed 的 Git 變更分頁與路徑列；<strong>這點沒查到官方文件，是憑畫面判斷</strong></td>
+</tr>
+<tr>
+<td>下方是終端機分頁，最下面一排「Auto review · Default · Low · Fast mode」</td>
+<td>終端機在編輯器下方的面板；那一排是 Codex 的核准模式、推理強度、快速模式</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>編輯器和 AI 代理是兩層</strong>：Zed 負責畫面、檔案、終端機；Codex 只是被接進來的代理。所以畫面上看到 Codex 的元素，不代表編輯器是 Codex。</p>
+<pre><code class="language-mermaid">flowchart TD
+  A[Zed 編輯器：畫面、檔案、終端機] --&gt; B[Agent 面板 / Threads Sidebar]
+  B --&gt;|ACP 通訊協定| C[codex-acp 轉接程式]
+  C --&gt; D[Codex：自己的帳號與計費]
+  B --&gt;|同樣方式| E[其他外部代理，例如 Claude Code]
+</code></pre>
+<p><em>圖說：</em> 編輯器在最外層，AI 代理經 ACP 接進來；同一個代理可以換成別的編輯器使用。（這張圖是依官方文件的說明整理，非影片內容。）</p>
+<h3>顏色：很可能是 Gruvbox Light Hard</h3>
+<p>我用瀏覽器從影片畫格取色，再對照 Zed 原始碼裡的主題檔：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>位置</th>
+<th>影片取色</th>
+<th>官方 Gruvbox Light Hard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>編輯區底色</td>
+<td><code>#f9f3d5</code></td>
+<td><code>#f9f5d7</code></td>
+</tr>
+<tr>
+<td>終端機底色</td>
+<td><code>#f6f4d6</code></td>
+<td><code>#f9f5d7</code></td>
+</tr>
+<tr>
+<td>側邊欄底色</td>
+<td><code>#e0d3ba</code></td>
+<td>面板底色是 <code>#ecddb5</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>編輯區和終端機幾乎一樣（差一點是影片壓縮造成）；側邊欄的色差比較大，可能是取樣位置不同，也可能不是同一個主題。<strong>所以只能說「很可能」，沒有百分之百確定。</strong> Gruvbox 是米黃底、深棕字、暖橘與橄欖色強調的配色，原始碼確認 Zed 內建有六個變體：Dark、Dark Hard、Dark Soft、Light、Light Hard、Light Soft。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Zed</td>
+<td>Zed 編輯器</td>
+<td>原生寫成（不是 Electron）的程式編輯器，有 Windows 版，內建 AI 面板。</td>
+</tr>
+<tr>
+<td>ACP（Agent Client Protocol）</td>
+<td>代理用戶端協定</td>
+<td>讓編輯器接外部 AI 代理的通訊協定，Zed 靠它接 Codex、Claude Code 等。</td>
+</tr>
+<tr>
+<td>codex-acp</td>
+<td>Codex 的 ACP 轉接程式</td>
+<td>第一次建立 Codex 對話時 Zed 會自動安裝，把 Codex 接上編輯器。</td>
+</tr>
+<tr>
+<td>Threads Sidebar</td>
+<td>對話側邊欄</td>
+<td>Zed 裡列出多個 AI 對話、依專案分組的面板，可同時跑多個代理。</td>
+</tr>
+<tr>
+<td>Gruvbox</td>
+<td>Gruvbox 配色</td>
+<td>暖色調的程式編輯器配色，有深色與淺色、對比由低到高三種變體；Zed 內建。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<ol>
+<li>到 <a href="https://zed.dev/download" rel="noopener">zed.dev/download</a> 下載 Zed。Windows 版是官方的穩定版（2025 年 10 月發布，依搜尋結果的第三方報導，我沒有逐項核對官方公告）。</li>
+<li>換主題：按 <code>Ctrl+K</code> 再按 <code>Ctrl+T</code> 打開主題選單（官方文件說 Windows 與 Linux 都是這組），邊用方向鍵邊預覽，輸入 <code>gruvbox light</code> 找三個淺色變體。</li>
+<li>接 Codex：照 <a href="https://zed.dev/docs/ai/external-agents" rel="noopener">官方 External Agents 文件</a>，從 ACP Registry 安裝 Codex，再從 Agent 面板或 Threads Sidebar 開新對話。</li>
+<li>Codex 要用它自己的帳號登入；給 Zed 自己的 AI 設的 API 金鑰不會自動套用到 Codex。</li>
+</ol>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>我先前口頭說過「Gruvbox 內建」，當時還沒查證</strong>；後來對照原始碼才確認，這裡以原始碼為準。</li>
+<li>官方文件說 Codex 在 Zed 裡有些 Agent 面板功能還不能用：編輯過去訊息、從歷史恢復對話、檢查點（checkpoint）。這是搜尋當下的文件內容，之後可能改變。</li>
+<li>這和 <a href="../../../notes/ai/Agent-Harness-%E6%A8%A1%E5%9E%8B%E5%A4%96%E9%9D%A2%E9%82%A3%E5%B1%A4%E8%BB%9F%E9%AB%94%E6%9C%83%E4%B8%8D%E6%9C%83%E6%B6%88%E5%A4%B1/" rel="noopener">Agent Harness</a> 筆記講的「換外殼」是同一件事：同一個 Codex 可以放進不同的編輯器。</li>
+<li>想在自己的電腦用 Codex，也可以參考 <a href="../../../notes/ai/Claude-%E6%8C%87%E6%8F%AE-Codex-%E7%94%A8-codex-exec-%E5%81%9A%E5%94%AF%E8%AE%80%E6%B4%BE%E5%B7%A5/" rel="noopener">Claude 指揮 Codex</a> 的另一種做法（腳本呼叫 <code>codex exec</code>，不用編輯器）。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/Agent-Harness-%E6%A8%A1%E5%9E%8B%E5%A4%96%E9%9D%A2%E9%82%A3%E5%B1%A4%E8%BB%9F%E9%AB%94%E6%9C%83%E4%B8%8D%E6%9C%83%E6%B6%88%E5%A4%B1/" rel="noopener">Agent Harness：模型外面那層軟體會不會消失</a>：編輯器和代理是兩層、可以換外殼</li>
+<li><a href="../../../notes/ai/Claude-%E6%8C%87%E6%8F%AE-Codex-%E7%94%A8-codex-exec-%E5%81%9A%E5%94%AF%E8%AE%80%E6%B4%BE%E5%B7%A5/" rel="noopener">Claude 指揮 Codex：用 codex exec 做唯讀派工</a>：另一種驅動 Codex 的方式</li>
+<li><a href="../../../notes/editor/%E7%A8%8B%E5%BC%8F%E7%B7%A8%E8%BC%AF%E5%99%A8%E7%B8%BD%E8%A6%BD-%E5%AE%9A%E4%BD%8D%E5%8A%9F%E8%83%BD%E8%88%87%E5%83%B9%E6%A0%BC%E6%AF%94%E8%BC%83/" rel="noopener">程式編輯器總覽：定位、功能與價格比較</a>：Zed 與其他編輯器的定位、價格比較</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-04：建立（來源：影片畫面辨識、Zed 官方文件與原始碼）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/editor/Zed-%E7%B7%A8%E8%BC%AF%E5%99%A8-%E5%BE%9E%E5%BD%B1%E7%89%87%E8%BE%A8%E8%AD%98%E4%BB%8B%E9%9D%A2%E8%88%87%E6%8E%A5%E4%B8%8A-Codex.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

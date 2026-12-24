@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code 輸出樣式：內建樣式、自訂樣式檔與 keep-coding-instructions｜WhoTiger</title>
+<meta name="description" content="輸出樣式是改變 Claude 回覆風格的設定值，不是 hook；它有 4 種內建樣式，也能用 Markdown 檔自訂。兩者都可能讓說明重複，要留一個。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>Claude Code 輸出樣式：內建樣式、自訂樣式檔與 keep-coding-instructions</h1>
+<div class="meta">Claude・建立 2026-11-26</div>
+<div class="tags"><span>#claude-code</span><span>#output-style</span><span>#設定</span><span>#輸出樣式</span></div>
+<div class="summary">輸出樣式是改變 Claude 回覆風格的<strong>設定值</strong>，不是 hook；它有 4 種內建樣式，也能用 Markdown 檔自訂。兩者都可能讓說明重複，要留一個。</div>
+<div class="body">
+<h2>核心觀念</h2>
+<h3>輸出樣式是設定，不是 hook</h3>
+<ul>
+<li>樣式存在設定檔的 <code>outputStyle</code> 欄位（使用者層級在 <code>~/.claude/settings.json</code>，和終端機 CLI 共用）。</li>
+<li>選了樣式後，每次請求都會套用，不需要執行腳本。</li>
+<li>相對地，<strong>hook</strong> 是每次對話開頭（SessionStart）執行一支腳本，把文字注入上下文。</li>
+</ul>
+<p>所以「Explanatory 樣式」和「官方 explanatory-output-style 外掛」雖然效果相近，機制不同：前者是內建設定，後者是 hook。</p>
+<h3>內建的四種樣式</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>樣式</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Proactive</code></td>
+<td>收到任務就開始做，例行決定自己做合理假設，不一直問；除非要求，不切換到規劃模式。</td>
+</tr>
+<tr>
+<td><code>Concise</code></td>
+<td>回覆先講結果，省略前言、旁白與總結。需要 Claude Code v2.1.237 以上。</td>
+</tr>
+<tr>
+<td><code>Explanatory</code></td>
+<td>在對話中加入簡短的 <code>Insight</code> 區塊，解釋程式碼背後的選擇；說明只留在對話，不寫成檔案註解。</td>
+</tr>
+<tr>
+<td><code>Learning</code></td>
+<td>同樣有 <code>Insight</code> 區塊，另外在真正有設計決定的地方留 <code>TODO(human)</code>，讓使用者自己寫。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>設定值<strong>區分大小寫</strong>：必須寫 <code>Explanatory</code>，寫成 <code>explanatory</code> 會退回 <code>default</code>。</li>
+<li><code>default</code> 表示不套用任何樣式。</li>
+</ul>
+<h3>舊指令與舊 Explanatory 的變遷</h3>
+<ul>
+<li><code>/output-style</code> 指令於 v2.1.73 標記為棄用，v2.1.91 移除。現在改用 <code>/config</code> 的 Output style 選單，或直接設定 <code>outputStyle</code>。</li>
+<li>舊的 Explanatory 風格改由官方外掛 <code>explanatory-output-style</code>（1.0.1）以 SessionStart hook 重現；外掛描述寫明是模仿「已棄用的 Explanatory 輸出風格」。</li>
+</ul>
+<h3>自訂樣式檔</h3>
+<p>檔案是 Markdown：上方 YAML 欄位，下方是給 Claude 的指示。</p>
+<pre><code class="language-markdown">---
+name: Diagrams first
+description: Lead every explanation with a diagram
+keep-coding-instructions: true
+---
+
+When explaining code, architecture, or data flow, start with a Mermaid diagram showing the structure, then explain in prose.
+</code></pre>
+<p>欄位都是選填：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>欄位</th>
+<th>作用</th>
+<th>預設</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>在 <code>/config</code> 選單顯示的名稱</td>
+<td>檔名</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>在選單顯示的說明</td>
+<td>無</td>
+</tr>
+<tr>
+<td><code>keep-coding-instructions</code></td>
+<td>是否保留內建軟體工程指示區段</td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>force-for-plugin</code></td>
+<td>僅限外掛提供的樣式；外掛啟用時自動套用</td>
+<td><code>false</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>存放位置：使用者層級 <code>~/.claude/output-styles</code>；專案層級 <code>.claude/output-styles</code>（從工作目錄往上到 repo 根目錄都會找，同名以最近的為準）；外掛可在 <code>output-styles/</code> 內附樣式。</li>
+<li><strong>欄位拼錯會被靜默忽略</strong>；YAML 格式錯誤時，樣式仍會載入（以檔名當名稱、沒有任何欄位），用 <code>claude --debug</code> 才看得到解析錯誤。</li>
+</ul>
+<h3>keep-coding-instructions 的功能</h3>
+<ul>
+<li>只對<strong>自訂樣式檔</strong>有意義；內建的四種樣式不需要設定它。</li>
+<li>預設 <code>false</code>：套用自訂樣式時，內建的軟體工程指示區段會被換掉。</li>
+<li>設為 <code>true</code>：內建的軟體工程指示保留，和你的樣式並存。</li>
+</ul>
+<p>（補充，非來源內容）「內建軟體工程指示」是 Claude Code 系統層的指示（寫程式、改程式、測試等通用做法），由 Anthropic 撰寫、每次請求都會帶上。它<strong>不是</strong>使用者的 prompt，也不是 CLAUDE.md；後兩者是使用者自己的上下文，不受這個欄位影響。</p>
+<h2>查看與切換</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>終端機 <code>/output-style</code>（不加參數）</td>
+<td>列出所有樣式並標出目前的一個</td>
+</tr>
+<tr>
+<td>終端機 <code>/config</code> → Output style</td>
+<td>選單中看目前值並切換</td>
+</tr>
+<tr>
+<td><code>/output-style &lt;名稱&gt;</code></td>
+<td>直接切換，例如 <code>/output-style concise</code>；非互動模式與 Agent SDK 也可用</td>
+</tr>
+<tr>
+<td>設定檔 <code>outputStyle</code></td>
+<td>使用者層級預設在 <code>~/.claude/settings.json</code>；專案的 <code>.claude/settings.local.json</code> 可覆寫</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>切換後從下一則訊息生效；自訂樣式檔在終端機啟動時才讀取，建立或修改後要重開 Claude Code。</li>
+<li>桌面 App 的 Code 分頁沒有終端機選單，可用 App 的設定工具讀取或設定內建樣式（自訂樣式要在 Settings → Claude Code 選）。</li>
+</ul>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>兩套說明會重複</strong>：內建 <code>Explanatory</code> 加上 hook 型外掛（官方 explanatory-output-style 或本機改寫版），同時開啟時說明指示會被注入兩次。只留一個。</li>
+<li><strong>額度</strong>：樣式指示與 hook 注入的文字都會進上下文，每回合都會帶上（有 prompt cache 時重複部分計費較低）。只留一個可以少掉一份指示的 token，但量不大；長對話與大量讀檔通常影響更大。</li>
+<li><strong>語言</strong>：內建樣式的指示是英文。模型通常會跟著對話語言回覆，但內建的 <code>Explanatory</code> 繁中輸出<strong>尚未實測</strong>，區塊標題可能保留英文 <code>Insight</code>。要確認，可選一次 <code>Explanatory</code>，問一個寫程式的問題看輸出。</li>
+<li><strong>自訂樣式的欄位要拼對</strong>：<code>keep-coding-instructions</code> 打錯不會報錯，只會悄悄回到預設 <code>false</code>，寫程式的指示就沒了。</li>
+</ul>
+<h2>未確定事項</h2>
+<ul>
+<li>官方外掛 <code>explanatory-output-style</code> 目前是否有比 1.0.1 更新的版本：未查到。</li>
+<li>「官方外掛是舊 Explanatory 風格的替代品」這點，來源主要是第三方網站（claudedigest、mintlify），官方文件只確認指令移除與 <code>/config</code> 路徑。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">Plugin、Hook、Skill 與 Connector 的差別</a>：hook 每次都會跑、skill 由 Claude 判斷，輸出樣式屬於設定值。</li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%96%9C%E7%B7%9A%E6%8C%87%E4%BB%A4%E5%8F%83%E6%95%B8%E7%B8%BD%E8%A1%A8/" rel="noopener">Claude Code 斜線指令參數總表</a>：<code>/output-style</code> 等指令的參數與作用。</li>
+<li><a href="../../../notes/claude/Claude-Code-hook-%E7%B5%90%E6%9D%9F%E7%A2%BC%E8%88%87-Stop-hook-%E5%AF%A6%E6%B8%AC/" rel="noopener">Claude Code hook 結束碼與 Stop hook 實測</a>：SessionStart 之外其他 hook 的行為。</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-26：建立（來源：Claude Code 官方輸出樣式文件；對話中的比對：官方與本機 explanatory 外掛、<code>keep-coding-instructions</code> 功能）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Code-%E8%BC%B8%E5%87%BA%E6%A8%A3%E5%BC%8F-%E5%85%A7%E5%BB%BA%E6%A8%A3%E5%BC%8F%E8%88%87%E8%87%AA%E8%A8%82%E6%A8%A3%E5%BC%8F%E6%AA%94.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

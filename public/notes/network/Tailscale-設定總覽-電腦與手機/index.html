@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailscale 設定總覽：電腦與手機｜WhoTiger</title>
+<meta name="description" content="Tailscale 把我的電腦、手機、iPad 連成一個私人網路（tailnet），彼此用 100.x.x.x 位址或 mypc.tailnet-example.ts.net 這種名稱互連。電腦端要讓服務常駐、允許連入；手機端最容易出事的是 Android 省電把 Tailscale 停掉，所以電池要設「不受限制」並開">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#network">網路</a></div>
+<h1>Tailscale 設定總覽：電腦與手機</h1>
+<div class="meta">網路・建立 2026-11-05</div>
+<div class="tags"><span>#network</span><span>#tailscale</span><span>#android</span><span>#windows</span><span>#magicdns</span><span>#vpn</span></div>
+<div class="summary">Tailscale 把我的電腦、手機、iPad 連成一個私人網路（tailnet），彼此用 <code>100.x.x.x</code> 位址或 <code>mypc.tailnet-example.ts.net</code> 這種名稱互連。電腦端要讓服務常駐、允許連入；手機端最容易出事的是 <strong>Android 省電把 Tailscale 停掉</strong>，所以電池要設「不受限制」並開「永久開啟 VPN」。</div>
+<div class="body">
+<p>這是 Tailscale 相關筆記的<strong>入口</strong>。各主題的細節在：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>想知道</th>
+<th>看哪份</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>手機用 FolderSync 經 Tailscale 自動上傳檔案到電腦</td>
+<td><a href="../../../notes/network/FolderSync-%E7%B6%93-Tailscale-%E7%94%A8-SMB-%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%88%B0%E9%9B%BB%E8%85%A6/" rel="noopener">FolderSync 經 Tailscale 用 SMB 自動上傳到電腦</a></td>
+</tr>
+<tr>
+<td>手機連不到電腦、自動上傳失敗怎麼查（2026-11-05 實例，附截圖）</td>
+<td><a href="../../../notes/network/%E6%89%8B%E6%A9%9F%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%A4%B1%E6%95%97%E6%8E%92%E6%9F%A5-Tailscale-%E5%9C%A8%E8%83%8C%E6%99%AF%E8%A2%AB%E5%81%9C%E6%8E%89/" rel="noopener">手機自動上傳失敗排查：Tailscale 在背景被停掉</a></td>
+</tr>
+<tr>
+<td>手機開 Tailscale DNS 就斷網、查不到 <code>*.ts.net</code> 名稱</td>
+<td><a href="../../../notes/network/Android-%E7%A7%81%E4%BA%BA-DNS-%E8%88%87-Tailscale-DNS-%E7%9A%84%E6%9F%A5%E8%A9%A2%E8%B7%AF%E5%BE%91/" rel="noopener">Android 私人 DNS 與 Tailscale DNS 的查詢路徑</a></td>
+</tr>
+<tr>
+<td>網頁版 Claude 為什麼連不到 tailnet 裡的 server、Serve 與 Funnel 差在哪</td>
+<td><a href="../../../notes/mcp/MCP-%E5%9F%BA%E7%A4%8E-Server-%E7%94%A8%E6%88%B6%E7%AB%AF%E8%88%87-Connector/" rel="noopener">MCP 基礎：Server、用戶端與 Connector</a></td>
+</tr>
+<tr>
+<td>在外面用筆電連回家裡電腦的另一種做法</td>
+<td><a href="../../../notes/claude/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6/" rel="noopener">Claude Code Remote Control：從外面用家裡電腦</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Customize Tailscale using system policies（Tailscale 官方文件）</td>
+<td>2026-11-05</td>
+<td><a href="https://tailscale.com/docs/features/tailscale-system-policies" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>The Tailscale node you mail to your parents（Tailscale 官方部落格）</td>
+<td>2026-11-05</td>
+<td><a href="https://tailscale.com/blog/exit-node-parents-streaming-support" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>圖片出處：使用者自己的 Android 手機 截圖。裝置清單那張的帳號 Email 已遮蔽。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>Tailscale 在做什麼</h3>
+<ul>
+<li>每台裝過 Tailscale、登入同一個帳號的裝置，會拿到一個固定的 <strong><code>100.x.x.x</code> 位址</strong>，彼此之間的連線經過加密（WireGuard）。這群裝置叫 <strong>tailnet</strong>。</li>
+<li>有開 <strong>MagicDNS</strong> 的話，也可以用名稱連：<code>mypc.tailnet-example.ts.net</code> 就是家裡電腦。名稱要靠裝置上的 Tailscale DNS（<code>100.100.100.100</code>）回答，所以手機要開「Use Tailscale DNS」才查得到；<strong>用 IP 連則不需要 DNS</strong>。</li>
+<li>沒有使用 exit node（出口節點）時，<strong>只有往 tailnet 的流量走 Tailscale</strong>，LINE、YouTube 等一般上網照常走 5G 或 Wi-Fi。</li>
+</ul>
+<h3>我的 tailnet</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>裝置</th>
+<th>Tailscale 名稱</th>
+<th>位址</th>
+<th>系統</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>家裡電腦</td>
+<td><code>mypc</code>（<code>mypc.tailnet-example.ts.net</code>）</td>
+<td><code>100.64.0.10</code></td>
+<td>Windows 11</td>
+</tr>
+<tr>
+<td>手機</td>
+<td><code>phone</code></td>
+<td><code>100.64.0.11</code></td>
+<td>Android（Android 手機）</td>
+</tr>
+<tr>
+<td>iPad</td>
+<td><code>tablet</code></td>
+<td><code>100.64.0.12</code></td>
+<td>iOS（2026-11-05 時已 19 天沒上線）</td>
+</tr>
+</tbody>
+</table></div>
+<h3>透過 Tailscale 使用的服務</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>服務</th>
+<th>手機怎麼連</th>
+<th>電腦端</th>
+<th>細節</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>檔案分享（SMB）</td>
+<td><code>\\&lt;pc&gt;\&lt;share&gt;</code>（FolderSync 自動上傳、Total Commander 手動瀏覽）</td>
+<td>Windows 共用資料夾，對應 <code>C:\&lt;data-dir&gt;\&lt;sub&gt;</code></td>
+<td><a href="../../../notes/network/FolderSync-%E7%B6%93-Tailscale-%E7%94%A8-SMB-%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%88%B0%E9%9B%BB%E8%85%A6/" rel="noopener">FolderSync 筆記</a></td>
+</tr>
+<tr>
+<td>每日紀錄網頁</td>
+<td><code>https://mypc.tailnet-example.ts.net:&lt;serve-port&gt;/</code></td>
+<td><code>tailscale serve</code> 轉給 <code>127.0.0.1:&lt;app-port&gt;</code></td>
+<td>專案 <code>C:\Projects\&lt;project&gt;</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3>最重要的一件事：手機的 Tailscale 必須「一直在跑」</h3>
+<p>Android 只要把 Tailscale 停掉（省電、記憶體不足），手機就<strong>完全連不到</strong> <code>100.x.x.x</code>，而且其他 App 不會告訴你原因，只會顯示逾時。判斷方式：錯誤訊息裡的<strong>來源位址</strong>如果不是 <code>100.64.0.11</code>（手機的 Tailscale 位址），而是 <code>10.x.x.x</code> 之類的行動網路位址，就代表連線根本沒進 Tailscale。完整案例見<a href="../../../notes/network/%E6%89%8B%E6%A9%9F%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%A4%B1%E6%95%97%E6%8E%92%E6%9F%A5-Tailscale-%E5%9C%A8%E8%83%8C%E6%99%AF%E8%A2%AB%E5%81%9C%E6%8E%89/" rel="noopener">排查筆記</a>。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tailnet</td>
+<td>Tailscale 網路</td>
+<td>同一個帳號底下、用 Tailscale 連起來的那群裝置，位址是 <code>100.x.x.x</code>。</td>
+</tr>
+<tr>
+<td>MagicDNS</td>
+<td>Tailscale 名稱解析</td>
+<td>讓 tailnet 裡的裝置用名稱互連，例如 <code>mypc.tailnet-example.ts.net</code>。</td>
+</tr>
+<tr>
+<td>Use Tailscale DNS</td>
+<td>使用 Tailscale DNS</td>
+<td>手機 App 的開關。打開才查得到 MagicDNS 名稱；用 IP 連不受影響。</td>
+</tr>
+<tr>
+<td>HTTPS Certificates</td>
+<td>HTTPS 憑證</td>
+<td>後台 DNS 頁的設定。開啟後 <code>*.ts.net</code> 名稱能拿到正式憑證，<code>tailscale serve --https</code> 才能用。</td>
+</tr>
+<tr>
+<td>Tailscale Serve</td>
+<td>私人分享</td>
+<td>把電腦上只綁 <code>127.0.0.1</code> 的服務，分享給 tailnet 內的裝置。</td>
+</tr>
+<tr>
+<td>Always-on VPN</td>
+<td>永久開啟 VPN</td>
+<td>Android 系統設定：開機自動連上指定的 VPN，被停掉時由系統重新啟動。</td>
+</tr>
+<tr>
+<td>電池「不受限制」</td>
+<td>Unrestricted</td>
+<td>Android／Samsung 的 App 電池選項。「最佳化」會在背景限制 App，可能把 Tailscale 停掉。</td>
+</tr>
+<tr>
+<td>深度休眠應用程式</td>
+<td>Deep sleeping apps</td>
+<td>Samsung 的名單，裡面的 App 不能在背景執行。Tailscale、FolderSync 不能放在這裡。</td>
+</tr>
+<tr>
+<td>unattended mode</td>
+<td>無人值守模式</td>
+<td>Windows 版 Tailscale 的選項（偏好設定 <code>ForceDaemon</code>），登出 Windows 後連線仍保持。</td>
+</tr>
+<tr>
+<td>ShieldsUp</td>
+<td>拒絕連入</td>
+<td>Tailscale 偏好設定。開啟時其他裝置無法連進這台，電腦要提供 SMB 等服務就必須關著。</td>
+</tr>
+<tr>
+<td>exit node</td>
+<td>出口節點</td>
+<td>讓手機所有上網流量繞到 tailnet 裡某台裝置再出去。平常設 None。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<h3>一、電腦（Windows）</h3>
+<ol>
+<li>
+<p><strong>確認服務常駐</strong>：Tailscale 服務啟動類型是「自動」，開機就會啟動，不必登入。</p>
+<pre><code class="language-powershell">Get-Service Tailscale | Select-Object Status, StartType   # 應為 Running / Automatic
+tailscale status                                         # 列出 tailnet 裡的裝置與連線方式
+</code></pre>
+<p><code>tailscale status</code> 裡手機那一行顯示 <code>active; direct …</code> 表示正在直接連線；<code>offline</code> 表示那台裝置的 Tailscale 沒在跑。</p>
+</li>
+<li>
+<p><strong>確認偏好設定</strong>（2026-11-05 實際值）：</p>
+<pre><code class="language-powershell">tailscale debug prefs | Select-String 'CorpDNS|RouteAll|ShieldsUp|ForceDaemon|ExitNodeID|WantRunning'
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>目前值</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WantRunning</code></td>
+<td>true</td>
+<td>Tailscale 開著</td>
+</tr>
+<tr>
+<td><code>ForceDaemon</code></td>
+<td>true</td>
+<td>無人值守模式：登出 Windows 也保持連線</td>
+</tr>
+<tr>
+<td><code>ShieldsUp</code></td>
+<td>false</td>
+<td>允許其他裝置連進來（SMB 需要）</td>
+</tr>
+<tr>
+<td><code>CorpDNS</code></td>
+<td>true</td>
+<td>電腦也使用 Tailscale DNS</td>
+</tr>
+<tr>
+<td><code>RouteAll</code></td>
+<td>true</td>
+<td>接受 tailnet 裡別人分享的網段（目前沒有人分享，影響不大）</td>
+</tr>
+<tr>
+<td><code>ExitNodeID</code></td>
+<td>空白</td>
+<td>沒用出口節點</td>
+</tr>
+</tbody>
+</table></div>
+<p>（各偏好名稱對應的意思是 AI 依 Tailscale 設定名稱說明，未逐項對照官方文件。）</p>
+</li>
+<li>
+<p><strong>網路設定檔與防火牆</strong>：Windows 把 Tailscale 網卡當成「私人」網路，「檔案及印表機共用 (SMB-In)」規則在私人網路有開，手機才連得進 SMB。</p>
+<pre><code class="language-powershell">Get-NetConnectionProfile | Select-Object InterfaceAlias, NetworkCategory   # Tailscale 應為 Private
+</code></pre>
+</li>
+<li>
+<p><strong>電腦有沒有睡眠或重開機</strong>（懷疑是電腦的問題時先查這個）：</p>
+<pre><code class="language-powershell">(Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddDays(-3); Id=42,107,1074,6008} |
+  Select-Object TimeCreated, Id, ProviderName
+</code></pre>
+<p>42／107 是睡眠／喚醒，1074 是有人下令重開機，6008 是非預期關機。</p>
+</li>
+<li>
+<p><strong>分享網頁服務</strong>（每日紀錄網頁的例子）：</p>
+<pre><code class="language-powershell">tailscale serve --bg --https=&lt;serve-port&gt; http://127.0.0.1:&lt;app-port&gt;   # 設定一次就會保留
+tailscale serve status                                    # 查看目前的轉送
+tailscale serve --https=&lt;serve-port&gt; off                          # 關閉這條轉送
+</code></pre>
+<p>server 本身只綁 <code>127.0.0.1</code>，對外只透過 Tailscale；不要用 <code>tailscale funnel</code>（會公開到網際網路）。</p>
+</li>
+</ol>
+<h3>二、Tailscale 後台（手機瀏覽器也能操作）</h3>
+<ol>
+<li>開 <code>https://login.tailscale.com/admin/dns</code>（會轉到 <code>console.tailscale.com</code>）。瀏覽器上方如果跳出「安裝 Tailscale」，那只是建議，手機已裝 App 就不用理它。</li>
+<li><strong>MagicDNS</strong>：保持開啟（按鈕顯示「Disable MagicDNS…」就代表已開）。</li>
+<li><strong>HTTPS Certificates</strong>：一直往下滑到頁面底部，按 <strong>Enable HTTPS</strong>，出現「HTTPS enabled」就完成。開啟後電腦名稱會出現在公開的憑證紀錄（Certificate Transparency），但網頁內容不會公開。</li>
+<li><strong>Global nameservers</strong>：設定 Google 或 Cloudflare 並開啟 Override DNS servers，讓手機在使用 Tailscale DNS 時查詢也是加密的。細節見 <a href="../../../notes/network/Android-%E7%A7%81%E4%BA%BA-DNS-%E8%88%87-Tailscale-DNS-%E7%9A%84%E6%9F%A5%E8%A9%A2%E8%B7%AF%E5%BE%91/" rel="noopener">DNS 筆記</a>。</li>
+</ol>
+<h3>三、手機（Android，Android 手機）</h3>
+<p>逐項設定，<strong>前兩項最重要</strong>：</p>
+<ol>
+<li><strong>電池設為不受限制</strong>：設定 → 應用程式 → Tailscale → 電池 →「<strong>不受限制</strong>」。預設是「最佳化」，這就是 2026-11-05 連不到電腦的原因。</li>
+<li><strong>永久開啟 VPN</strong>：設定 → 連接 → 更多連線設定 → VPN → Tailscale 旁的齒輪 → 開啟「<strong>永久開啟 VPN</strong>」。開機會自動連上，被停掉時系統會重新啟動它。</li>
+<li><strong>不在休眠名單</strong>：設定 → 電池 → 背景用量上限 → 檢查「休眠應用程式」和「深度休眠應用程式」裡沒有 Tailscale（和 FolderSync）。</li>
+<li><strong>Use Tailscale DNS</strong>：Tailscale App → 右上角頭像 → DNS settings → 打開。同時手機的「私人 DNS」要設「自動」，不能指定 <code>dns.google</code>，原因見 <a href="../../../notes/network/Android-%E7%A7%81%E4%BA%BA-DNS-%E8%88%87-Tailscale-DNS-%E7%9A%84%E6%9F%A5%E8%A9%A2%E8%B7%AF%E5%BE%91/" rel="noopener">DNS 筆記</a>。</li>
+<li><strong>Exit Node 保持 None</strong>：否則所有上網流量都會繞回家裡電腦。</li>
+<li><strong>測試連線</strong>：Tailscale App → 點 <code>mypc</code> → 右上角的訊號圖示開始 ping。顯示「Direct connection」表示手機和電腦直接相連，沒有經過中繼。</li>
+</ol>
+<h3>四、出問題時的快速檢查</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>症狀</th>
+<th>先查</th>
+<th>細節</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網址顯示 <code>DNS_PROBE_FINISHED_NXDOMAIN</code></td>
+<td>手機「Use Tailscale DNS」有沒有開</td>
+<td><a href="../../../notes/network/Android-%E7%A7%81%E4%BA%BA-DNS-%E8%88%87-Tailscale-DNS-%E7%9A%84%E6%9F%A5%E8%A9%A2%E8%B7%AF%E5%BE%91/" rel="noopener">DNS 筆記</a></td>
+</tr>
+<tr>
+<td>開了 Tailscale DNS 後 LINE 等 App 斷網</td>
+<td>手機私人 DNS 是不是指定了主機名稱</td>
+<td><a href="../../../notes/network/Android-%E7%A7%81%E4%BA%BA-DNS-%E8%88%87-Tailscale-DNS-%E7%9A%84%E6%9F%A5%E8%A9%A2%E8%B7%AF%E5%BE%91/" rel="noopener">DNS 筆記</a></td>
+</tr>
+<tr>
+<td>FolderSync 逾時、來源位址不是 <code>100.64.0.11</code></td>
+<td>手機 Tailscale 被停掉：電池、永久 VPN、休眠名單</td>
+<td><a href="../../../notes/network/%E6%89%8B%E6%A9%9F%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%A4%B1%E6%95%97%E6%8E%92%E6%9F%A5-Tailscale-%E5%9C%A8%E8%83%8C%E6%99%AF%E8%A2%AB%E5%81%9C%E6%8E%89/" rel="noopener">排查筆記</a></td>
+</tr>
+<tr>
+<td>打開 Tailscale App 後才連得到</td>
+<td>同上，代表它在背景被暫停過</td>
+<td><a href="../../../notes/network/%E6%89%8B%E6%A9%9F%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%A4%B1%E6%95%97%E6%8E%92%E6%9F%A5-Tailscale-%E5%9C%A8%E8%83%8C%E6%99%AF%E8%A2%AB%E5%81%9C%E6%8E%89/" rel="noopener">排查筆記</a></td>
+</tr>
+<tr>
+<td>所有裝置都連不到電腦</td>
+<td>電腦 <code>tailscale status</code>、有沒有睡眠或重開機</td>
+<td>本篇「電腦」第 1、4 步</td>
+</tr>
+</tbody>
+</table></div>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart LR
+  subgraph phone[手機 phone 100.64.0.11]
+    FS[FolderSync]
+    CH[Chrome]
+    TS1[Tailscale App&lt;br/&gt;VPN、DNS 100.100.100.100]
+    FS --&gt; TS1
+    CH --&gt; TS1
+  end
+  subgraph pc[家裡電腦 mypc 100.64.0.10]
+    TS2[Tailscale 服務]
+    SMB[SMB 分享 〈share〉&lt;br/&gt;C:\〈data-dir〉\〈sub〉]
+    SV[tailscale serve :〈serve-port〉&lt;br/&gt;→ 127.0.0.1:〈app-port〉 每日紀錄]
+    TS2 --&gt; SMB
+    TS2 --&gt; SV
+  end
+  TS1 -- 加密連線&lt;br/&gt;Direct connection --&gt; TS2
+</code></pre>
+<p><em>圖說：</em> 手機上的 App 要連電腦，都要先經過手機上的 Tailscale App。它被停掉時，這條線就斷了，FolderSync 和 Chrome 都連不到電腦。這張圖是依對話內容畫的。</p>
+<p><em>（截圖未公開：Tailscale App 首頁：裝置清單）</em></p>
+<p><em>圖說：</em> 手機 Tailscale App 首頁。最上方開關是 Connected（帳號已遮蔽），Exit Node 是 None，底下列出 tailnet 的三台裝置：phone、mypc 是綠點（在線），tablet 是灰點（離線）。</p>
+<p><img src="../../../assets/Tailscale-%E8%A8%AD%E5%AE%9A%E7%B8%BD%E8%A6%BD-%E9%9B%BB%E8%85%A6%E8%88%87%E6%89%8B%E6%A9%9F/05-%E6%89%8B%E6%A9%9F-DNS-%E4%BD%BF%E7%94%A8%E4%B8%AD.jpg" alt="DNS settings：Using Tailscale DNS"></p>
+<p><em>圖說：</em> 手機 Tailscale App 的 DNS settings 已打開「Use Tailscale DNS」，上方顯示綠色勾勾「Using Tailscale DNS」。</p>
+<p><em>（截圖未公開：DNS settings：Not using Tailscale DNS）</em></p>
+<p><em>圖說：</em> 對照組：開關關著時顯示紅色叉叉「Not using Tailscale DNS」，手機改用系統 DNS，查不到 <code>*.ts.net</code> 名稱。（2026-10-28 的截圖）</p>
+<p><em>（截圖未公開：Chrome 顯示 DNS_PROBE_FINISHED_NXDOMAIN）</em></p>
+<p><em>圖說：</em> 沒開 Tailscale DNS 時用名稱開網頁的結果：「無法連上這個網站」，錯誤碼 <code>DNS_PROBE_FINISHED_NXDOMAIN</code>（查無此名稱）。改用 IP 能連，但 HTTPS 憑證是綁在名稱上的，會顯示憑證錯誤。</p>
+<p><em>（截圖未公開：對 mypc 做 ping：Direct connection）</em></p>
+<p><em>圖說：</em> 在 App 裡點 <code>mypc</code> 後的畫面：上方列出 MagicDNS 名稱、IPv4、IPv6 三種位址；下方 ping 顯示「Direct connection」。前 4 次約 120～146 ms，第 5 次後降到約 40 ms：剛喚醒時要花一點時間建立最佳連線路徑。</p>
+<p><img src="../../../assets/Tailscale-%E8%A8%AD%E5%AE%9A%E7%B8%BD%E8%A6%BD-%E9%9B%BB%E8%85%A6%E8%88%87%E6%89%8B%E6%A9%9F/01-%E5%BE%8C%E5%8F%B0-DNS-%E9%A0%81.jpg" alt="Tailscale 後台 DNS 頁"></p>
+<p><em>圖說：</em> 用手機瀏覽器開的後台 DNS 頁。上方「安裝 Tailscale」是瀏覽器的 App 安裝建議，不用理它。Tailnet DNS name 是 <code>tailnet-example.ts.net</code>，往下滑會依序看到 Nameservers、MagicDNS、HTTPS Certificates。</p>
+<p><img src="../../../assets/Tailscale-%E8%A8%AD%E5%AE%9A%E7%B8%BD%E8%A6%BD-%E9%9B%BB%E8%85%A6%E8%88%87%E6%89%8B%E6%A9%9F/02-%E5%BE%8C%E5%8F%B0-HTTPS-%E5%B7%B2%E9%96%8B%E5%95%9F.jpg" alt="HTTPS Certificates 已開啟"></p>
+<p><em>圖說：</em> 同一頁最下方：MagicDNS 與 HTTPS Certificates 的按鈕都顯示「Disable…」，代表兩者都已開啟；底部的「HTTPS enabled」是剛按下 Enable HTTPS 後的提示。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>Tailscale 本身會自動重連</strong>，網路切換（Wi-Fi ↔ 5G）後會自己恢復；真正讓它「斷很久」的，通常是手機系統把它停掉。Android 的電池「最佳化」是預設值，裝好 Tailscale 後要記得自己改。</li>
+<li><strong>用 IP 連，不受 DNS 影響</strong>：SMB 分享用 <code>100.64.0.10</code>，所以 2026-10-28 到 11-05 之間手機沒開 Tailscale DNS，FolderSync 照樣能傳；網頁用 HTTPS 名稱，就一定要開 DNS。</li>
+<li><strong>看到錯誤先看來源位址</strong>：<code>from /10.0.0.23</code> 這種不是 <code>100.x</code> 的位址，就是「沒經過 Tailscale」的鐵證，比猜原因快。</li>
+<li>筆電的 SMB 防火牆規則若在「公用」網路也開著，帶出門時要關掉。家裡電腦一直接在私人網路，影響不大；如果是會帶出門的筆電，建議關掉公用網路的 SMB-In（補充，非對話內容）。</li>
+<li>電腦上 Tailscale 服務的詳細日誌在 <code>C:\ProgramData\Tailscale</code>，要系統管理員權限才能讀；一般權限只看得到 <code>%LOCALAPPDATA%\Tailscale</code> 的介面程式日誌。</li>
+<li>Tailscale 官方文件沒有專門寫 Android 省電的說明（2026-11-05 查詢）；官方部落格提到 Android 可在 VPN 設定裡開永久連線，系統政策文件另有企業裝置用的 <code>ForceEnabled</code>、<code>ReconnectAfter</code> 等設定。</li>
+</ul>
+<h2>原文對照</h2>
+<blockquote>
+<p>"This ensures that Tailscale starts when the device boots up"
+（Android 開啟永久 VPN）能確保裝置開機時 Tailscale 就會啟動。——Tailscale 官方部落格</p>
+</blockquote>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/security/%E6%9C%AC%E6%A9%9F-server-%E5%8F%AA%E7%B6%81-127.0.0.1-%E9%82%84%E4%B8%8D%E5%A4%A0-%E7%B0%A1%E5%96%AE%E8%AB%8B%E6%B1%82%E8%88%87-DNS-rebinding/" rel="noopener">本機 server 只綁 127.0.0.1 還不夠：瀏覽器簡單請求與 DNS rebinding</a>：經 <code>tailscale serve</code> 對外的本機 server，在瀏覽器這一面還要補的檢查</li>
+<li><a href="../../../notes/network/FolderSync-%E7%B6%93-Tailscale-%E7%94%A8-SMB-%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%88%B0%E9%9B%BB%E8%85%A6/" rel="noopener">FolderSync 經 Tailscale 用 SMB 自動上傳到電腦</a>：用 Tailscale 搭配 FolderSync 的完整設定</li>
+<li><a href="../../../notes/network/%E6%89%8B%E6%A9%9F%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%A4%B1%E6%95%97%E6%8E%92%E6%9F%A5-Tailscale-%E5%9C%A8%E8%83%8C%E6%99%AF%E8%A2%AB%E5%81%9C%E6%8E%89/" rel="noopener">手機自動上傳失敗排查：Tailscale 在背景被停掉</a>：2026-11-05 實際排查經過與截圖</li>
+<li><a href="../../../notes/network/Android-%E7%A7%81%E4%BA%BA-DNS-%E8%88%87-Tailscale-DNS-%E7%9A%84%E6%9F%A5%E8%A9%A2%E8%B7%AF%E5%BE%91/" rel="noopener">Android 私人 DNS 與 Tailscale DNS 的查詢路徑</a>：手機 DNS 設定與斷網問題</li>
+<li><a href="../../../notes/mcp/MCP-%E5%9F%BA%E7%A4%8E-Server-%E7%94%A8%E6%88%B6%E7%AB%AF%E8%88%87-Connector/" rel="noopener">MCP 基礎：Server、用戶端與 Connector</a>：Serve 與 Funnel、為什麼網頁版連不到 tailnet</li>
+<li><a href="../../../notes/claude/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6/" rel="noopener">Claude Code Remote Control：從外面用家裡電腦</a>：另一種從外面連回家裡電腦的方式</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-05：建立（來源：Claude Code 對話 10/28 開 HTTPS 與 serve 的段落、11/05 手機上傳失敗排查；電腦上 <code>tailscale debug prefs</code>、SMB 與防火牆設定實際查詢；Tailscale 官方文件與部落格）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/network/Tailscale-%E8%A8%AD%E5%AE%9A%E7%B8%BD%E8%A6%BD-%E9%9B%BB%E8%85%A6%E8%88%87%E6%89%8B%E6%A9%9F.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

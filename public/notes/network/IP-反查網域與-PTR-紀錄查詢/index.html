@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IP 反查網域與 PTR 紀錄查詢｜WhoTiger</title>
+<meta name="description" content="手上只有 IP 時，可依序用 PTR 反查、線上 Reverse IP 資料庫、HTTPS 憑證的 SAN 找可能的網域，最後再做正向 DNS 確認；一個 IP 可能對應很多網域，沒有方法保證找齊。PTR 是設在 IP 那一邊的，所以「某網域有沒有 PTR」要先查出它的 IP 再反查。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#network">網路</a></div>
+<h1>IP 反查網域與 PTR 紀錄查詢</h1>
+<div class="meta">網路・建立 2026-11-17・更新 2026-12-09</div>
+<div class="tags"><span>#network</span><span>#dns</span><span>#ptr</span><span>#reverse-dns</span><span>#powershell</span><span>#資安稽核</span></div>
+<div class="summary">手上只有 IP 時，可依序用 PTR 反查、線上 Reverse IP 資料庫、HTTPS 憑證的 SAN 找可能的網域，最後再做正向 DNS 確認；一個 IP 可能對應很多網域，<strong>沒有方法保證找齊</strong>。PTR 是設在 IP 那一邊的，所以「某網域有沒有 PTR」要先查出它的 IP 再反查。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p><strong>AI 引用的資料：</strong></p>
+<ul>
+<li>ViewDNS Reverse IP：<a href="https://viewdns.info/reverseip/" rel="noopener">https://viewdns.info/reverseip/</a></li>
+<li>DNSlytics Reverse IP：<a href="https://dnslytics.com/reverse-ip" rel="noopener">https://dnslytics.com/reverse-ip</a></li>
+<li>SecurityTrails：<a href="https://securitytrails.com/" rel="noopener">https://securitytrails.com/</a></li>
+<li>Censys：<a href="https://search.censys.io/" rel="noopener">https://search.censys.io/</a></li>
+</ul>
+<h2>核心觀念</h2>
+<h3>IP 反查網域的四種方法</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>查什麼</th>
+<th>限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PTR 反查（反向 DNS）</td>
+<td>IP 的擁有者設定的主機名稱</td>
+<td>常常沒設；設了也可能只是機房主機名，不是網站網域</td>
+</tr>
+<tr>
+<td>線上 Reverse IP 資料庫</td>
+<td>曾經解析到這個 IP 的網域（被動 DNS 紀錄）</td>
+<td>各家資料不同，進階功能多要付費</td>
+</tr>
+<tr>
+<td>HTTPS 憑證的 SAN</td>
+<td>憑證上列的網域</td>
+<td>一個 IP 放多個網站（SNI）時，不帶網域只會拿到預設憑證</td>
+</tr>
+<tr>
+<td>正向 DNS 驗證</td>
+<td>找到的網域現在是否真的解析到這個 IP</td>
+<td>CDN、反向代理下解析不到也不代表無關</td>
+</tr>
+</tbody>
+</table></div>
+<p>建議順序：<strong>PTR → Reverse IP → 憑證 SAN → 正向 DNS 驗證</strong>。網址裡的 <code>:443</code> 是 Port，查 DNS 時不用帶。</p>
+<h3>PTR 設在哪裡</h3>
+<p>PTR 紀錄放在 <strong>IP 的反向 DNS 區域</strong>（例如 <code>10.113.0.203.in-addr.arpa</code>），通常由擁有那段 IP 的業者（ISP、機房）管理，不在網域自己的 DNS 設定裡。所以：</p>
+<ul>
+<li>問「<code>www.example.com</code> 有沒有設 PTR」→ 先查它的 A 紀錄拿到 IP，再用 IP 反查。</li>
+<li>PTR 指向的名稱<strong>不需要</strong>和原本的網域一樣；反查出 <code>hosting.example.net</code> 也算「有 PTR」。</li>
+</ul>
+<h3>有 PTR 與 FCrDNS 是兩件事</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>檢查</th>
+<th>怎麼判斷</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>有沒有 PTR</td>
+<td>IP 能不能反查出主機名稱</td>
+</tr>
+<tr>
+<td>正反向一致（FCrDNS）</td>
+<td>PTR 查到的名稱，再正向查詢能不能回到同一個 IP</td>
+</tr>
+</tbody>
+</table></div>
+<p>資安稽核或郵件伺服器檢查常要求的是後者。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PTR record</td>
+<td>指標紀錄（反向 DNS 紀錄）</td>
+<td>由 IP 查回主機名稱的 DNS 紀錄。</td>
+</tr>
+<tr>
+<td>Reverse DNS</td>
+<td>反向 DNS</td>
+<td>用 IP 查名稱；一般 DNS 是用名稱查 IP。</td>
+</tr>
+<tr>
+<td>Reverse IP Lookup</td>
+<td>反向 IP 查詢</td>
+<td>查詢「哪些網域曾指向這個 IP」，靠第三方收集的被動 DNS 資料。</td>
+</tr>
+<tr>
+<td>A record</td>
+<td>A 紀錄</td>
+<td>網域對應 IPv4 位址的 DNS 紀錄（IPv6 是 AAAA）。</td>
+</tr>
+<tr>
+<td>SAN（Subject Alternative Name）</td>
+<td>主體別名</td>
+<td>TLS 憑證裡列出「這張憑證適用哪些網域」的欄位。</td>
+</tr>
+<tr>
+<td>FCrDNS（Forward-confirmed reverse DNS）</td>
+<td>正反向確認</td>
+<td>PTR 查到的名稱再正向解析，能回到原 IP。</td>
+</tr>
+<tr>
+<td>ASN（Autonomous System Number）</td>
+<td>自治系統編號</td>
+<td>代表某個網路業者管理的 IP 範圍，例如 AS64496。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<h3>1. 用 IP 查 PTR</h3>
+<pre><code class="language-powershell">Resolve-DnsName -Name 203.0.113.10 -Type PTR
+# 或
+nslookup 203.0.113.10
+</code></pre>
+<p>有設定會看到 <code>NameHost : server.example.com</code>；沒設定通常是查詢失敗。</p>
+<h3>2. 看 HTTPS 憑證上的網域（需要 OpenSSL）</h3>
+<pre><code class="language-powershell">openssl s_client -connect 203.0.113.10:443 -noservername 2&gt;$null | openssl x509 -noout -subject -ext subjectAltName
+</code></pre>
+<p>Windows 沒有內建 <code>openssl</code>；<a href="../../../notes/security/TLS-%E7%89%88%E6%9C%AC%E6%AA%A2%E6%B8%AC-Windows-%E4%B8%8A%E7%94%A8-curl-%E8%88%87-Nmap/" rel="noopener">TLS 版本檢測筆記</a>裡裝的 Nmap 會附 OpenSSL 函式庫，但不一定有 <code>openssl</code> 指令（補充，非來源內容，未實測）。</p>
+<h3>3. 查某網域的 IP 是否有 PTR（一次完成）</h3>
+<pre><code class="language-powershell">$domain = "www.example.com"
+
+$ips = Resolve-DnsName $domain -Type A -ErrorAction Stop |
+    Where-Object { $_.Type -eq "A" } |
+    Select-Object -ExpandProperty IPAddress -Unique
+
+foreach ($ip in $ips) {
+    try {
+        $ptr = Resolve-DnsName $ip -Type PTR -ErrorAction Stop
+        [PSCustomObject]@{ Domain = $domain; IP = $ip; PTR = ($ptr.NameHost -join ", "); Status = "PTR Found" }
+    }
+    catch {
+        [PSCustomObject]@{ Domain = $domain; IP = $ip; PTR = ""; Status = "PTR Not Resolved" }
+    }
+}
+</code></pre>
+<p><code>PTR Not Resolved</code> 也可能只是查詢失敗，不一定代表沒設。</p>
+<h3>4. 驗證 FCrDNS（補充，非來源內容）</h3>
+<pre><code class="language-powershell">$ip = "203.0.113.10"
+$name = (Resolve-DnsName $ip -Type PTR -ErrorAction Stop).NameHost
+$back = Resolve-DnsName $name -Type A | Select-Object -ExpandProperty IPAddress
+if ($back -contains $ip) { "FCrDNS 一致：$name" } else { "不一致：$name → $($back -join ', ')" }
+</code></pre>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart LR
+  IP[只有 IP] --&gt; P[PTR 反查]
+  P --&gt; R[Reverse IP 資料庫]
+  R --&gt; S[HTTPS 憑證 SAN]
+  S --&gt; F[正向 DNS 驗證&lt;br/&gt;網域是否解析回此 IP]
+  D[只有網域] --&gt; A[查 A 紀錄得到 IP] --&gt; P
+</code></pre>
+<p><em>圖說：</em> 從 IP 出發時依序用四種方法收集候選網域，最後正向驗證；從網域出發想知道有沒有 PTR，要先查出 IP 再走 PTR 反查。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>一個 IP 可能有很多網域</strong>，任何方法都不保證找齊；CDN、反向代理更會讓關聯變間接。</li>
+<li><strong>PTR 由 IP 擁有者設定</strong>，網站管理者常常改不到，也常常沒設。</li>
+<li><strong>更正 AI 的說法</strong>：對話中說 <code>Resolve-DnsName www.example.com</code>（不指定類型）會列出 A、AAAA、MX、NS、TXT 等完整紀錄。實際上 <code>Resolve-DnsName</code> 不帶 <code>-Type</code> 時預設查的是 A 與 AAAA，要看 MX、TXT 等要分別加 <code>-Type MX</code>、<code>-Type TXT</code>（Claude 依 PowerShell 文件的預設值判斷，未在本機實測）。</li>
+<li>IPinfo 等線上資料是先前收集的，不代表即時 DNS 狀態。</li>
+<li>只對有授權或公開資訊範圍的目標查詢；查詢本身是被動的，但後續掃描要有授權。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/security/CSP-%E5%BC%B1%E9%BB%9E-%E7%BC%BA%E5%B0%91%E6%A8%99%E9%A0%AD%E8%88%87%E4%BD%BF%E7%94%A8%E4%B8%8D%E5%AE%89%E5%85%A8%E9%97%9C%E9%8D%B5%E5%AD%97%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">CSP 弱點：缺少標頭與使用不安全關鍵字的差別</a>：HTTP 安全標頭的判讀</li>
+<li><a href="../../../notes/security/TLS-%E7%89%88%E6%9C%AC%E6%AA%A2%E6%B8%AC-Windows-%E4%B8%8A%E7%94%A8-curl-%E8%88%87-Nmap/" rel="noopener">TLS 版本檢測：Windows 上用 curl 與 Nmap 確認網站仍啟用舊版 TLS</a>：用 <code>--ip</code>、<code>tls.servername</code> 指定 IP 又保留網域的做法</li>
+<li><a href="../../../notes/network/Android-%E7%A7%81%E4%BA%BA-DNS-%E8%88%87-Tailscale-DNS-%E7%9A%84%E6%9F%A5%E8%A9%A2%E8%B7%AF%E5%BE%91/" rel="noopener">Android 私人 DNS 與 Tailscale DNS 的查詢路徑</a>：另一份 DNS 主題筆記</li>
+<li><a href="../../../notes/deploy/Railway-%E9%83%A8%E7%BD%B2-GitHub-%E8%87%AA%E5%8B%95%E9%83%A8%E7%BD%B2-Dockerfile-%E8%88%87%E8%87%AA%E8%A8%82%E7%B6%B2%E5%9F%9F/" rel="noopener">Railway 部署：GitHub 自動部署、Dockerfile 與自訂網域</a>：自訂網域的 CNAME、TXT、NameServer 與 DNSSEC 實作</li>
+<li><a href="../../../notes/network/Cloudflare-Email-Routing-%E7%94%A8%E7%B6%B2%E5%9F%9F%E8%A8%AD%E8%BD%89%E5%AF%84%E4%BF%A1%E7%AE%B1/" rel="noopener">Cloudflare Email Routing：用網域設轉寄信箱</a>：MX、SPF、DKIM 等 DNS 紀錄的實際用途</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-17：建立（來源：ChatGPT 對話（標題未公開）後半段）</li>
+<li>2026-12-09：相關筆記加入 Railway 部署筆記</li>
+<li>2026-12-09：相關筆記加入「Cloudflare Email Routing：用網域設轉寄信箱」</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/network/IP-%E5%8F%8D%E6%9F%A5%E7%B6%B2%E5%9F%9F%E8%88%87-PTR-%E7%B4%80%E9%8C%84%E6%9F%A5%E8%A9%A2.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

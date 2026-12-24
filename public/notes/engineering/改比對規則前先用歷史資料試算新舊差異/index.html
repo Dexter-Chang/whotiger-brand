@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>改比對規則前先用歷史資料試算新舊差異｜WhoTiger</title>
+<meta name="description" content="關鍵字規則加一個詞很容易，難的是它會多抓到誰、抓錯誰。改程式之前，先拿已經收過的資料跑一遍新舊規則，逐筆看差異再決定。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#engineering">軟體工程</a></div>
+<h1>改比對規則前先用歷史資料試算新舊差異</h1>
+<div class="meta">軟體工程・建立 2026-12-10</div>
+<div class="tags"><span>#正規表示式</span><span>#regex</span><span>#測試</span><span>#誤判</span></div>
+<div class="summary">關鍵字規則加一個詞很容易，難的是它會多抓到誰、抓錯誰。改程式之前，先拿已經收過的資料跑一遍新舊規則，逐筆看差異再決定。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>做法</h3>
+<ol>
+<li><strong>先掃候選詞</strong>：在歷史資料裡數每個候選詞出現幾次，並列出前後文，看它通常出現在什麼句子裡。</li>
+<li><strong>再比對新舊規則</strong>：在暫存腳本裡臨時換掉規則，呼叫<strong>正式程式的同一個判斷函式</strong>，對每筆資料比較新舊結果，列出結果有變的資料。這樣判斷邏輯和正式程式完全相同，只差規則本身。</li>
+<li><strong>逐筆看變動的資料</strong>，分成「確定該抓」「不確定」「抓錯」，再決定要採用哪一層規則。</li>
+<li>決定後才改正式程式，並把「該抓的例子」和「不該抓的例子」都寫成測試。</li>
+</ol>
+<pre><code class="language-mermaid">flowchart LR
+  A[候選詞] --&gt; B[掃歷史資料&lt;br&gt;次數與前後文]
+  B --&gt; C[暫存腳本&lt;br&gt;新舊規則比對]
+  C --&gt; D[逐筆看變動]
+  D --&gt; E[改正式程式&lt;br&gt;加正反例測試]
+</code></pre>
+<p><em>圖說：</em> 從候選詞到正式改程式的順序；改程式是最後一步。</p>
+<h3>實例：〈職缺收集專案〉 的 remote_hint（2026-12-10）</h3>
+<p>起因是 104 職缺頁標「完全遠端」，但內文只寫「【授課地點】線上或不限區域」，關鍵字規則判成「沒提到遠端」而漏掉。在 548 筆歷史職缺上試算的結果：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>候選規則</th>
+<th>結果</th>
+<th>決定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>「線上」單獨一個詞</td>
+<td>出現在 121 筆，很多和遠端無關，例如線上問題排查、線上遊戲、透過電話或線上方式聯繫</td>
+<td>不收</td>
+</tr>
+<tr>
+<td>地點不限（不限區域／地點不限…）＋工作或授課地點寫線上</td>
+<td>多抓 4 筆，全部是該抓的，0 誤判</td>
+<td>採用</td>
+</tr>
+<tr>
+<td>再加「線上講師」類標題</td>
+<td>再多 10 筆，全是同一家公司的講師缺，描述沒寫上課地點，無法確定是否遠端</td>
+<td>不採用</td>
+</tr>
+</tbody>
+</table></div>
+<p>第二輪（同日）：「全遠端但初期或定期要進辦公室」從否定改判部分遠端。新增「初期／定期／偶爾／每週／半年…進辦公室」規則，這段不拿去比對否定詞，歷史資料 8 筆改變，都符合「大部分遠端、偶爾進辦公室」。</p>
+<p>另外注意：「不限」後面要接地點類的詞（區域、地區、地點、縣市），否則「不限你來自哪個產業」「科系不限」也會被抓進來。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li>只看一兩個例子就加詞，很容易誤判：「線上」在上面這個例子裡看起來很合理，掃過 121 筆才知道太廣。</li>
+<li>試算時要用正式程式的函式，不要在暫存腳本裡另寫一份判斷邏輯，否則試算結果和正式上線的結果可能不同。</li>
+<li>試算不能動到正式資料：這次的程式會更新已讀紀錄與水位線檔，所以把程式和原始檔複製到暫存資料夾再重跑。</li>
+<li>試算時順便看到的既有問題，先記下來另外決定，不要順手一起改。</li>
+<li><strong>否定詞會被「部分命中」</strong>：否定規則裡的「需進辦公室」也會命中「<strong>不</strong>需進辦公室」「<strong>無</strong>需進辦公室」「初期需進辦公室受訓」。這次掃歷史才發現，7 筆判成否定的職缺裡有 6 筆其實是全遠端。寫否定詞時要想到它前面可能接「不／無／免」或「初期／偶爾」這類修飾。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/browser/Claude-in-Chrome-javascript_tool-%E9%9D%9E%E5%90%8C%E6%AD%A5%E7%B5%90%E6%9E%9C%E8%88%87%E7%A2%BA%E8%AA%8D%E8%AB%8B%E6%B1%82%E6%98%AF%E5%90%A6%E9%80%81%E5%87%BA/" rel="noopener">Claude in Chrome 的 javascript_tool：非同步結果與確認請求是否送出</a>：來自同一個對話</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-10：建立（來源：Claude 對話（標題未公開））；同日補否定詞部分命中的陷阱與第二輪實例</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/engineering/%E6%94%B9%E6%AF%94%E5%B0%8D%E8%A6%8F%E5%89%87%E5%89%8D%E5%85%88%E7%94%A8%E6%AD%B7%E5%8F%B2%E8%B3%87%E6%96%99%E8%A9%A6%E7%AE%97%E6%96%B0%E8%88%8A%E5%B7%AE%E7%95%B0.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

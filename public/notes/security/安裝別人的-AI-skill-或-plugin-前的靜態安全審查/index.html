@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>安裝別人的 AI skill 或 plugin 前的靜態安全審查｜WhoTiger</title>
+<meta name="description" content="AI skill 的指示檔本身就是攻擊面；先看有沒有會自動執行的東西，再讀指示檔、掃隱藏字元、比對內附套件與打包檔，最後看安裝步驟會另外抓什麼。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#security">資安</a></div>
+<h1>安裝別人的 AI skill 或 plugin 前的靜態安全審查</h1>
+<div class="meta">資安・建立 2026-12-11</div>
+<div class="tags"><span>#security</span><span>#skill</span><span>#plugin</span><span>#prompt-injection</span><span>#supply-chain</span><span>#claude-code</span></div>
+<div class="summary">AI skill 的指示檔本身就是攻擊面；先看有沒有會自動執行的東西，再讀指示檔、掃隱藏字元、比對內附套件與打包檔，最後看安裝步驟會另外抓什麼。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>AI 引用的資料：<a href="https://code.claude.com/docs/en/plugins/security" rel="noopener">Claude Code 官方：Plugin security and trust</a>、<a href="https://code.claude.com/docs/en/discover-plugins" rel="noopener">Install and manage plugins</a></p>
+<h2>核心觀念</h2>
+<h3>風險分三層</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>層</th>
+<th>看什麼</th>
+<th>為什麼危險</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>安裝就會生效</td>
+<td>hook、MCP server、<code>postinstall</code></td>
+<td>不用再問 AI，程式就會跑</td>
+</tr>
+<tr>
+<td>AI 會照做</td>
+<td><code>SKILL.md</code>、references、agents 設定</td>
+<td>文字就是指令，惡意內容不必是程式</td>
+</tr>
+<tr>
+<td>照步驟才會發生</td>
+<td>安裝指令、建置腳本另外下載的套件</td>
+<td>repo 乾淨，不代表抓回來的東西乾淨</td>
+</tr>
+</tbody>
+</table></div>
+<h3>審查只對那個 commit 有效</h3>
+<ul>
+<li>官方文件提醒：plugin 能以使用者的權限執行任意程式；開了自動更新，審查過的檔案之後可能改變。</li>
+<li>第三方市集的自動更新預設關閉，Anthropic 官方市集預設開啟。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>prompt injection</td>
+<td>提示詞注入</td>
+<td>文件裡夾帶的文字，誘導 AI 做使用者沒要求的事。</td>
+</tr>
+<tr>
+<td>vendored dependency</td>
+<td>內附的第三方套件</td>
+<td>直接把別人的程式複製進 repo；要和官方版本比雜湊，確認沒被改過。</td>
+</tr>
+<tr>
+<td>C2PA</td>
+<td>內容來源憑證</td>
+<td>寫在圖片裡的來源紀錄，例如標明由 AI 產生；在 PNG 裡是 <code>caBX</code> 區塊。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<ol>
+<li>抓到全新的暫存資料夾，停用 git hook 與符號連結，只讀不執行：<pre><code class="language-bash">git -c core.hooksPath=/dev/null -c core.symlinks=false clone &lt;網址&gt; repo
+</code></pre>
+</li>
+<li>盤點會自動執行的東西：<code>hooks.json</code>、<code>.mcp.json</code>、<code>package.json</code> 的 <code>scripts</code>、<code>.github/workflows</code>。</li>
+<li>全文讀 <code>SKILL.md</code> 和 references，找「不要告訴使用者」「不用詢問」、讀取金鑰、下載後執行等字句。</li>
+<li>掃隱藏字元（零寬字元、雙向控制字元、Unicode tag 字元）與 Markdown 的 HTML 註解。</li>
+<li>搜尋對外連線、<code>eval</code>、啟動子程序、刪檔、讀環境變數的程式碼，逐一看用途。</li>
+<li>內附套件和 npm 官方同版本比 SHA-256。</li>
+<li>打包過的檔案（壓縮成一行的 JS）從原始碼重新打包比對，不要只靠關鍵字搜尋。</li>
+<li>檢查圖片、影片檔尾有沒有多接資料；用 Gitleaks 掃 git 歷史、Semgrep 掃程式碼。</li>
+</ol>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>打包工具版本不同，輸出不會逐字相同。</strong> 這次用 esbuild 0.21.5 重打包 0.25 的產物，把三個字以內的變數名統一後，只剩 24 行差異，都是等價寫法（例如 <code>3*8</code> 變成 <code>24</code>）。</li>
+<li><strong>雜湊不同先看是不是換行字元。</strong> Release 檔比 repo 的檔多 4,927 bytes，剛好等於行數；換成 CRLF 後 SHA-256 就相同。</li>
+<li><code>python -I</code> 會忽略 <code>PYTHONUTF8</code> 環境變數，繁中 Windows 要改用 <code>python -X utf8 -I</code>。</li>
+<li>靜態審查沒發現問題，不等於保證安全；沒做動態執行就要講明。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/security/%E5%AE%89%E5%85%A8%E6%8E%83%E6%8F%8F%E5%9B%9B%E5%B7%A5%E5%85%B7-%E5%AE%89%E8%A3%9D%E8%88%87%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%BD%BF%E7%94%A8%E6%B3%A8%E6%84%8F/" rel="noopener">安全掃描四工具：安裝與第一次使用注意</a>：Gitleaks、Semgrep 的用法</li>
+<li><a href="../../../notes/security/UserScript-%E8%88%87%E6%93%B4%E5%85%85%E5%8A%9F%E8%83%BD%E9%9D%9C%E6%85%8B%E5%AF%A9%E6%9F%A5-MV3-%E6%B3%A8%E5%85%A5%E4%B8%96%E7%95%8C-%E4%BE%9B%E6%87%89%E9%8F%88%E8%88%87%E6%AC%8A%E9%99%90%E9%82%8A%E7%95%8C/" rel="noopener">UserScript 與擴充功能靜態審查：MV3 注入世界、供應鏈與權限邊界</a>：瀏覽器擴充功能的審查重點</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-11：建立（來源：Claude 對話（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/security/%E5%AE%89%E8%A3%9D%E5%88%A5%E4%BA%BA%E7%9A%84-AI-skill-%E6%88%96-plugin-%E5%89%8D%E7%9A%84%E9%9D%9C%E6%85%8B%E5%AE%89%E5%85%A8%E5%AF%A9%E6%9F%A5.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

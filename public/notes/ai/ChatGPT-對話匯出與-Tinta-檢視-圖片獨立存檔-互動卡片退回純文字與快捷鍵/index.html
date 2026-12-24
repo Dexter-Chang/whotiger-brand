@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatGPT 對話匯出與 Tinta 檢視：圖片獨立存檔、互動卡片退回純文字與快捷鍵｜WhoTiger</title>
+<meta name="description" content="用 ChatGPT Exporter 匯出對話時，把圖片設定改為「另存為獨立檔案 (.zip)」才能拿到真正的圖檔；若網頁上的流程卡片在 Tinta 沒顯示成圖，是因為底層是互動卡片的純文字備援稿而非 Mermaid 語法（在 Tinta 按 E 即可切原始碼確認）。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
+<h1>ChatGPT 對話匯出與 Tinta 檢視：圖片獨立存檔、互動卡片退回純文字與快捷鍵</h1>
+<div class="meta">AI・建立 2026-12-03</div>
+<div class="tags"><span>#chatgpt</span><span>#markdown</span><span>#mermaid</span><span>#tinta</span><span>#userscript</span><span>#匯出</span></div>
+<div class="summary">用 ChatGPT Exporter 匯出對話時，把圖片設定改為「另存為獨立檔案 (.zip)」才能拿到真正的圖檔；若網頁上的流程卡片在 Tinta 沒顯示成圖，是因為底層是互動卡片的純文字備援稿而非 Mermaid 語法（在 Tinta 按 <code>E</code> 即可切原始碼確認）。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>AI 引用的資料：<a href="https://github.com/pionxzh/chatgpt-exporter" rel="noopener">pionxzh/chatgpt-exporter</a>、<a href="https://github.com/oipoistar/tinta" rel="noopener">oipoistar/tinta</a></p>
+<h2>核心觀念</h2>
+<h3>1. 「截圖」與「匯出對話內圖片原檔」的差別</h3>
+<p>在 ChatGPT Exporter（實測 <code>v2.40.1</code>）匯出選單與設定裡，處理圖片的機制分成三種，預設行為常讓人誤以為「不能匯出圖片」：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>匯出方式或設定</th>
+<th>實際產出</th>
+<th>常見現象與限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>選單點「截圖（Screenshot）」</td>
+<td>整串聊天畫面的 <code>.png</code> 圖檔（過長時自動分段）</td>
+<td>像手機拍長截圖一樣把文字框與圖片一起拍下來，不是把對話裡的圖片單獨抽成檔案。</td>
+</tr>
+<tr>
+<td>選單點「複製文字（Copy Text）」</td>
+<td>純文字剪貼簿內容</td>
+<td>圖片位置固定換成 <code>[image]</code> 字樣。</td>
+</tr>
+<tr>
+<td>設定「圖片」維持預設 <code>嵌入檔案 (base64)</code></td>
+<td>單一 <code>.md</code> 檔，內含超長 <code>![image](data:image/png;base64,...)</code></td>
+<td>圖片其實有寫進 <code>.md</code>，但許多編輯器或檢視器遇到數百萬字元的 Data URL（Base64 內嵌網址）會無法渲染，看起來就像沒匯出圖片。</td>
+</tr>
+<tr>
+<td>設定「圖片」改為 <strong><code>另存為獨立檔案 (.zip)</code></strong></td>
+<td>自動打包成 <code>.zip</code>（內含 <code>.md</code> 與 <code>assets/image-&lt;雜湊&gt;.png</code>）</td>
+<td><strong>最實用的備份方式</strong>：只要對話裡有圖片就會自動包成壓縮檔，文字檔乾淨、圖片也是真正的獨立原檔（無圖對話則維持單純下載 <code>.md</code>）。</td>
+</tr>
+</tbody>
+</table></div>
+<p>此外，追查原始碼（<code>src/api.ts:628</code>）發現一個時間分界：OpenAI 在 2026 年初將圖片內部資產指標由舊版 <code>file-service://...</code> 改為 <code>sediment://...</code>（內部圖片指標），目前腳本只會抓取 <code>sediment://</code> 開頭的新格式圖片；若是更早期的舊對話，匯出 <code>.md</code> 時抓不到原圖，改用選單裡的「截圖」保留畫面最穩。</p>
+<h3>2. 為什麼 ChatGPT 網頁上的流程圖，匯出 <code>.md</code> 後在 Tinta 沒顯示成圖？</h3>
+<p>當匯出的 <code>.md</code> 用 Tinta（原生 Markdown 與 Mermaid 檢視器）打開卻沒看到圖表時，先區分「ChatGPT 在網頁上到底是用什麼畫的」：</p>
+<ol>
+<li><strong>ChatGPT 用內建「互動視覺元件」排版（最常見原因）：</strong>
+新版 ChatGPT 整理階段分工或架構時，常使用 OpenAI 自家的前端互動卡片（底層為 <code>model_dil_v2</code> 標記，如 <code>&lt;box&gt;</code> 元件），而不是寫 Mermaid 語法。匯出成 <code>.md</code> 時，腳本（<code>src/api.ts:1189</code>）取出的是官方附在訊息裡的 <code>fallbackMarkdown</code>（純文字備援稿）——裡面只有粗體標題與純文字段落，<strong>完全沒有 <code>```mermaid</code> 程式碼區塊</strong>，因此 Tinta 照實顯示為純文字，並非 Tinta 故障。</li>
+<li><strong>ChatGPT 寫了標準 <code>```mermaid</code> 區塊：</strong>
+ChatGPT Exporter 的 Markdown 轉換器會原封不動保留 <code>```mermaid ... ```</code>。若原始碼裡確定有 <code>mermaid</code> 標籤卻仍未繪出，則是因為 Tinta 採用原生 C++ 自行實作的 Mermaid 解析器（非內嵌瀏覽器），對未加雙引號的半形括號（如 <code>A[設定 (進階)]</code>，應改寫為 <code>A["設定 (進階)"]</code>）或非標準 <code>&lt;br&gt;</code> 標籤較為嚴格。</li>
+</ol>
+<p><em>（截圖未公開：在 Tinta 按 E 檢視匯出 .md 原始碼，可見該段為純文字備援稿而非 Mermaid 區塊）</em></p>
+<p><em>圖說：</em> 在 Tinta 切到原始碼模式檢視匯出的 <code>.md</code> 第 636～650 行，可以看到網頁上原本看似流程方塊的「五、後續分工」，底層匯出內容其實只有 <code>**Antigravity**</code> 等粗體與文字段落，並沒有 <code>mermaid</code> 語法。</p>
+<h3>3. 離線安裝腳本出現「取得資源時發生錯誤！」的原因</h3>
+<p>在 Violentmonkey 安裝已內嵌相依套件的離線版腳本時，若列表出現紅框與「取得資源時發生錯誤！」（且左側無圖示），追查 Violentmonkey <code>db.js:768</code> 可知：即使沒有任何遠端 <code>@require</code>，只要標頭留著 <code>// @icon https://chatgpt.com/favicon.ico</code>，擴充功能仍會在背景嘗試抓取該圖示，一旦被 <code>chatgpt.com</code> 的 Cloudflare 防護擋下（回傳 403）就會顯示此紅字。這完全不影響腳本執行，只要進編輯器刪掉 <code>@icon</code> 那一行（或改用 <code>data:image/svg+xml;base64,...</code> 內嵌圖示）即可消除。</p>
+<p><img src="../../../assets/ChatGPT-%E5%B0%8D%E8%A9%B1%E5%8C%AF%E5%87%BA%E8%88%87-Tinta-%E6%AA%A2%E8%A6%96-%E5%9C%96%E7%89%87%E7%8D%A8%E7%AB%8B%E5%AD%98%E6%AA%94-%E4%BA%92%E5%8B%95%E5%8D%A1%E7%89%87%E9%80%80%E5%9B%9E%E7%B4%94%E6%96%87%E5%AD%97%E8%88%87%E5%BF%AB%E6%8D%B7%E9%8D%B5/violentmonkey-icon-fetch-error.png" alt="Violentmonkey 因背景抓取 @icon 被擋而顯示取得資源時發生錯誤"></p>
+<p><em>圖說：</em> 腳本右側顯示 <code>824k</code> 且開關已啟用，代表程式碼已完整載入；紅字與左側空白圖示僅因背景抓取 <code>chatgpt.com/favicon.ico</code> 失敗所致，移除遠端 <code>@icon</code> 行後紅字即消失。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data URL</td>
+<td>Base64 內嵌網址</td>
+<td>以 <code>data:&lt;類型&gt;;base64,...</code> 開頭，把圖片或程式碼直接轉成文字塞進網頁或文件裡的寫法，不需另外連網抓檔。</td>
+</tr>
+<tr>
+<td><code>sediment://</code></td>
+<td>ChatGPT 新版圖片指標</td>
+<td>ChatGPT API 在對話紀錄裡標記上傳或生成圖片的內部資源編號前置詞（取代早期的 <code>file-service://</code>）。</td>
+</tr>
+<tr>
+<td><code>fallbackMarkdown</code></td>
+<td>純文字備援稿</td>
+<td>ChatGPT 使用前端互動卡片（<code>model_dil_v2</code>）回覆時，同時附在詮釋資料裡供純文字環境使用的純 Markdown 內容，不含互動元件與 Mermaid 圖表碼。</td>
+</tr>
+<tr>
+<td>Tinta</td>
+<td>Windows 原生 Markdown 檢視器</td>
+<td>以 C++ 與 Direct2D 撰寫的輕量級 Windows <code>.md</code>／<code>.mmd</code> 檢視與編輯工具（<code>oipoistar/tinta</code>），內建原生 Mermaid 渲染器。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<h3>1. 設定 ChatGPT Exporter 將圖片匯出為獨立檔案</h3>
+<ol>
+<li>在 <code>https://chatgpt.com/</code> 左下角移到 <strong><code>Export</code></strong> 按鈕 → 點選 <strong>「設定」</strong>。</li>
+<li>找到 <strong>「圖片」</strong> 下拉選單，由 <code>嵌入檔案 (base64)</code> 改為 <strong><code>另存為獨立檔案 (.zip)</code></strong>，點右下角 <strong>「保存」</strong>。</li>
+<li>日後匯出含圖對話時，解壓縮下載的 <code>.zip</code> 即可取得 <code>.md</code> 與 <code>assets/</code> 圖檔資料夾。</li>
+</ol>
+<h3>2. 在 Tinta 檢查圖表原始碼與讓 ChatGPT 產出可繪製的流程圖</h3>
+<ol>
+<li><strong>在 Tinta 查看原始碼：</strong> 打開 <code>.md</code> 檔後，直接按單一英文字母鍵 <strong><code>E</code></strong>（舊版為 <code>Ctrl + E</code>，Vim 快捷鍵配置則為 <code>:</code>；注意 <strong><code>Ctrl + P</code> 在 Tinta 是列印／PDF 預覽</strong>，不是切換原始碼）。</li>
+<li><strong>讓 ChatGPT 產出匯出後 Tinta 能直接畫的圖：</strong> 提問時明確加上一句：<pre><code class="language-text">請用標準 ```mermaid 語法畫流程圖（節點文字含括號時請加雙引號），不要用互動卡片排版。
+</code></pre>
+</li>
+<li><strong>保留既有對話裡的互動卡片畫面：</strong> 若舊對話已經是用互動卡片畫好，直接點 <code>Export</code> → <strong>「截圖」</strong> 存成 <code>.png</code> 留底。</li>
+</ol>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart TD
+  A["ChatGPT 網頁上的圖表或圖片"] --&gt; B{"內容在底層是什麼類型？"}
+  B --&gt;|"上傳或生成的圖片 (sediment://)"| C["匯出設定改為：另存為獨立檔案 (.zip)"]
+  C --&gt; D["解壓縮取得 .md 與 assets/ 獨立圖檔"]
+  B --&gt;|"標準 ```mermaid 程式碼區塊"| E["匯出 .md 原樣保留，Tinta 直接畫成圖"]
+  B --&gt;|"互動視覺卡片 (model_dil_v2)"| F["匯出 .md 只剩 fallbackMarkdown 純文字"]
+  F --&gt; G["舊對話改點「截圖」存 PNG；新對話請模型改寫 mermaid"]
+</code></pre>
+<p><em>圖說：</em> 同樣在 ChatGPT 畫面上看到的視覺內容，底層分成圖片資產、標準 Mermaid 程式碼與互動視覺卡片三種，對應不同的匯出與檢視方式。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>軟體快捷鍵不要套用別套工具的習慣猜測。</strong> 在 VS Code 裡預覽切換常聯想到 <code>Ctrl + Shift + V</code> 或其他組合鍵，但在 Tinta 按 <code>Ctrl + P</code> 是列印格式切換，切編輯模式在預設 Windows 配置下其實只要按單鍵 <code>E</code>（可在 <code>oipoistar/tinta</code> 官方說明或設定頁 <code>Keyboard Shortcuts</code> 查證）。</li>
+<li><strong>看到匯出檔沒圖時，先看原始碼再懷疑檢視器。</strong> 這次在 Tinta 裡按 <code>E</code> 一看原始碼只有粗體字段落，馬上就能確定是上游輸出互動卡片備援稿，不用白費力氣調整 Tinta 設定。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/security/UserScript-%E8%88%87%E6%93%B4%E5%85%85%E5%8A%9F%E8%83%BD%E9%9D%9C%E6%85%8B%E5%AF%A9%E6%9F%A5-MV3-%E6%B3%A8%E5%85%A5%E4%B8%96%E7%95%8C-%E4%BE%9B%E6%87%89%E9%8F%88%E8%88%87%E6%AC%8A%E9%99%90%E9%82%8A%E7%95%8C/" rel="noopener">UserScript 與擴充功能靜態審查：MV3 注入世界、供應鏈與權限邊界</a>：來自同一個對話，整理 Violentmonkey 與 ChatGPT Exporter 的靜態審查、離線內嵌封裝與權限收緊做法</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-03：建立（來源：Antigravity 對話（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/ChatGPT-%E5%B0%8D%E8%A9%B1%E5%8C%AF%E5%87%BA%E8%88%87-Tinta-%E6%AA%A2%E8%A6%96-%E5%9C%96%E7%89%87%E7%8D%A8%E7%AB%8B%E5%AD%98%E6%AA%94-%E4%BA%92%E5%8B%95%E5%8D%A1%E7%89%87%E9%80%80%E5%9B%9E%E7%B4%94%E6%96%87%E5%AD%97%E8%88%87%E5%BF%AB%E6%8D%B7%E9%8D%B5.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

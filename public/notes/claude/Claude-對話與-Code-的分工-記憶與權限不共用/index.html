@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude 對話與 Code 的分工：記憶與權限為什麼不共用｜WhoTiger</title>
+<meta name="description" content="網頁／手機的 Chat 和電腦上的 Claude Code 是兩個不同環境：能碰的東西、出錯的代價、記憶都不一樣；所以你在 claude.ai 匯入的長期記憶，Claude Code 讀不到。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>Claude 對話與 Code 的分工：記憶與權限為什麼不共用</h1>
+<div class="meta">Claude・建立 2026-11-06・更新 2026-12-07</div>
+<div class="tags"><span>#claude</span><span>#claude-code</span><span>#記憶</span><span>#權限</span><span>#設計取捨</span></div>
+<div class="summary">網頁／手機的 Chat 和電腦上的 Claude Code 是兩個不同環境：能碰的東西、出錯的代價、記憶都不一樣；所以你在 claude.ai 匯入的長期記憶，Claude Code 讀不到。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Import and export your memory from Claude</td>
+<td>2026-11-05</td>
+<td><a href="https://support.claude.com/en/articles/12123587-import-and-export-your-memory-from-claude" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Use Claude's chat search and memory…</td>
+<td>2026-11-05</td>
+<td><a href="https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>How Claude remembers your project（Claude Code Docs）</td>
+<td>2026-11-05</td>
+<td><a href="https://docs.claude.com/en/docs/claude-code/memory" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>三個網頁只讀到搜尋結果的摘要，沒有逐頁讀完全文；細節（例如 Claude Code 記憶是否真的依資料夾分開）請點連結查證。另有第三方部落格說兩者不互通，那不是官方說法，筆記不採為依據。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>Code 不是 Chat 的超集合</h3>
+<p>直覺上「Chat 能做的 Code 都能做，還多了寫程式」，所以分兩個似乎多餘。但兩者差在<strong>能碰什麼</strong>和<strong>出錯的代價</strong>：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Chat（網頁、手機）</th>
+<th>Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>能碰的範圍</td>
+<td>對話框、上傳的檔案、連接器</td>
+<td>電腦上的檔案、指令、git、瀏覽器</td>
+</tr>
+<tr>
+<td>出錯的代價</td>
+<td>低，頂多答案不好</td>
+<td>高，可能改壞檔案、誤刪、誤推送</td>
+</tr>
+<tr>
+<td>權限</td>
+<td>幾乎不需要</td>
+<td>要設 allow／ask／deny、用 hook 把關</td>
+</tr>
+<tr>
+<td>記憶</td>
+<td>claude.ai 的帳號記憶</td>
+<td>資料夾裡的 <code>CLAUDE.md</code> 與檔案記憶</td>
+</tr>
+<tr>
+<td>隨身性</td>
+<td>手機隨時開</td>
+<td>要靠 Remote Control 或雲端 session</td>
+</tr>
+<tr>
+<td>適合</td>
+<td>想事情、查資料、寫文章、決策討論</td>
+<td>動手改檔案、跑指令、做專案</td>
+</tr>
+</tbody>
+</table></div>
+<p>為什麼不全用 Code：</p>
+<ol>
+<li><strong>安全邊界</strong>：能刪檔、推送的 agent 不該每次閒聊都帶著這些能力，把「只聊天」獨立出來等於預設最小權限。</li>
+<li><strong>情境不同</strong>：通勤時用手機問問題，不需要也不該讓它碰電腦。</li>
+<li><strong>背景負擔</strong>：Code 每個對話都會載入全域規則、知識庫目錄、進度總覽，聊一句閒話也背著一大包背景。</li>
+</ol>
+<h3>記憶有好幾套，彼此分開</h3>
+<pre><code class="language-mermaid">flowchart TB
+  A[claude.ai 帳號記憶&lt;br/&gt;含從 ChatGPT 匯入的內容] --&gt; W[網頁 / 桌面版 / 手機 Chat]
+  A -.共用.-&gt; C[雲端 Cowork]
+  B[Claude Code 檔案記憶&lt;br/&gt;與 CLAUDE.md] --&gt; D[電腦上的 Claude Code]
+  A -. 不互通 .- B
+</code></pre>
+<p><em>圖說：</em> 左邊是帳號層的記憶，網頁、桌面版、手機都用它，雲端 Cowork 也共用；右邊是 Claude Code 自己的檔案式記憶，存在電腦上。兩邊之間沒有自動同步（依官方說明與本次查證；第三方文章也提到「共用記憶層」目前只是功能需求）。</p>
+<ul>
+<li><strong>claude.ai 記憶</strong>：官方說明預設在網頁、桌面版、手機版開啟；每個 project 有自己的記憶；可從別家 AI 匯入記憶，但官方標示匯入仍是實驗性質，且 Claude 偏重工作相關內容，不一定保留與工作無關的個人細節。</li>
+<li><strong>Claude Code 記憶</strong>：官方文件說明它有自己的 auto memory，記錄偏好、你給的糾正、無法從程式碼推得的專案背景；跟 claude.ai 記憶分開。</li>
+<li><strong>實際影響</strong>：你在 claude.ai 匯入的長期記憶，Claude Code 看不到；所以 Code 不一定知道你的帳號、個人背景。</li>
+</ul>
+<h3>這次對話中暴露的實例</h3>
+<ul>
+<li>Claude 看到 remote 網址帶 <code>Dexter-Chang</code>，就<strong>推測</strong>成舊副帳號，實際上那是主帳號，因為 Code 裡沒有這筆記憶。</li>
+<li>使用者以為個人背景這類資訊「每個 agent 都該知道」。實際上在知識庫資料夾開的對話有這筆（先前存在該資料夾的記憶），在其他資料夾開的對話<strong>很可能沒有</strong>（依檔案路徑推斷，未逐字查證官方文件）。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>claude.ai 記憶</td>
+<td>帳號層長期記憶</td>
+<td>網頁、桌面版、手機 Chat 使用；可匯入其他 AI 的記憶。</td>
+</tr>
+<tr>
+<td>auto memory</td>
+<td>Claude Code 自動記憶</td>
+<td>Claude Code 把偏好、糾正、專案背景存成檔案的機制，與 claude.ai 記憶分開。</td>
+</tr>
+<tr>
+<td>Cowork</td>
+<td>雲端協作模式</td>
+<td>與 Chat 共用帳號記憶；官方說本機執行的 Cowork 不使用記憶。</td>
+</tr>
+<tr>
+<td>全域 CLAUDE.md</td>
+<td>全域指示檔</td>
+<td>放在使用者資料夾，所有專案的 Code 對話都會載入。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p>想讓 Code 知道 claude.ai 裡已有的長期記憶，有三條路（補充，非全為來源內容）：</p>
+<ol>
+<li><strong>匯出再匯入</strong>：從 claude.ai 匯出記憶（見上方匯出說明），再用 <code>import-memory</code> skill 轉成 Claude Code 的記憶檔。缺點是一次性複製，之後兩邊不同步；匯出檔可能含私人內容，寫入前先自己看過。</li>
+<li><strong>關鍵事實寫進全域 <code>CLAUDE.md</code></strong>：每個專案都會載入，適合帳號名稱、個人背景這類長期不變、每次都該知道的資訊。</li>
+<li><strong>維持現狀</strong>：靠知識庫的目錄與進度總覽當長期資料來源。</li>
+</ol>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>記憶不是「跨 agent 通用」的</strong>。分辨三件事：這筆記憶存在哪一套、哪個環境會載入、載入範圍是帳號還是資料夾。</li>
+<li>Claude Code 的記憶<strong>可能依資料夾分開</strong>：本次是從記憶檔路徑（<code>projects\&lt;資料夾&gt;\memory</code>）推斷，官方文件只看到摘要，尚未逐字確認，需要時再查。</li>
+<li>沒有被記下來的事實，Claude 容易<strong>從線索亂推</strong>（例如把帳號角色從網址猜成舊帳號）。遇到帳號、關係、角色這類事，寧可問，不要猜。</li>
+<li>這個分工不是完美設計：官方自己也在合併（Cowork 與 Chat 共用記憶、Code 有桌面版分頁與雲端 session），使用者仍要記兩套記憶與兩套 skill 可見範圍。</li>
+<li>實務分工：想事情、做決定、問觀念用 Chat；改檔案、更新筆記與進度、操作專案用 Code；兩者都需要時，先在 Chat 討論定案，再用交接文字交給 Code。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D/" rel="noopener">Claude Skill 載入與可見範圍</a>：skill 同樣有「網頁／手機／電腦各看得到什麼」的差異，和記憶分開是同一類摩擦</li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%AC%8A%E9%99%90%E8%A6%8F%E5%89%87-deny-ask-%E8%88%87%E8%87%AA%E5%8B%95%E6%A8%A1%E5%BC%8F/" rel="noopener">Claude Code 權限規則：deny、ask 與自動模式</a>：Code 為什麼需要權限規則和 hook</li>
+<li><a href="../../../notes/claude/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6/" rel="noopener">Claude Code Remote Control：從外面用家裡電腦</a>：補上 Code 的「隨身性」</li>
+<li><a href="../../../notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">Plugin、Hook、Skill 與 Connector 的差別</a>：Code 可擴充的各種機制</li>
+<li><a href="../../../notes/claude/CLAUDE-md-%E7%9A%84-path-%E5%8C%AF%E5%85%A5-%E8%BC%89%E5%85%A5%E6%A9%9F%E5%88%B6%E8%88%87%E9%99%90%E5%88%B6/" rel="noopener">CLAUDE.md 的 @path 匯入：載入機制與限制</a></li>
+<li><a href="../../../notes/claude/Claude-Projects-%E8%88%87-Claude-Code-%E5%B0%88%E6%A1%88%E9%96%8B%E7%99%BC%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">Claude Projects 與 Claude Code 專案開發的差別</a>：Chat 這一側的 Projects 工作區和 Code 專案開發怎麼對照</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-06：建立（來源：Claude 對話（標題未公開），並對照 Anthropic 官方說明的搜尋摘要）</li>
+<li>2026-12-07：相關筆記加上「Claude Projects 與 Claude Code 專案開發的差別」</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-%E5%B0%8D%E8%A9%B1%E8%88%87-Code-%E7%9A%84%E5%88%86%E5%B7%A5-%E8%A8%98%E6%86%B6%E8%88%87%E6%AC%8A%E9%99%90%E4%B8%8D%E5%85%B1%E7%94%A8.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

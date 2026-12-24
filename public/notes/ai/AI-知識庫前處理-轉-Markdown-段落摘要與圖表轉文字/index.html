@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 知識庫前處理：轉 Markdown、段落摘要與圖表轉文字｜WhoTiger</title>
+<meta name="description" content="整份 PDF 直接丟給 AI，它常常沒讀進去、也找不到段落。要先轉成 Markdown，每段加上摘要、關鍵字和頁碼，圖表也請視覺模型寫成文字。訓練素材要給「改了哪裡、為什麼改」，不只給成品。講者的經驗是，多數問題靠「專業知識庫＋一個專門的輸出 skill」就能解決。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
+<h1>AI 知識庫前處理：轉 Markdown、段落摘要與圖表轉文字</h1>
+<div class="meta">AI・建立 2026-11-29</div>
+<div class="tags"><span>#知識庫</span><span>#markdown</span><span>#rag</span><span>#前處理</span><span>#skill</span></div>
+<div class="summary">整份 PDF 直接丟給 AI，它常常沒讀進去、也找不到段落。要先轉成 Markdown，每段加上摘要、關鍵字和頁碼，圖表也請視覺模型寫成文字。訓練素材要給「改了哪裡、為什麼改」，不只給成品。講者的經驗是，多數問題靠「專業知識庫＋一個專門的輸出 skill」就能解決。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>課程錄影逐字稿</td>
+<td>李佳達《AI 超級大腦》體驗課</td>
+<td>2026-11-29 讀</td>
+<td>本機逐字稿（未公開）</td>
+</tr>
+<tr>
+<td>課程錄影逐字稿</td>
+<td>Summer《決策者的 AI 進化論》說明會</td>
+<td>2026-11-29 讀</td>
+<td>本機逐字稿（未公開）</td>
+</tr>
+<tr>
+<td>課程錄影逐字稿</td>
+<td>Raymond《超級 AI 個體》體驗課</td>
+<td>2026-11-29 讀</td>
+<td>本機逐字稿（未公開）</td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>逐字稿是自動語音辨識。案例裡的工作量節省比例都是講者自述，沒有查證。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>為什麼不能直接丟 PDF</h3>
+<p>講者舉一位學員的例子：把一份 800 頁的原文機台手冊丟給 AI 問問題，AI 回答的內容手冊裡根本沒有。原因有三個：</p>
+<ul>
+<li>超過 AI 一次能讀的長度（上下文限制），它就會亂回答。</li>
+<li>PDF 是排版好給人看的。分欄、格線、頁首頁尾、版權頁進到 AI 裡，常變成一團亂碼。</li>
+<li>就算讀進去了，AI 也不知道答案在哪一段。</li>
+</ul>
+<h3>三個前處理步驟</h3>
+<pre><code class="language-mermaid">flowchart LR
+  A[PDF／Word／投影片] --&gt; B[轉成 Markdown]
+  B --&gt; C[每段加 YAML 前置資料&lt;br/&gt;摘要、關鍵字、頁碼]
+  A --&gt; D[圖表]
+  D --&gt; E[視覺模型寫成文字描述]
+  C --&gt; F[知識庫]
+  E --&gt; F
+  F --&gt; G[AI 先看摘要&lt;br/&gt;再讀對的章節]
+</code></pre>
+<p><em>圖說：</em> 知識庫前處理的三步。多出來的摘要層，讓 AI 先判斷答案大概在哪一章。</p>
+<ol>
+<li><strong>轉成 Markdown</strong>：AI 好讀、運算成本低的純文字格式。</li>
+<li><strong>每段加摘要、關鍵字、頁碼</strong>：用 YAML 格式的前置資料放在每段最前面。AI 遇到問題時先看這些摘要，就知道該去哪一章找。</li>
+<li><strong>圖表轉文字</strong>：請視覺模型（VLM）把每張圖寫成一段文字。這樣 AI 搜得到「第幾頁有一張講什麼的圖」，也能照描述大致畫回原本的趨勢。</li>
+</ol>
+<p>講者也提到，再往下可以做 RAG（檢索增強生成），那是另一個主題。</p>
+<h3>多數問題＝專業知識庫＋輸出 skill</h3>
+<p>講者的經驗是，大部分學員的問題，靠「一個專業知識庫加一個專門的輸出 skill」就能解決：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>情境</th>
+<th>知識庫</th>
+<th>輸出 skill</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>銀行公文回函</td>
+<td>過去寫得好的公文，依類別整理</td>
+<td>公文格式</td>
+</tr>
+<tr>
+<td>新人教育訓練</td>
+<td>過去的訓練內容、商品知識</td>
+<td>課程呈現方式</td>
+</tr>
+<tr>
+<td>塔羅興趣變專業</td>
+<td>塔羅知識</td>
+<td>塔羅分析流程</td>
+</tr>
+</tbody>
+</table></div>
+<h3>訓練素材要給「修改過程」</h3>
+<p>一位出版社編輯想讓 AI 學會編輯工作，給的是自己做得很好的成書，效果一直不好。講者點出問題：成品裡看不出「哪些地方要改、改到什麼程度」。改成提供作者原稿、自己覺得不行的地方、和作者來回修改的過程之後，準確度高了很多。</p>
+<h3>真實的回答是資產</h3>
+<p>Summer 的做法：</p>
+<ul>
+<li>把粉專、LINE、客服訊息裡客人的提問，和同事真實的回答匯出，整理成問答表。</li>
+<li>主管確認過，是公司認可的回答，才放進知識庫。</li>
+<li>AI 照著這些回答來回，就會比自己照規則寫的「官方回答」自然。</li>
+</ul>
+<h3>老手的經驗用錄音或訪談取出來</h3>
+<ul>
+<li><strong>錄音</strong>（Summer）：老師傅很會講、但不肯寫 SOP，就請他口頭說明並錄音，AI 轉成逐字稿再整理成 SOP。</li>
+<li><strong>訪談</strong>（Raymond）：學員用「寫 skill 的 skill」，照上面的問題一步步訪談即將退休的老師傅，把品管報告的判斷流程寫成 skill。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Markdown</td>
+<td>標記語言</td>
+<td>用簡單符號標示標題、清單的純文字格式，AI 讀起來省資源。</td>
+</tr>
+<tr>
+<td>YAML</td>
+<td>設定檔格式</td>
+<td>用「鍵：值」寫資料的純文字格式，常放在 Markdown 檔最前面當前置資料。</td>
+</tr>
+<tr>
+<td>VLM（Vision Language Model）</td>
+<td>視覺語言模型</td>
+<td>看得懂圖片、能把圖片內容寫成文字的 AI 模型。</td>
+</tr>
+<tr>
+<td>上下文限制（context window）</td>
+<td>—</td>
+<td>AI 一次能讀進去的內容長度上限，超過就會漏讀或亂回答。</td>
+</tr>
+<tr>
+<td>RAG（Retrieval-Augmented Generation）</td>
+<td>檢索增強生成</td>
+<td>先從資料庫找出相關段落，再交給 AI 回答。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li>這個知識庫的筆記本身就是 Markdown 加 frontmatter，算是已經做了第一、二步，只是摘要放在每份筆記開頭，不是每一段都有。</li>
+<li>「修改過程比成品有用」和自己的文風取樣規則一致：使用者改過的 AI 草稿，改前改後各一份最有用。</li>
+<li>真實回答進知識庫前，記得先做資料分級和去識別化，客戶的名字、電話不能直接放進去。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/%E5%85%88%E5%95%8F%E5%B0%8D%E5%95%8F%E9%A1%8C-%E5%95%8F%E9%A1%8C%E8%A6%8F%E6%A0%BC%E6%9B%B8%E8%88%87%E6%80%9D%E8%80%83%E7%BF%92%E6%85%A3/" rel="noopener">先問對問題：問題規格書與思考習慣</a>：同一位講者；專業分身＝思考習慣＋這裡的知識庫</li>
+<li><a href="../../../notes/ai/%E8%AE%93-AI-%E6%87%82%E4%BD%A0%E7%9A%84%E8%A8%98%E6%86%B6%E7%B3%BB%E7%B5%B1-%E4%B8%89%E5%B1%A4%E8%A8%98%E6%86%B6-%E5%85%AD%E7%A8%AE%E8%A8%98%E6%86%B6%E8%88%87%E8%AA%AA%E6%98%8E%E6%9B%B8/" rel="noopener">讓 AI 懂你的記憶系統：三層記憶、六種記憶與說明書</a>：知識庫在整個記憶系統裡的位置</li>
+<li><a href="../../../notes/security/%E6%8A%8A%E8%B3%87%E6%96%99%E4%BA%A4%E7%B5%A6-AI-%E5%89%8D-%E8%B3%87%E6%96%99%E5%88%86%E7%B4%9A%E8%88%87%E5%A4%96%E6%B5%81%E5%9B%9B%E6%A2%9D%E8%B7%AF/" rel="noopener">把資料交給 AI 前：資料分級與外流四條路</a>：放進知識庫前要先分級</li>
+<li><a href="../../../notes/ai/GSW-%E7%94%9F%E6%88%90%E5%BC%8F%E8%AA%9E%E6%84%8F%E5%B7%A5%E4%BD%9C%E5%8D%80-RAG-%E7%9A%84%E6%83%85%E7%AF%80%E8%A8%98%E6%86%B6%E5%8A%A0%E5%BC%B7%E7%89%88/" rel="noopener">GSW 生成式語意工作區：RAG 的情節記憶加強版</a>：比一般 RAG 更進一步的記憶結構</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-29：建立（來源：李佳達體驗課、Summer 說明會、Raymond 體驗課逐字稿）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/AI-%E7%9F%A5%E8%AD%98%E5%BA%AB%E5%89%8D%E8%99%95%E7%90%86-%E8%BD%89-Markdown-%E6%AE%B5%E8%90%BD%E6%91%98%E8%A6%81%E8%88%87%E5%9C%96%E8%A1%A8%E8%BD%89%E6%96%87%E5%AD%97.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQLite 冪等載入與 SQL 驗證查詢：同一批資料重跑不重複｜WhoTiger</title>
+<meta name="description" content="清洗流程只在「單次批次內」去重，同一批資料再進來一次就會重複；把清洗結果以主鍵 upsert 寫進資料表，重跑才不會多出資料，再用「回傳違規列」的 SQL 查詢檢查結果。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#engineering">軟體工程</a></div>
+<h1>SQLite 冪等載入與 SQL 驗證查詢：同一批資料重跑不重複</h1>
+<div class="meta">軟體工程・建立 2026-12-10</div>
+<div class="tags"><span>#SQLite</span><span>#SQL</span><span>#冪等</span><span>#upsert</span><span>#資料驗證</span><span>#資料工程</span></div>
+<div class="summary">清洗流程只在「單次批次內」去重，同一批資料再進來一次就會重複；把清洗結果以主鍵 upsert 寫進資料表，重跑才不會多出資料，再用「回傳違規列」的 SQL 查詢檢查結果。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>這份筆記的內容是實作與除錯過程中得到的，不是轉述別人的文章。SQLite 的行為以本機 SQLite 3.49.1（Python <code>sqlite3</code>）實測為準。</p>
+<h2>核心觀念</h2>
+<h3>問題：單次去重 ≠ 重跑安全</h3>
+<p>一個資料清洗 demo 原本的去重（<code>deduplicate_rows</code>，以 email 為主鍵、姓名加電話為備援）只看<strong>這一次</strong>進來的資料；每次執行都覆蓋 <code>master.csv</code>，CLI 處理完還把輸入檔移到 <code>archive/</code>。所以「同一批資料再進來一次」這件事根本沒被處理，也沒有地方留下跨批次的結果。</p>
+<p>要讓重跑安全，需要一個<strong>會留存資料、有唯一鍵的地方</strong>。這裡用 Python 內建的 SQLite（單一檔案、不用架主機）。</p>
+<h3>做法：以主鍵 upsert，沒變的列完全不動</h3>
+<ul>
+<li><strong>email 當主鍵</strong>（自然鍵 natural key：資料本身就有、能唯一識別的欄位）。</li>
+<li>每一列先用主鍵查一次：沒有 → 新增；有而且內容相同 → <strong>跳過、完全不寫</strong>；有而且內容不同 → 更新。</li>
+<li>「沒變就不動」讓重跑的結果可以直接看出來：第二次載入同一批是「新增 0、更新 0、不變 3」，資料表筆數不變。</li>
+<li><strong>整批包成一個交易（transaction）</strong>：任何一列出錯，整批都不寫，不會留下半批資料。</li>
+<li>每次載入記一列到 <code>load_runs</code>（載入時間、讀入筆數、新增／更新／不變），所以「重跑過」本身有紀錄；<code>customers</code> 另記 <code>first_run_id</code>（哪次載入建立的）與 <code>last_changed_run_id</code>（最後哪次載入改過它）。</li>
+</ul>
+<pre><code class="language-mermaid">flowchart TD
+  A[清洗後的一列] --&gt; B{以 email 查資料表}
+  B --&gt;|沒有這一列| C[新增 inserted]
+  B --&gt;|有，內容相同| D[跳過 unchanged 完全不寫]
+  B --&gt;|有，內容不同| E[更新 updated 並記下是哪次載入改的]
+  C --&gt; F[整批一個交易 成功才一起寫入]
+  D --&gt; F
+  E --&gt; F
+</code></pre>
+<p><em>圖說：</em> 每一列都走三條路之一；重跑同一批資料時，所有列都走中間那條「跳過」。</p>
+<h3>驗證查詢：每個檢查回傳「違規的列」</h3>
+<ul>
+<li>一個檢查就是一段 SQL，<strong>回傳違規的列，零列代表通過</strong>。好處是通過與失敗的定義一致，失敗時還直接看到是哪幾列。</li>
+<li>檢查寫在 <code>sql/validation_checks.sql</code>，用 <code>-- name: 檢查名稱</code> 分段，Python 讀進來逐段執行。</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>檢查</th>
+<th>找什麼</th>
+<th>用到的 SQL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>duplicate_email_ignoring_case</code></td>
+<td>同一個 email 只差大小寫</td>
+<td><code>GROUP BY</code> + <code>HAVING COUNT(*) &gt; 1</code></td>
+</tr>
+<tr>
+<td><code>missing_required_fields</code></td>
+<td>必填欄位是空字串</td>
+<td><code>WHERE</code> + <code>trim</code></td>
+</tr>
+<tr>
+<td><code>phone_not_digits_only</code></td>
+<td>電話還留著符號</td>
+<td><code>GLOB '*[^0-9]*'</code></td>
+</tr>
+<tr>
+<td><code>invalid_date</code></td>
+<td>格式不對或不存在的日期</td>
+<td><code>GLOB</code>、<code>date()</code> 往返比對</td>
+</tr>
+<tr>
+<td><code>load_ledger_mismatch</code></td>
+<td>某次載入宣稱「新增 N 筆」，實際建立的列數不是 N</td>
+<td><code>LEFT JOIN</code> + <code>GROUP BY</code> + <code>HAVING</code></td>
+</tr>
+<tr>
+<td><code>review_amount_outliers</code></td>
+<td>金額超過「其他列平均」的 3 倍</td>
+<td>相關子查詢</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>檔名開頭是 <code>review_</code> 的檢查是<strong>人工抽查項</strong>：會列出來，但不算失敗。統計上的離群值只能提醒人去看，不是錯誤。</li>
+<li>另有一項在 Python 做的對帳：<code>讀入筆數 = 保留 + 移除重複 + 無效</code>，三項加起來要等於讀進來的總數。</li>
+</ul>
+<h3>測試要「植入已知壞資料」</h3>
+<p>只測「乾淨資料通過」不夠，因為一個永遠回傳零列的檢查也會通過。測試做法：在資料表直接塞進已知的壞列（大小寫重複的 email、帶符號的電話、2026-02-30、空白姓名），然後斷言<strong>每一項檢查都抓得到</strong>，並且抓到的就是那一列。這次寫測試的過程實際揪出下面兩個檢查設計錯誤。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>upsert</td>
+<td>有就更新、沒有就新增</td>
+<td>update＋insert 的合成詞；用主鍵決定這一列是新的還是既有的。</td>
+</tr>
+<tr>
+<td>natural key</td>
+<td>自然鍵</td>
+<td>資料本身就有、能唯一識別一列的欄位（例如 email），相對於系統另外產生的流水號。</td>
+</tr>
+<tr>
+<td>transaction</td>
+<td>交易</td>
+<td>一組資料庫操作要嘛全部成功、要嘛全部不生效；中途出錯會整批復原（rollback）。</td>
+</tr>
+<tr>
+<td>correlated subquery</td>
+<td>相關子查詢</td>
+<td>子查詢裡用到外層那一列的值，所以外層每一列都會各算一次。</td>
+</tr>
+<tr>
+<td>GLOB</td>
+<td>SQLite 的樣式比對</td>
+<td>類似萬用字元比對，<code>[0-9]</code> 是數字、<code>[^0-9]</code> 是「非數字」，區分大小寫。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>陷阱一：SQLite 的 <code>date()</code> 不會把不存在的日期當無效。</strong> 本機實測（SQLite 3.49.1）<code>date('2026-02-30')</code> 回傳 <code>2026-03-02</code>，不是 NULL；只有月份 13 這類格式完全不合的才回 NULL。所以「<code>date(x) IS NULL</code> 就是壞日期」會漏掉 2月30日。改成<strong>往返比對</strong>：<code>date(x) &lt;&gt; x</code> 也算違規。這個行為官方的日期函式文件沒有明寫（查過 <a href="https://www.sqlite.org/lang_datefunc.html" rel="noopener">sqlite.org 的 Date And Time Functions</a>，沒有談超出月底的日期），這裡是實測結果，不是官方保證，換版本時要重測。</li>
+<li><strong>陷阱二：「超過平均 3 倍」在小表永遠不會觸發。</strong> 如果平均包含這一列自己，n 筆資料裡任何一筆最多只能是平均的 n 倍（3 筆就是 3 倍，不可能「超過」）。改成跟「<strong>其他列</strong>的平均」比（相關子查詢：<code>WHERE o.email &lt;&gt; c.email</code>）。</li>
+<li><strong>負數金額不是錯誤：</strong> 清洗規則刻意把 <code>(1,200.75)</code> 這種會計寫法解析成 -1200.75（退款），所以不能把「金額小於 0」列為違規；原本的檢查把它當異常，是因為沒對照清洗規則。</li>
+<li><strong>缺值要在寫入資料庫前統一成 None：</strong> 這是 <a href="../../../notes/python/pandas-3-%E5%AD%97%E4%B8%B2%E6%AC%84%E4%BD%8D%E7%9A%84%E7%BC%BA%E5%80%BC%E8%AE%8A-NaN-not-%E5%88%A4%E6%96%B7%E5%A4%B1%E6%95%88/" rel="noopener">pandas 3 缺值變 NaN</a> 的延伸；沒處理的話，NaN 可能被存成文字 <code>nan</code> 或讓比對失敗。寫入前用一個函式把 <code>None</code>／<code>NaN</code>／<code>NA</code>／空白字串都轉成 <code>None</code>，並有測試確認資料庫裡是 <code>NULL</code>。</li>
+<li><strong>這一層只在命令列與測試使用</strong>，線上網頁版 demo 沒有接資料庫（網頁版資料只在記憶體）。要在 README 講清楚，不要讓人以為線上版會存資料。</li>
+</ul>
+<h3>常見問題（補充，非來源內容）</h3>
+<ul>
+<li><strong>「同一批資料重跑兩次，怎麼避免重複？」</strong> 用業務上唯一的鍵（這裡是 email）當主鍵，載入時 upsert：有就比內容、沒變就不動，沒有才新增；整批一個交易；每次載入留一筆紀錄。示範：第二次載入「新增 0、更新 0、不變 3」。</li>
+<li><strong>「怎麼驗證清洗結果？」</strong> 三層：① 筆數對帳（讀入＝保留＋移除重複＋無效）；② 資料表上的 SQL 檢查（重複、必填、格式、日期、帳目對帳），回傳違規列、零列為通過；③ 人工抽查項（離群值）。再加上「用植入的壞資料證明檢查真的抓得到」。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/engineering/%E9%9B%A2%E7%B7%9A%E5%90%8C%E6%AD%A5%E8%88%87%E9%87%8D%E8%A9%A6-%E8%BC%83%E6%96%B0%E8%80%85%E7%82%BA%E6%BA%96-%E5%88%AA%E9%99%A4%E6%A8%99%E8%A8%98%E8%88%87%E5%86%AA%E7%AD%89/" rel="noopener">離線同步與重試：較新者為準、刪除標記與冪等</a>：同樣在講冪等；那篇是同步與重試的情境，這篇是資料載入的情境</li>
+<li><a href="../../../notes/python/pandas-3-%E5%AD%97%E4%B8%B2%E6%AC%84%E4%BD%8D%E7%9A%84%E7%BC%BA%E5%80%BC%E8%AE%8A-NaN-not-%E5%88%A4%E6%96%B7%E5%A4%B1%E6%95%88/" rel="noopener">pandas 3 字串欄位的缺值變 NaN：not 判斷失效</a>：同一個 demo 專案的前一個坑；缺值處理在寫入資料庫前也要統一</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-10：建立（來源：Claude Code 對話（標題未公開），實作 commit <code>6cd5b0f</code>；SQLite <code>date()</code> 行為為本機實測，官方文件未明寫）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/engineering/SQLite-%E5%86%AA%E7%AD%89%E8%BC%89%E5%85%A5%E8%88%87-SQL-%E9%A9%97%E8%AD%89%E6%9F%A5%E8%A9%A2-%E5%90%8C%E4%B8%80%E6%89%B9%E8%B3%87%E6%96%99%E9%87%8D%E8%B7%91%E4%B8%8D%E9%87%8D%E8%A4%87.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

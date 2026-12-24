@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub PR 流程：模板、squash 與 pre-push hook｜WhoTiger</title>
+<meta name="description" content="一個人開發也能對自己開 PR，把「改動先經過審查再進 main」變成固定流程；免費的私人 repo 沒有分支保護，所以用本機 pre-push hook 防手滑，但它只是提醒，不是強制。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#git">Git</a></div>
+<h1>GitHub PR 流程：模板、squash 與 pre-push hook</h1>
+<div class="meta">Git・建立 2026-11-08・更新 2026-11-26</div>
+<div class="tags"><span>#git</span><span>#github</span><span>#pull-request</span><span>#squash</span><span>#hook</span><span>#ssh</span></div>
+<div class="summary">一個人開發也能對自己開 PR，把「改動先經過審查再進 main」變成固定流程；免費的私人 repo 沒有分支保護，所以用本機 pre-push hook 防手滑，但它只是提醒，不是強制。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>About pull requests</td>
+<td>2026-11-08</td>
+<td><a href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests" rel="noopener">GitHub Docs</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>About pull request merges</td>
+<td>2026-11-08</td>
+<td><a href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/about-pull-request-merges" rel="noopener">GitHub Docs</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Creating a pull request template</td>
+<td>2026-11-08</td>
+<td><a href="https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/creating-a-pull-request-template-for-your-repository" rel="noopener">GitHub Docs</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>GitHub's plans</td>
+<td>2026-11-08</td>
+<td><a href="https://docs.github.com/en/get-started/learning-about-github/githubs-plans" rel="noopener">GitHub Docs</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>githooks、git push 文件</td>
+<td>2026-11-08</td>
+<td><a href="https://git-scm.com/docs/githooks" rel="noopener">githooks</a>・<a href="https://git-scm.com/docs/git-push" rel="noopener">git push</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Pro Git 8.3 Git Hooks（頁面導覽是繁中，正文是英文）</td>
+<td>2026-11-08</td>
+<td><a href="https://git-scm.com/book/zh-tw/v2/Customizing-Git-Git-Hooks" rel="noopener">Pro Git</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Pro Git 6.2 GitHub 參與一個專案（繁體中文）</td>
+<td>2026-11-08</td>
+<td><a href="https://git-scm.com/book/zh-tw/v2/GitHub-%E5%8F%83%E8%88%87%E4%B8%80%E5%80%8B%E5%B0%88%E6%A1%88" rel="noopener">Pro Git</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>gitcli（長選項縮寫規則）</td>
+<td>2026-11-26</td>
+<td><a href="https://git-scm.com/docs/gitcli" rel="noopener">git-scm</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>GitHub 官方文件沒有查到繁體中文版；<code>docs.github.com/zh</code> 是簡體中文（只確認了 About pull requests 這一頁）。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>1. Pull Request（PR）與 Draft PR</h3>
+<ul>
+<li><strong>PR</strong> 是「我想把這個分支合併進另一個分支」的提案，合併前可以在上面討論和審查。</li>
+<li><strong>Draft PR</strong> 是還沒做完的 PR，不能合併，要先標成 ready for review。適合 Session 還沒做完、下次要接著做的情況。</li>
+<li>一個人開發也可以對自己開 PR，好處是每次改動都有一份可以回頭看的紀錄和審查點。</li>
+</ul>
+<h3>2. 兩種比較：<code>git diff main...分支</code> 和 <code>--ff-only</code> 合併</h3>
+<p>（補充，Git 的標準行為，非上述網頁內容）</p>
+<ul>
+<li><strong><code>git diff main...分支</code>（三個點）</strong>：比較「兩條線分開的那個點」和分支最新的 commit，所以只顯示<strong>這個分支自己做的、已 commit 的改動</strong>。main 後來又多了什麼，不會混進來。</li>
+<li><strong><code>git merge --ff-only 分支</code></strong>：只有 main 還停在分支的起點時才成功，合併後 main 直接往前移，不產生新 commit。<strong>只要開分支之後 main 上有任何新 commit，它就會失敗</strong>，所以分支開著的期間，main 上不能 commit，包含進度紀錄。</li>
+<li><strong>只看單一檔案</strong>：diff 很長時，在最後加 <code>-- 路徑</code>，例如 <code>git diff main...分支 -- lessons/L01-markdown-git/EXERCISE.md</code>。<code>--</code> 後面的東西都當成檔案路徑。</li>
+</ul>
+<p><strong>實際合併一次的證據</strong>（2026-11-08，Lab 的 v1.2 教材，由我親手操作）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>想確認的事</th>
+<th>指令</th>
+<th>看到的結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>合併前，能不能 fast-forward</td>
+<td><code>git merge-base --is-ancestor main 分支</code>（結束碼 0 代表可以）</td>
+<td>可以；<code>git merge-base main 分支</code> 也正好等於 main 的 <code>7c34836</code></td>
+</tr>
+<tr>
+<td>main 有沒有移到分支的 commit</td>
+<td><code>git log --oneline -3</code></td>
+<td>main 最新一筆就是分支上的 <code>2f802a8</code>，SHA 沒有變</td>
+</tr>
+<tr>
+<td>真的是快轉</td>
+<td><code>git reflog</code></td>
+<td>出現 <code>merge docs/curriculum-v1.2: Fast-forward</code></td>
+</tr>
+<tr>
+<td>沒有多出合併 commit</td>
+<td><code>git rev-list --merges --count 7c34836..HEAD</code></td>
+<td><code>0</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>git reflog</code> 記的是<strong>本機 HEAD 每次移到哪裡</strong>（切分支、commit、merge 都有一筆），只存在自己電腦上，不會被推到遠端。想知道「剛才到底做了什麼」時很好用。</p>
+<h3>3. PR 模板要先進預設分支才生效</h3>
+<ul>
+<li>模板檔放在 repo 根目錄、<code>docs/</code> 或 <code>.github/</code>，例如 <code>.github/pull_request_template.md</code>。</li>
+<li>官方文件寫明：模板要<strong>合併進預設分支</strong>之後才能使用。</li>
+<li>所以「新增模板」的那個 PR 本身不會自動帶出模板，說明欄要照同樣的欄位手動填；從下一個 PR 才開始自動帶入。</li>
+</ul>
+<h3>4. Squash merge</h3>
+<ul>
+<li>Squash merge 把 PR 裡的多個 commit <strong>壓成一個 commit</strong> 放進基底分支，main 的歷史比較短；中間的 commit 不會以各別 commit 的形式留在 main。</li>
+<li>官方文件提醒：squash 合併後<strong>繼續用同一個分支</strong>再開新 PR，可能把已經合併過的內容帶進來，造成反覆衝突。所以每個 PR 開新分支。</li>
+</ul>
+<h3>5. 免費私人 repo 沒有分支保護</h3>
+<ul>
+<li>官方方案頁把「私人 repo 的 protected branches」列在 GitHub Pro，GitHub Free 沒有列。頁面沒有提 rulesets，實際能設什麼以 Settings → Branches 的畫面為準。</li>
+<li>PR、squash merge、刪除分支在免費私人 repo 仍然可以用，只是<strong>沒有機制擋住直接推到 main</strong>。</li>
+</ul>
+<h3>6. pre-push hook 怎麼運作</h3>
+<p>hook 是 Git 在特定動作時自動執行的腳本，放在 <code>.git/hooks/</code>。<code>pre-push</code> 在 <code>git push</code> 真正傳資料之前執行：</p>
+<ul>
+<li>stdin 每個要推送的 ref 一行，四欄：<code>&lt;本機 ref&gt; &lt;本機 sha&gt; &lt;遠端 ref&gt; &lt;遠端 sha&gt;</code>。</li>
+<li>遠端分支還不存在時，遠端 sha 是<strong>全 0</strong>。</li>
+<li>刪除遠端分支時，本機 ref 是 <code>(delete)</code>，本機 sha 是全 0。</li>
+<li>hook 結束碼<strong>非 0</strong> 就中止這次推送，可以把原因寫到 stderr。</li>
+<li><code>git push --no-verify</code> 會直接跳過這個 hook。</li>
+<li><code>.git/hooks/</code> <strong>不受版本控制</strong>：不會進 diff、不會進 PR，clone 時也不會被複製。</li>
+</ul>
+<p>所以 pre-push hook 的定位是<strong>防手滑的提醒</strong>，不是強制的權限控管。可以用 stdin 餵假資料來測它，不必真的推送。</p>
+<p><strong>判斷不了就擋下（fail-closed）</strong>：hook 要處理「判斷失敗」的情況。例如只靠比對指令輸出，指令本身出錯時輸出是空的，可能被誤認為「沒有違規」而放行。要先確認指令成功，失敗就擋下。</p>
+<h3>7. commit-msg hook，以及為什麼它擋不住 <code>--no-verify</code></h3>
+<p>（2026-11-26，在 〈研究專案〉 放 commit 訊息格式檢查時整理）</p>
+<ul>
+<li><strong>commit-msg hook</strong> 在 <code>git commit</code> 寫入 commit 之前執行，唯一的參數是「暫存訊息檔的路徑」，hook 讀那個檔來檢查；結束碼非 0 就中止這次 commit。</li>
+<li><strong>hook 讀到的可能是還沒清理的訊息</strong>：用編輯器寫訊息時，檔案裡可能還有 <code>#</code> 開頭的說明行、<code>commit -v</code> 附在剪刀線（<code>&gt;8</code>）下方的 diff，Windows 編輯器存的也可能是 CRLF。git 會在 hook 之後才把這些清掉，所以 hook 要自己略過，否則會誤擋。（AI 說法，依 git 的行為推論，未查到官方文件明寫；當次測試是直接用假訊息檔執行 hook，沒有用 git 實測編輯器流程）</li>
+<li><strong><code>--no-verify</code> 的意思就是「不要執行 hook」</strong>：<code>git commit --no-verify</code>（短寫 <code>-n</code>）會跳過 pre-commit 和 commit-msg hook，hook 根本沒被叫起來，所以不可能在 hook 裡面擋它。要擋只能在 hook 外面，例如 Claude Code 的 deny 規則；但 deny 只約束 Claude Code，人在終端機下的指令擋不到。</li>
+<li><strong>改掉 hook 資料夾也能繞過</strong>：<code>core.hooksPath</code> 設定可以讓 git 改去別的資料夾找 hook，<code>.git/hooks/</code> 裡的就不會執行，等於另一種 <code>--no-verify</code>。</li>
+<li><strong>git 的長選項可以縮寫</strong>：只要不會跟別的選項混淆，打前幾個字就行（<a href="https://git-scm.com/docs/gitcli" rel="noopener">gitcli 文件</a>）。所以 deny 規則若只比對完整的 <code>--no-verify</code>，<code>--no-veri</code> 這種縮寫就漏掉了；〈研究專案〉 改成比對 <code>--no-veri</code>。短選項也能合寫（<code>-an</code> 等於 <code>-a -n</code>），這種變形文字比對擋不完。</li>
+<li><strong>在 hook 裡用 <code>[A-Z]</code> 時加 <code>LC_ALL=C</code></strong>：某些語系設定下 <code>[A-Z]</code> 會連小寫字母也比對到；設成 C 語系就只代表 ASCII 大寫。（補充，非來源內容）</li>
+<li><strong>測 hook 不必真的 commit</strong>：準備幾個假訊息檔，直接 <code>sh .git/hooks/commit-msg 假檔</code>，看結束碼和錯誤訊息。比用錯誤訊息實際 commit 安全：萬一 hook 沒跑，後者會真的產生一筆 commit。</li>
+</ul>
+<h3>8. 一台電腦兩個 GitHub 帳號：SSH 別名決定用哪把金鑰</h3>
+<ul>
+<li>
+<p>remote 裡的主機名稱不只是網址，它決定 SSH 用哪一段設定、哪一把金鑰。</p>
+</li>
+<li>
+<p>這台電腦：<code>github.com</code> 走另一把金鑰，<code>github-main</code> 才走 Dexter-Chang 的金鑰。兩個名稱實際連的都是 github.com。</p>
+</li>
+<li>
+<p>所以 Dexter-Chang 的 repo，remote 要寫 <code>git@github-main:Dexter-Chang/&lt;repo&gt;.git</code>。</p>
+</li>
+<li>
+<p>檢查方法（不必讀設定檔或私鑰）：</p>
+<pre><code class="language-powershell">ssh -G github-main   # 看 hostname、identityfile 這幾行
+ssh -T git@github-main   # 要回 Hi Dexter-Chang!
+</code></pre>
+</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pull request（PR）</td>
+<td>合併申請</td>
+<td>提議把某個分支合併進另一個分支，合併前可以討論和審查。</td>
+</tr>
+<tr>
+<td>Draft pull request</td>
+<td>草稿 PR</td>
+<td>還沒做完的 PR，不能合併，標成 ready for review 後才能合併。</td>
+</tr>
+<tr>
+<td>PR template</td>
+<td>PR 說明模板</td>
+<td>開 PR 時自動帶入說明欄的檔案；要先合併進預設分支才生效。</td>
+</tr>
+<tr>
+<td>squash merge</td>
+<td>壓縮合併</td>
+<td>把 PR 的多個 commit 壓成一個放進基底分支。</td>
+</tr>
+<tr>
+<td>Protected branches</td>
+<td>分支保護</td>
+<td>限制誰能推送或合併到某分支的設定；私人 repo 列在 GitHub Pro。</td>
+</tr>
+<tr>
+<td>pre-push hook</td>
+<td>推送前鉤子</td>
+<td><code>git push</code> 傳資料前執行的本機腳本，結束碼非 0 就中止推送。</td>
+</tr>
+<tr>
+<td>commit-msg hook</td>
+<td>提交訊息鉤子</td>
+<td><code>git commit</code> 寫入前執行的本機腳本，參數是訊息檔路徑，結束碼非 0 就中止 commit。</td>
+</tr>
+<tr>
+<td><code>--no-verify</code>（<code>-n</code>）</td>
+<td>跳過 hook</td>
+<td>讓 git 不執行 pre-commit、commit-msg（push 時是 pre-push）hook；hook 本身擋不住它。</td>
+</tr>
+<tr>
+<td><code>core.hooksPath</code></td>
+<td>hook 資料夾設定</td>
+<td>指定 git 去哪個資料夾找 hook；改掉就不會執行 <code>.git/hooks/</code> 裡的 hook。</td>
+</tr>
+<tr>
+<td>fail-closed</td>
+<td>失敗時關閉</td>
+<td>判斷不了就當成不允許；相反的 fail-open 是判斷不了就放行。</td>
+</tr>
+<tr>
+<td><code>git diff main...branch</code></td>
+<td>三點比較</td>
+<td>比較兩條線分開的點和分支最新 commit，只看分支自己的已 commit 改動。</td>
+</tr>
+<tr>
+<td><code>git merge --ff-only</code></td>
+<td>只允許快轉合併</td>
+<td>只有目標分支還停在起點時才合併，否則失敗，不產生合併 commit。</td>
+</tr>
+<tr>
+<td>fast-forward</td>
+<td>快轉</td>
+<td>目標分支直接移到另一分支的最新 commit，不新增任何 commit，SHA 也不變。</td>
+</tr>
+<tr>
+<td><code>git merge-base --is-ancestor</code></td>
+<td>檢查是否為祖先</td>
+<td>結束碼 0 代表前者是後者的祖先；可用來確認能否 fast-forward。</td>
+</tr>
+<tr>
+<td><code>git reflog</code></td>
+<td>HEAD 移動紀錄</td>
+<td>本機記錄 HEAD 每次移到哪裡，不會推到遠端。</td>
+</tr>
+<tr>
+<td>SSH alias（別名）</td>
+<td>SSH 主機別名</td>
+<td>SSH 設定裡的主機名稱，對應一組連線設定和金鑰。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p>一次 PR 的完整循環（網頁操作）：</p>
+<ol>
+<li><code>git switch -c &lt;分支名&gt;</code>，改檔、commit。</li>
+<li><code>git push -u origin &lt;分支名&gt;</code>。</li>
+<li>在 GitHub 網頁開 PR，填說明。</li>
+<li>審查（可用本機 <code>git diff main...&lt;分支名&gt;</code>）。</li>
+<li>依審查結果在<strong>同一分支</strong>新增 commit，再 push。</li>
+<li>網頁按 Squash and merge，再按 Delete branch。</li>
+<li>回到本機：<code>git switch main</code>、<code>git pull</code>、<code>git fetch --prune</code>，再處理本機分支。</li>
+</ol>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart LR
+  A["本機分支&lt;br/&gt;commit"] -- "git push" --&gt; B["GitHub 上的分支"]
+  B -- "開 PR" --&gt; C["審查"]
+  C -- "要修改：同一分支再 commit、push" --&gt; B
+  C -- "通過" --&gt; D["Squash and merge&lt;br/&gt;刪除遠端分支"]
+  D -- "git pull" --&gt; E["本機 main 更新"]
+</code></pre>
+<p><em>圖說：</em> 改動先在分支上完成，推上 GitHub 後開 PR 審查，修改都留在同一分支，審查通過才用 squash 進 main，最後回本機同步。（依對話中的課程方案繪製。）</p>
+<pre><code class="language-mermaid">flowchart TD
+  P["git push 目標是 main？"] -- "否" --&gt; OK["放行"]
+  P -- "是" --&gt; Q{"能判斷這次推送的內容嗎？"}
+  Q -- "判斷不了" --&gt; X["擋下"]
+  Q -- "可以" --&gt; R{"全部在允許的範圍內？"}
+  R -- "是" --&gt; OK
+  R -- "否" --&gt; X
+</code></pre>
+<p><em>圖說：</em> fail-closed 的判斷順序：先確認判斷本身成立，才看內容是否允許。（依 Lab 的 hook 行為規格簡化繪製。）</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>hook 是提醒，不是權限</strong>：可以 <code>--no-verify</code>、只在本機有效、重新 clone 就沒了。和文件規則、Claude Code 的 deny 規則一樣，要清楚各自擋得住什麼。</li>
+<li><strong>hook 檔要用 LF</strong>：<code>core.autocrlf</code> 管不到 <code>.git/hooks</code>，編輯器存成 CRLF 會讓 sh 執行失敗。</li>
+<li><strong>PR 流程最常見的小錯</strong>：網頁合併 PR 後，本機沒 pull 就接著 commit、push。</li>
+<li><strong>方案要重新對照現況</strong>（2026-11-08）：10/24 批准的方案寫 <code>git@github.com:</code>，到了動手時帳號設定已經變了，用 <code>ssh -G</code> 一查才發現這個位址會走舊帳號的金鑰。舊方案裡的環境事實，動手前要重新驗證。</li>
+<li>本筆記刻意不寫「squash 後 <code>git branch -d</code> 為什麼會失敗」和 hook 的完整腳本，那是 Lab 的 L01-T08、T09 要自己做的練習。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/git/Git-%E6%A0%B8%E5%BF%83%E8%A7%80%E5%BF%B5-%E5%BF%AB%E7%85%A7%E8%88%87%E4%B8%89%E7%A8%AE%E7%8B%80%E6%85%8B/" rel="noopener">Git 核心觀念：快照與三種狀態</a>：Git 的基礎模型、換行設定、<code>--show-origin</code>；來自同一系列的 Lab 課程</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-08：建立（來源：GitHub 官方文件、Git 官方文件、Claude 對話（標題未公開））</li>
+<li>2026-11-08：第 2 節補實際 fast-forward 合併的證據、單一檔案 diff、<code>git reflog</code>，新增 3 個名詞（來源：同一對話，親手合併）</li>
+<li>2026-11-26：新增第 7 節 commit-msg hook（訊息檔可能未清理、<code>--no-verify</code> 只能在 hook 外面擋、<code>core.hooksPath</code>、長選項縮寫、測 hook 的方法），原第 7 節 SSH 改為第 8 節，新增 3 個名詞（來源：Claude 對話（標題未公開）、gitcli 文件）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/git/GitHub-PR-%E6%B5%81%E7%A8%8B-%E6%A8%A1%E6%9D%BF-squash-%E8%88%87-pre-push-hook.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

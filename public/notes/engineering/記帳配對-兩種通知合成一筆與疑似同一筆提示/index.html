@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>記帳配對：兩種通知合成一筆與疑似同一筆提示｜WhoTiger</title>
+<meta name="description" content="同一筆刷卡會收到中信和 LINE錢包兩種通知，程式用「來源相反、金額相同、時間接近」把它們合成一筆；時間差太大的不硬配，改成頁面最上方提示、由人決定。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#engineering">軟體工程</a></div>
+<h1>記帳配對：兩種通知合成一筆與疑似同一筆提示</h1>
+<div class="meta">軟體工程・建立 2026-11-14・更新 2026-11-26</div>
+<div class="tags"><span>#記帳</span><span>#配對</span><span>#去重</span><span>#時間窗</span><span>#邏輯日期</span><span>#共用模組</span></div>
+<div class="summary">同一筆刷卡會收到中信和 LINE錢包兩種通知，程式用「來源相反、金額相同、時間接近」把它們合成一筆；時間差太大的不硬配，改成頁面最上方提示、由人決定。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 3 段私人 AI 對話作為來源，未公開。</p>
+<p>例子都來自 <code>C:\Projects\&lt;project&gt;</code>：<code>tools/expense-ocr/expense_parser.py</code>、<code>static/expense-pairs.js</code>、<code>static/expenses.js</code>、<code>static/app.js</code>。</p>
+<h2>核心觀念</h2>
+<h3>一筆消費，兩種通知，怎麼合成一筆</h3>
+<p>同一次刷卡，手機會收到「中信」和「LINE錢包」兩張通知截圖。中信那張有卡末四碼，LINE 那張常有較具體的商店名，所以合起來資料才完整。監看程式（<code>find_pair</code>）要同時符合下列條件才自動合併：</p>
+<ol>
+<li>來源相反（一張中信、一張 LINE錢包）。</li>
+<li>金額完全相同。</li>
+<li>截圖上讀到的實際交易時間差在 <code>PAIR_MINUTES = 5</code> 分鐘內，符合的有好幾筆取最接近的。</li>
+<li>對方沒被刪除、也不是手動新增的。</li>
+</ol>
+<p>合併後商店名取較具體的那個（但使用者手改過的名稱、備註不動），卡號取有的那邊，圖片與通知編號兩邊合併。</p>
+<pre><code class="language-mermaid">flowchart TD
+  A[新截圖進 inbox] --&gt; B{內容雜湊已處理過?}
+  B -- 是 --&gt; C[略過 log 寫一行 圖留在 inbox]
+  B -- 否 --&gt; D{找得到來源相反 金額相同 5 分鐘內的?}
+  D -- 是 --&gt; E[自動合併成一筆]
+  D -- 否 --&gt; F[新增一筆]
+  F --&gt; G{24 小時內有來源相反 金額相同的?}
+  G -- 是 --&gt; H[頁面最上方提示 疑似同一筆]
+  H --&gt; I[使用者按 合併 或 不是同一筆]
+  G -- 否 --&gt; J[就是獨立一筆]
+</code></pre>
+<p><em>圖說：</em> 一張新截圖的處理路徑。左邊兩條（略過、自動合併）不需要人；配不上但像同一筆的，才走右下角由人決定。「24 小時」那個判斷是在網頁端算的，不是監看程式。</p>
+<h3>時間窗要放多寬：不是越寬越好</h3>
+<p>這次的例子：中信 某商店 520（實際時間 11/14 03:12）和 LINE錢包（11/14 04:46）差 94 分鐘，超過 5 分鐘，沒配上，變成兩筆、合計多算 520。</p>
+<p>放寬時間窗會換來另一種錯：<strong>誤配</strong>（兩筆其實不同的消費被合成一筆，資料就少了一筆）。同一天同金額的消費本來就會出現，例如 叫車 App 的 130 元在 11/11 就有兩筆（11:57、14:31）。時間窗放太大，兩筆車資可能被配在一起。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>做法</th>
+<th>好處</th>
+<th>風險</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A：全部放寬到 N 分鐘</td>
+<td>簡單</td>
+<td>誤配變多，而且是<strong>無聲</strong>的錯</td>
+</tr>
+<tr>
+<td>B：平常 5 分鐘，只對特定商店放寬</td>
+<td>針對時間差大的類型（如海外訂閱）</td>
+<td>目前只有一個樣本，規則可能抓不準</td>
+</tr>
+<tr>
+<td>C：不改自動規則，配不上時提示、由人合併</td>
+<td>不會無聲出錯</td>
+<td>要多按一下</td>
+</tr>
+</tbody>
+</table></div>
+<p>使用者選 C。判斷依據是：<strong>漏配</strong>（兩筆沒合）看得到、能補救；<strong>誤配</strong>看不到、通常沒人發現。兩種錯的代價不一樣時，把有風險的那一側改成「問人」，比調整參數更穩。</p>
+<h3>「一定要提示」的設計：提示要放在一定會看到的地方</h3>
+<p>提示只在使用者打開記帳頁時才看得到，所以另外在首頁「記帳」連結旁加「N 組待確認」徽章（2026-11-26 起改成下一節的寫法）。重點：</p>
+<ul>
+<li><strong>不管看哪一天都顯示</strong>：提示框放在頁面最上方，切到別天還在。</li>
+<li><strong>要讓人能擺脫它</strong>：按「不是同一筆」會記下這組（只記在那支手機的 <code>localStorage</code>），否則同金額的不相干交易會一直煩人。</li>
+<li><strong>首頁只讀不寫</strong>：先用手機上的資料算出數字立刻顯示，連得到家裡電腦再用最新資料更新；不會去改記帳資料，也不會寫回。</li>
+<li><strong>提示範圍（24 小時）比自動配對（5 分鐘）寬很多</strong>：因為只是提示、不會自動動資料，漏掉的機會小比誤報的代價更重要。</li>
+</ul>
+<h3>已合併的記錄旁又多一筆：提示條件有漏洞</h3>
+<p>2026-11-19 的例子：同一筆 $45 有一列「LINE錢包＋中信」，旁邊又有一列單獨的「中信」。提示框只拿單獨的「LINE錢包」配單獨的「中信」，已合併的那列來源不屬於任一邊，所以完全沒觸發，只剩沒有按鈕的小標籤。</p>
+<ul>
+<li>做法：另寫 <code>findStray</code>，先扣掉 <code>find</code> 已配成對的單筆，剩下的才和已合併記錄比（同金額、24 小時內、各配最近一筆），按鈕是「刪掉多出來的」或「不是重複」。同一筆不會同時出現在兩種提示。</li>
+<li>通用的教訓：用「狀態」篩候選時，要想過<strong>合併後的狀態</strong>再遇到新資料會怎樣。</li>
+</ul>
+<h3>兩個功能不要用同一個詞</h3>
+<p>首頁徽章寫「N 組待確認」，指疑似配對；記帳頁單筆的「待確認」標籤指截圖辨識有疑慮。使用者看到單筆有「待確認」、首頁卻沒有徽章，就以為壞了。2026-11-26 改成分開寫「N 筆待確認・N 組疑似重複」。</p>
+<ul>
+<li>單筆待確認只算今天和過去 7 天：記帳頁只能切到這個範圍，提醒了卻點不到的項目沒辦法清掉。</li>
+<li>畫面上同一個詞只指一件事；提醒的範圍不要超過使用者處理得到的範圍。</li>
+</ul>
+<h3>邏輯日期：一天從幾點算起</h3>
+<p>晚睡的人 01:30 花的錢應該算前一天。這個專案把「一天的起點」設為凌晨 <code>DAY_START_HOUR</code> 點：這個時間之前的交易，存檔時 <code>date</code> 欄位記前一天、<code>time</code> 欄位照實記。</p>
+<ul>
+<li>要比較兩筆的<strong>真實時間差</strong>時，必須先還原：<code>time</code> 的小時小於起點，真實日期要加一天（<code>record_when</code> / <code>realTime</code>）。不還原的話，23:50 和隔天 01:10 會差 22 小時，而不是 1 小時 20 分。</li>
+<li>起點從 4 點改成 2 點，要改<strong>所有</strong>用到它的地方。這個專案有三處：每日紀錄的 <code>app.js</code>、記帳頁的 <code>expenses.js</code>、截圖解析的 <code>expense_parser.py</code>；少改一處，同一個凌晨時段在不同頁面會算成不同天。</li>
+<li>改起點只影響「新資料怎麼存」，已存的舊資料不會自己搬。改之前先查舊資料有幾筆落在新舊起點之間（02:00～04:00），這次只有一筆而且已刪除，所以不用搬。</li>
+<li>順帶澄清：中信 03:12 在舊的 4 點規則下存成前一天（<code>date</code> 是 11/13），所以看起來「差一天」；改成 2 點後兩筆同一天。實際只差 94 分鐘。</li>
+</ul>
+<h3>重複截圖被略過，但沒有任何提示</h3>
+<p>同一張圖（內容雜湊相同）第二次傳進 inbox，監看程式只在 log 寫一行「已處理過（圖片內容相同），略過」，圖留在 inbox，畫面不會有任何變化。使用者看起來就是「傳了但沒結果」。這個判斷本身是對的（見 <a href="../../../notes/engineering/%E9%9B%A2%E7%B7%9A%E5%90%8C%E6%AD%A5%E8%88%87%E9%87%8D%E8%A9%A6-%E8%BC%83%E6%96%B0%E8%80%85%E7%82%BA%E6%BA%96-%E5%88%AA%E9%99%A4%E6%A8%99%E8%A8%98%E8%88%87%E5%86%AA%E7%AD%89/" rel="noopener">離線同步與重試</a> 的「用內容雜湊認檔案」），缺的是<strong>回饋</strong>：自動丟掉東西的程式，至少要讓人看得到它丟了什麼。目前還沒做，列在進度紀錄的後續想法（搬到 <code>_重複</code> 資料夾並留提示）。</p>
+<h3>同一套規則出現在兩種語言：抽成共用檔</h3>
+<p>配對規則一開始只寫在網頁 <code>expenses.js</code>，首頁也要用時，就抽成 <code>static/expense-pairs.js</code>（用 IIFE 包成 <code>ExpensePairs</code> 物件，兩頁都載入），避免首頁和記帳頁算出不同的數字。</p>
+<ul>
+<li>網頁（JavaScript）合併時的 <code>storeRank</code>（商店名有多具體）必須和監看程式（Python）的 <code>store_rank</code> 一致，否則同一組合併結果會因為在哪邊合併而不同。這個一致靠註解和 <code>CLAUDE.md</code> 提醒，沒有自動檢查。</li>
+<li>兩頁各有自己的 <code>DAY_START_HOUR</code> 常數，共用檔不自己定義，而是由呼叫端傳進去，避免第三份拷貝。</li>
+<li>新增了被快取的檔案，要記得加進 <code>sw.js</code> 的 <code>SHELL</code> 清單並把快取版本加一，否則離線時載不到。</li>
+</ul>
+<p><strong>兩種語言各寫一份的規則，用一份共用測試資料守住（2026-11-17 掃描的建議，尚未實作）：</strong></p>
+<p>JS 和 Python 沒辦法共用程式，但可以共用「題目和答案」：</p>
+<ol>
+<li>寫一份 JSON 測試資料（例如 <code>tests/fixtures/pair-cases.json</code>），每一筆是「輸入的兩筆記帳 → 期望的合併結果」，再加上幾個商店名稱對應的 <code>storeRank</code>。</li>
+<li>Python 的測試讀這份檔案，驗 <code>merge_pair</code>、<code>store_rank</code>。</li>
+<li>JS 的測試也讀同一份檔案，驗 <code>ExpensePairs</code>。用 Node 內建的 <code>node:test</code> 就能跑，不用裝套件：<code>node --test tests/js</code>。</li>
+<li>之後哪一邊改了規則，另一邊的測試就會失敗，不用靠註解提醒。</li>
+</ol>
+<p>前提是規則要寫成「只算不畫」的函式：<code>expenses.js</code> 的 <code>mergeSuspected</code> 目前算完直接改畫面，要先把計算的部分搬進 <code>expense-pairs.js</code> 才測得到。三處的 <code>DAY_START_HOUR</code> 也可以用一筆「跨凌晨 2 點」的案例一起守住。</p>
+<p>另外，這份筆記提到做過 Node <code>vm</code> 的邏輯測試，但測試檔沒有留在 repo 裡；一次性的驗證下次改規則時幫不上忙，要留成測試檔才算數。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>配對時間窗</td>
+<td>pairing window</td>
+<td>判斷兩筆通知是不是同一筆時，允許的時間差上限。</td>
+</tr>
+<tr>
+<td>誤配 / 漏配</td>
+<td>false positive / false negative</td>
+<td>誤配：不同消費被合成一筆；漏配：同一筆沒合。兩者代價不同，要分開考慮。</td>
+</tr>
+<tr>
+<td>邏輯日期</td>
+<td>logical date</td>
+<td>以「一天從凌晨幾點算起」決定的日期，不是日曆日期。</td>
+</tr>
+<tr>
+<td>IIFE</td>
+<td>立即執行函式</td>
+<td>定義後馬上執行的函式，常用來把內部變數藏起來、只露出一個物件。</td>
+</tr>
+<tr>
+<td>疑似同一筆</td>
+<td>suspected pair</td>
+<td>中信與 LINE錢包金額相同、24 小時內，但沒被自動合併，需要人確認的一組。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p>驗證這類「前端程式 + 假資料」時用過的做法：</p>
+<ol>
+<li><strong>邏輯測試</strong>：用 Node 的 <code>vm</code> 模組載入真實的 <code>.js</code> 檔，配一個簡化的假 <code>document</code> 與 <code>localStorage</code>，直接呼叫函式檢查結果。不用瀏覽器就能跑 19 項檢查。</li>
+<li><strong>畫面截圖</strong>：把 <code>static/</code> 複製到暫存資料夾，放一個假的 <code>api/expenses</code> 檔，用 <code>python -m http.server</code> 開在另一個埠，再用 Edge 無頭模式截圖，不碰真實資料與正式 server：<pre><code class="language-powershell">&amp; "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --disable-gpu `
+  --user-data-dir="&lt;暫存資料夾&gt;" --window-size=520,1250 --force-device-scale-factor=2 `
+  --virtual-time-budget=6000 --screenshot="&lt;輸出.png&gt;" "http://127.0.0.1:&lt;preview-port&gt;/expenses-preview.html"
+</code></pre>
+</li>
+<li><strong>改真實資料要走 API</strong>：這次把兩筆合併、刪一筆，是用 <code>PUT</code>／<code>DELETE /api/items/&lt;id&gt;</code> 改，不直接改 <code>data/</code> 底下的檔案，才會經過 server 的欄位檢查與「較新者為準」規則。</li>
+</ol>
+<h2>圖解</h2>
+<p><em>（截圖未公開：手機實機：配對前記帳頁只看到一筆）</em></p>
+<p><em>圖說：</em> 使用者的手機實機畫面（2026-11-14）。「今天的花費」只有 11/14 04:46 一筆 LINE錢包，合計與單筆相同。但下方「過去 7 天」的 11/13（五）也有 $690，那是中信那筆，沒有配成同一筆、分在前一天。所以今天的畫面看起來只有一筆，實際上兩筆都在，總花費多算 690。這就是後來加「疑似同一筆」提示的起因。</p>
+<p><em>（截圖未公開：記帳頁最上方的疑似同一筆提示框）</em></p>
+<p><em>圖說：</em> 記帳頁（手機寬度、深色模式）。最上方橘框是「疑似同一筆」提示，標題寫出組數；每一組並排列出兩筆（來源、時間、商店、金額），下面是「合併成一筆」和「不是同一筆」兩顆按鈕。下方每筆列的來源標籤旁，也多一個橘色「疑似同一筆」標籤。圖中是示範用的假資料（兩組金額相同的消費），不是真實記帳。</p>
+<p><img src="../../../assets/%E8%A8%98%E5%B8%B3%E9%85%8D%E5%B0%8D-%E5%85%A9%E7%A8%AE%E9%80%9A%E7%9F%A5%E5%90%88%E6%88%90%E4%B8%80%E7%AD%86%E8%88%87%E7%96%91%E4%BC%BC%E5%90%8C%E4%B8%80%E7%AD%86%E6%8F%90%E7%A4%BA/02-%E9%A6%96%E9%A0%81%E5%BE%85%E7%A2%BA%E8%AA%8D%E5%BE%BD%E7%AB%A0.png" alt="首頁「記帳」連結旁的待確認徽章"></p>
+<p><em>圖說：</em> 首頁（每日紀錄）。「今天的打勾」下方的「記帳」連結旁，有待確認時出現琥珀色徽章「2 組待確認」（2026-11-14 的舊版文字），沒有時整個隱藏。數字來自同一份配對規則（<code>expense-pairs.js</code>），所以和記帳頁一致。同樣是假資料。</p>
+<blockquote>
+<p>圖片出處：第一張是使用者自己的手機截圖；後兩張是自己的專案 <code>〈某個自己的專案〉</code>，用 Edge 無頭模式（headless）對測試用假資料截圖。皆為 2026-11-14。</p>
+</blockquote>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>「沒結果」不一定是壞掉</strong>：先看 log。這次 log 寫著「已處理過，略過」，查雜湊比對後確認是同一張圖，行為正確，問題只在沒有回饋。</li>
+<li><strong>先問「是不是同一筆」再動資料</strong>：兩筆金額相同的記錄，程式分不出是同一次扣款還是連兩天各扣一次（例如月費重複），這要使用者判斷，不能自己決定刪哪筆。</li>
+<li><strong>PowerShell 7 的字串陷阱</strong>：<code>"$base?from=..."</code> 會失敗（Invalid URI）。我們的推測是 <code>?</code> 被當成變數名的一部分；改成 <code>"${base}?from=..."</code> 就好了（推測原因未逐字查證）。</li>
+<li><strong>無頭 Edge 視窗寬度</strong>：<code>--window-size</code> 太小（例如 420）時，截圖右邊會被切掉，因為頁面最小寬度比視窗大；用 520 以上。這台電腦的 Edge 預設深色，截不到淺色。</li>
+<li><strong>規則放在哪裡要想過</strong>：同一段規則被兩個頁面用時抽共用檔；被兩種語言用時（JS 與 Python）沒辦法抽，只能靠測試與文件保持一致。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/engineering/%E9%9B%A2%E7%B7%9A%E5%90%8C%E6%AD%A5%E8%88%87%E9%87%8D%E8%A9%A6-%E8%BC%83%E6%96%B0%E8%80%85%E7%82%BA%E6%BA%96-%E5%88%AA%E9%99%A4%E6%A8%99%E8%A8%98%E8%88%87%E5%86%AA%E7%AD%89/" rel="noopener">離線同步與重試：較新者為準、刪除標記與冪等</a>：同一個記帳專案，講資料怎麼同步、怎麼認同一張圖</li>
+<li><a href="../../../notes/python/%E7%94%A8-RapidOCR-%E8%A7%A3%E6%9E%90%E6%89%8B%E6%A9%9F%E6%88%AA%E5%9C%96-%E6%96%87%E5%AD%97%E6%A1%86%E8%88%87%E5%B8%B8%E8%A6%8B%E8%BE%A8%E8%AD%98%E9%8C%AF%E8%AA%A4/" rel="noopener">用 RapidOCR 解析手機截圖：文字框與常見辨識錯誤</a>：截圖怎麼變成這份筆記裡配對的那些資料</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-14：建立（來源：Claude Code（標題未公開））</li>
+<li>2026-11-14：加入兩張畫面截圖（提示框、首頁徽章）</li>
+<li>2026-11-14：加入手機實機截圖（配對前只看到一筆）</li>
+<li>2026-11-17：加入「兩種語言各寫一份的規則，用共用測試資料守住」（來源：Claude Code（標題未公開））</li>
+<li>2026-11-26：加入「已合併的記錄旁又多一筆」與「兩個功能不要用同一個詞」（來源：Claude Code（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/engineering/%E8%A8%98%E5%B8%B3%E9%85%8D%E5%B0%8D-%E5%85%A9%E7%A8%AE%E9%80%9A%E7%9F%A5%E5%90%88%E6%88%90%E4%B8%80%E7%AD%86%E8%88%87%E7%96%91%E4%BC%BC%E5%90%8C%E4%B8%80%E7%AD%86%E6%8F%90%E7%A4%BA.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

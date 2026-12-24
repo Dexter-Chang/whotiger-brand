@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python zoneinfo 在 Windows 要靠 tzdata｜WhoTiger</title>
+<meta name="description" content="Python 內建的 zoneinfo 自己不帶時區資料，Linux 讀系統的資料，Windows 沒有，要靠另外安裝的 tzdata 套件；都沒有時 ZoneInfo(&quot;Asia/Taipei&quot;) 會丟 ZoneInfoNotFoundError。只需要台灣時間的話，寫固定的 UTC+8 就不必依賴它。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#python">Python</a></div>
+<h1>Python zoneinfo 在 Windows 要靠 tzdata</h1>
+<div class="meta">Python・建立 2026-11-28・更新 2026-11-29</div>
+<div class="tags"><span>#python</span><span>#zoneinfo</span><span>#tzdata</span><span>#時區</span><span>#windows</span><span>#git-bash</span></div>
+<div class="summary">Python 內建的 <code>zoneinfo</code> 自己不帶時區資料，Linux 讀系統的資料，Windows 沒有，要靠另外安裝的 <code>tzdata</code> 套件；都沒有時 <code>ZoneInfo("Asia/Taipei")</code> 會丟 <code>ZoneInfoNotFoundError</code>。只需要台灣時間的話，寫固定的 UTC+8 就不必依賴它。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁（官方）</td>
+<td>zoneinfo — IANA time zone support</td>
+<td>2026-11-28 讀</td>
+<td><a href="https://docs.python.org/3/library/zoneinfo.html" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁（官方）</td>
+<td>tzdata（PyPI）</td>
+<td>2026-11-28 讀</td>
+<td><a href="https://pypi.org/project/tzdata/" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>時區資料從哪裡來</h3>
+<ul>
+<li><code>zoneinfo</code>（Python 3.9 起的標準函式庫）只負責「讀」時區資料，資料本身是 <strong>IANA 時區資料庫</strong>。</li>
+<li>預設先找<strong>系統</strong>的時區資料；找不到才改用 <strong><code>tzdata</code> 套件</strong>。</li>
+<li>Windows 沒有 IANA 時區資料庫，所以 Windows 上 <code>zoneinfo</code> 能不能用，取決於有沒有裝 <code>tzdata</code>。官方建議要跨平台的專案，把 <code>tzdata</code> 列為相依套件。</li>
+<li><code>tzdata</code> 不是標準函式庫，是 PyPI 上的套件，由 CPython 核心開發者維護（官方文件稱它是 first-party package）。</li>
+<li>兩邊都找不到時，<code>ZoneInfo(...)</code> 丟 <code>ZoneInfoNotFoundError</code>（<code>KeyError</code> 的子類別）；名稱格式本身不對則丟 <code>ValueError</code>。</li>
+</ul>
+<h3>實際情況：同一份程式，換環境就可能壞</h3>
+<p>這台電腦的全域 Python 3.12 剛好裝了 <code>tzdata</code>，所以 <code>ZoneInfo("Asia/Taipei")</code> 可以用。但換到新建的虛擬環境（venv，只裝自己列的套件）或別台 Windows，就可能出錯。</p>
+<h3>Git Bash 的 <code>date</code> 更糟：不報錯，直接給 UTC（2026-11-29 實測）</h3>
+<p>同一個「Windows 沒有 IANA 時區資料庫」的問題，在 Git Bash 裡不會報錯，而是<strong>默默改用 UTC</strong>：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>指令（Git Bash）</th>
+<th>實測輸出（台灣實際 01:13）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TZ=Asia/Taipei date +%H:%M</code></td>
+<td><code>17:13</code>（錯，其實是 UTC）</td>
+</tr>
+<tr>
+<td><code>date -u +%H:%M</code></td>
+<td><code>17:13</code></td>
+</tr>
+<tr>
+<td><code>TZ=UTC-8 date +%H:%M</code></td>
+<td><code>01:13</code>（對）</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>原因：Git Bash 沒有 <code>/usr/share/zoneinfo</code>（實測不存在），認不得 <code>Asia/Taipei</code> 這個名稱，就當成 UTC。</li>
+<li><code>UTC-8</code> 是 POSIX 寫法，不用查資料庫，所以能用；但<strong>正負號是反的</strong>，<code>UTC-8</code> 代表「比 UTC 快 8 小時」，也就是台灣時間。</li>
+<li>踩到的坑：〈個人 AI 專案〉 的日誌標題用 <code>TZ=Asia/Taipei date</code> 取時間，寫成了 16:52、17:09，比實際晚了 16 小時（凌晨 00:52 被寫成下午）。日期剛好沒錯，所以一時沒發現，直到 today-brief 的腳本顯示 01:13 才對出來。</li>
+<li>要可靠：在 PowerShell 用 <code>[TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow,'Taipei Standard Time')</code>（用 Windows 自己的時區資料），或在 Git Bash 用 <code>TZ=UTC-8</code>。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IANA time zone database</td>
+<td>IANA 時區資料庫</td>
+<td>全球通用的時區規則資料（含日光節約時間），<code>Asia/Taipei</code> 這類名稱就是它的鍵。</td>
+</tr>
+<tr>
+<td>tzdata</td>
+<td>時區資料套件</td>
+<td>PyPI 上提供 IANA 時區資料的套件，給沒有系統時區資料的環境（如 Windows）用。</td>
+</tr>
+<tr>
+<td>zoneinfo</td>
+<td>時區模組</td>
+<td>Python 3.9 起內建的時區模組，依 IANA 名稱建立時區物件。</td>
+</tr>
+<tr>
+<td>ZoneInfoNotFoundError</td>
+<td>找不到時區例外</td>
+<td>系統與 <code>tzdata</code> 都找不到指定時區時丟出的例外，是 <code>KeyError</code> 的子類別。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<ol>
+<li>檢查目前環境有沒有 <code>tzdata</code>：<pre><code class="language-powershell">python -c "import importlib.util; print(importlib.util.find_spec('tzdata'))"
+</code></pre>
+印出 <code>None</code> 就是沒有。</li>
+<li>依需求選做法：
+<ul>
+<li><strong>只要台灣時間</strong>（台灣沒有日光節約時間）：不用 <code>zoneinfo</code>，寫固定時差，不需要任何套件。<pre><code class="language-python">from datetime import datetime, timedelta, timezone
+
+TAIWAN = timezone(timedelta(hours=8))
+now = datetime.now(TAIWAN)
+</code></pre>
+</li>
+<li><strong>要處理多個時區或有日光節約的地區</strong>：在專案的虛擬環境裡裝 <code>tzdata</code>，並寫進相依清單（例如 <code>requirements.txt</code>）。<pre><code class="language-powershell">python -m pip install tzdata
+</code></pre>
+</li>
+</ul>
+</li>
+</ol>
+<h2>心得與注意事項</h2>
+<ul>
+<li>在 〈個人 AI 專案〉 寫 today-brief 的收資料腳本時，用的是固定 UTC+8，腳本只用標準函式庫，放到哪台電腦、哪個 venv 都能跑。</li>
+<li>踩到的坑是判斷先寫錯了：一開始說「Windows 的 zoneinfo 沒有時區資料」，實際查了才知道這台的全域 Python 有裝 <code>tzdata</code>；結論沒變（不依賴比較穩），但說法要照實寫。</li>
+<li>固定時差只適用沒有日光節約時間的地區；台灣、日本可以，美國、歐洲不行。</li>
+</ul>
+<h2>原文對照</h2>
+<blockquote>
+<p>"Some systems, including notably Windows systems, do not have an IANA database available"
+有些系統（特別是 Windows）沒有可用的 IANA 資料庫。</p>
+</blockquote>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/python/Windows-%E8%B7%AF%E5%BE%91%E5%88%86%E9%9A%94%E7%AC%A6-%E7%94%A8-pathlib-%E6%AF%94%E5%B0%8D%E6%AA%94%E6%A1%88%E6%B8%85%E5%96%AE%E6%9C%83%E8%AA%A4%E5%88%A4/" rel="noopener">Windows 路徑分隔符：用 pathlib 比對檔案清單會誤判</a>：另一個「同一份 Python 程式在 Windows 表現不同」的例子</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-28：建立（來源：Python 官方 zoneinfo 文件、PyPI tzdata 頁，以及 Claude 對話（標題未公開）的實測）</li>
+<li>2026-11-29：新增「Git Bash 的 date 不報錯、直接給 UTC」實測與可靠寫法（<code>TZ=UTC-8</code>、PowerShell <code>TimeZoneInfo</code>）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/python/Python-zoneinfo-%E5%9C%A8-Windows-%E8%A6%81%E9%9D%A0-tzdata.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

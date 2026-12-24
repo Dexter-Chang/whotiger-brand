@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Railway 部署：GitHub 自動部署、Dockerfile 與自訂網域｜WhoTiger</title>
+<meta name="description" content="Railway 連上 GitHub repo 後，push 就自動用根目錄的 Dockerfile 建置部署；自訂網域要在 DNS 加 CNAME＋TXT，等 Railway 簽發 Let&#x27;s Encrypt 憑證（通常一小時內，最長 72 小時）才算完成。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#deploy">部署</a></div>
+<h1>Railway 部署：GitHub 自動部署、Dockerfile 與自訂網域</h1>
+<div class="meta">部署・建立 2026-12-09</div>
+<div class="tags"><span>#railway</span><span>#部署</span><span>#cloudflare</span><span>#dns</span><span>#https</span><span>#ci-cd</span></div>
+<div class="summary">Railway 連上 GitHub repo 後，push 就自動用根目錄的 Dockerfile 建置部署；自訂網域要在 DNS 加 CNAME＋TXT，等 Railway 簽發 Let's Encrypt 憑證（通常一小時內，最長 72 小時）才算完成。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁（官方）</td>
+<td>Railway 價目表</td>
+<td>2026-12-09</td>
+<td><a href="https://railway.com/pricing" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁（官方）</td>
+<td>Railway：GitHub 自動部署</td>
+<td>2026-12-09</td>
+<td><a href="https://docs.railway.com/deployments/github-autodeploys" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁（官方）</td>
+<td>Railway：網域設定</td>
+<td>2026-12-09</td>
+<td><a href="https://docs.railway.com/networking/domains/working-with-domains" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁（官方）</td>
+<td>Railway：Dockerfile</td>
+<td>2026-12-09</td>
+<td><a href="https://docs.railway.com/guides/dockerfiles" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁（官方）</td>
+<td>Railway：SSL 故障排除</td>
+<td>2026-12-09</td>
+<td><a href="https://docs.railway.com/networking/troubleshooting/ssl" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁（官方）</td>
+<td>Railway：Public Networking 規格與限制</td>
+<td>2026-12-09</td>
+<td><a href="https://docs.railway.com/networking/public-networking/specs-and-limits" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁（官方）</td>
+<td>Cloudflare：Full setup、<a href="https://developers.cloudflare.com/dns/dnssec/" rel="noopener">DNSSEC</a>、<a href="https://developers.cloudflare.com/dns/dnssec/dnssec-states/" rel="noopener">DNSSEC 狀態</a>、<a href="https://developers.cloudflare.com/dns/proxy-status/" rel="noopener">Proxy 狀態</a></td>
+<td>2026-12-09</td>
+<td><a href="https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁（官方）</td>
+<td>網易資訊服務條款（第 6 節 13、14 項）</td>
+<td>2026-12-09</td>
+<td>（網址略）</td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>圖片出處：使用者自己的螢幕截圖（SSL Labs 檢測頁、Railway 後台）。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>方案與費用（2026-12-09 官方價目表）</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>方案</th>
+<th>費用</th>
+<th>用量額度</th>
+<th>會不會休眠</th>
+<th>每個服務的自訂網域</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Trial（試用）</td>
+<td>一次性 5 美元額度</td>
+<td>30 天內用完為止</td>
+<td>—</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Free</td>
+<td>0</td>
+<td>每月 5 美元用量</td>
+<td>沒有對外流量 5～10 分鐘後休眠</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>Hobby</td>
+<td>每月 5 美元</td>
+<td>含每月 5 美元用量</td>
+<td>常駐（always-on）</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Pro</td>
+<td>—</td>
+<td>—</td>
+<td>常駐</td>
+<td>20</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>只有升級到 Hobby 或 Pro 才需要綁卡。</li>
+<li><strong>Free 方案不能用自訂網域</strong>：試用期結束若要繼續用 <code>whotiger.com</code> 子網域，就要升 Hobby。</li>
+<li>休眠的判斷是「沒有對外（outbound）流量」，不是單純沒人看。</li>
+</ul>
+<h3>專案（Project）與服務（Service）</h3>
+<ul>
+<li><strong>Project</strong> 是管理用的容器；<strong>Service</strong> 才是實際建置、執行程式、綁網域的單位。</li>
+<li>例：<code>personal-homepage</code> 是一個 Service，部署在某個 Project 的 production 環境裡。同一個 Project 可以放多個 Service（各個 demo），彼此獨立部署。</li>
+</ul>
+<h3>GitHub 自動部署（CD）與 Wait for CI</h3>
+<ul>
+<li>連上 GitHub repo 後，<strong>push 到指定分支就會自動部署</strong>，這是 CD（持續部署），不需要任何金鑰或 token。</li>
+<li><strong>CI 和 CD 的差別</strong>：CI（持續整合）是每次 push 自動跑測試；CD 是自動把程式部署上線。Railway 預設只做 CD，不會先跑你的測試。</li>
+<li>想要「測試通過才部署」：在 repo 加 GitHub Actions workflow，並在 Railway 開 <strong>Wait for CI</strong>。
+<ul>
+<li>workflow 必須是 <code>on: push:</code>（含要部署的分支），Railway 才等得到。</li>
+<li>workflow 失敗就不部署；超過兩小時還沒跑完，這次部署也會被略過。</li>
+</ul>
+</li>
+<li>授權方式（實際操作）：第一次部署時安裝 Railway GitHub App，選 <strong>Only select repositories</strong>，只勾要部署的 repo。之後要加 repo，到 GitHub <strong>Settings → Applications → Installed GitHub Apps → Railway → Configure</strong> 勾選（GitHub 介面路徑，未查證官方文件）。</li>
+</ul>
+<h3>Dockerfile 與連接埠</h3>
+<ul>
+<li>repo 根目錄有名為 <code>Dockerfile</code>（大寫 D、名稱要完全相同）的檔案，Railway 就自動用它建置。</li>
+<li>放在其他位置時，設環境變數 <code>RAILWAY_DOCKERFILE_PATH</code> 指定路徑。</li>
+<li><strong>Generate Domain</strong> 會產生 <code>*.up.railway.app</code> 網址。程式只聽一個連接埠時，Railway 自動偵測並設成目標連接埠；聽多個連接埠時要自己選，之後也能改。</li>
+<li>本次 <code>personal-homepage</code> 的 Dockerfile 用 <code>${PORT}</code> 啟動，Railway 顯示目標連接埠 8080。</li>
+</ul>
+<h3>自訂網域：CNAME＋TXT</h3>
+<ol>
+<li>Railway 服務 → Settings → Networking → <strong>Custom Domain</strong>，輸入 <code>dexter.whotiger.com</code>。</li>
+<li>Railway 顯示要加的兩筆 DNS 紀錄，<strong>名稱與值都照後台顯示的填</strong>：
+<ul>
+<li>CNAME：名稱 <code>dexter</code>，值是 Railway 給的 <code>xxxx.up.railway.app</code>。</li>
+<li>TXT：本次後台顯示名稱 <code>_railway-verify.dexter</code>，值以 <code>railway-verify=</code> 開頭（驗證網域所有權；官方文件只寫「照後台顯示」，沒有寫出固定名稱）。</li>
+</ul>
+</li>
+<li>等 Railway 驗證通過、簽發憑證。</li>
+</ol>
+<ul>
+<li>Railway 預設網址和自訂網域可以同時存在，指向同一個服務、同一個連接埠（本次實際如此）；預設網址留著，自訂網域出問題時可用來確認服務本身是否正常。</li>
+</ul>
+<h3>網域註冊商沒有 DNS 管理：交給 Cloudflare</h3>
+<ul>
+<li><code>whotiger.com</code> 在網易資訊註冊。網易資訊服務條款寫明：<strong>只買網域的客戶沒有免費 DNS 代管，要自行代管到 Cloudflare 等 DNS 平台</strong>。</li>
+<li>分工：</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>事項</th>
+<th>在哪裡做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網域註冊、續約、NameServer</td>
+<td>網易資訊（註冊商）</td>
+</tr>
+<tr>
+<td>CNAME、TXT、A、MX 等 DNS 紀錄</td>
+<td>Cloudflare（免費 DNS 代管）</td>
+</tr>
+<tr>
+<td>部署、自訂網域、HTTPS 憑證</td>
+<td>Railway</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Cloudflare 加入既有網域（Free 方案只能用 Full setup）：
+<ol>
+<li>新增網域 → 選「連接現有網域」（不是購買或轉移），輸入根網域 <code>whotiger.com</code>（不加 <code>https://</code>、不加子網域）。</li>
+<li>方案選 Free。快速掃描既有紀錄（本次掃到 0 筆，因為原本就沒有 DNS 代管）。</li>
+<li>新增 Railway 要求的 CNAME 與 TXT。</li>
+<li>取得 Cloudflare 分配的兩組 NameServer（例如 <code>xxx.ns.cloudflare.com</code>）。</li>
+<li>到註冊商<strong>整組換掉</strong>原本的 NameServer（本次是把 4 組 <code>ns*.dns.why3s.com</code> 換成 Cloudflare 的 2 組，其餘留空），再回 Cloudflare 按「我已更新我的名稱伺服器」。</li>
+<li>官方寫註冊商更新最多等 24 小時，網域顯示 Active 後才生效。</li>
+</ol>
+</li>
+<li>之後新增其他子網域，只要在 Railway 加 Custom Domain、在 Cloudflare 加對應的 CNAME（和 TXT），不必再動註冊商。</li>
+<li><strong>Proxy 狀態</strong>：灰色雲朵（DNS only）＝Cloudflare 只回答 DNS，流量直接到 Railway；橘色雲朵（Proxied）＝流量經過 Cloudflare。Railway 也支援 Proxied，但 Cloudflare 的 SSL/TLS 要設 <strong>Full</strong>（Full (Strict) 不行）。本次用 DNS only，排查較單純。</li>
+</ul>
+<h3>改用 Cloudflare Proxy（橘色雲朵）的設定</h3>
+<ol>
+<li><strong>先改加密模式</strong>：Cloudflare → <code>whotiger.com</code> → <strong>SSL/TLS → Overview</strong>。新網域預設是「Automatic SSL/TLS」，改成自訂（Custom SSL/TLS）後選 <strong>Full</strong>。這是整個網域共用的設定，所有子網域一起套用；只想改單一子網域要用 Configuration Rules。</li>
+<li><strong>再開 Proxy</strong>：<strong>DNS → Records</strong> → 該子網域的 CNAME → Edit → Proxy status 改成 Proxied（橘色）→ Save。TXT 驗證紀錄一律是 DNS only，不用動。</li>
+<li><strong>確認</strong>：Railway 的自訂網域顯示「Cloudflare proxy detected」；<code>curl.exe -Iv</code> 看到的憑證改由 Cloudflare 簽發。</li>
+<li><strong>還原</strong>：把雲朵切回灰色即可。</li>
+</ol>
+<p>注意事項（官方文件）：</p>
+<ul>
+<li>為什麼是 Full 不是 Full (Strict)：開 Proxy 後 Railway 不一定能簽自己的憑證，Cloudflare 到 Railway 這段用的是 <code>*.up.railway.app</code> 憑證，名稱對不上，嚴格驗證會失敗。代價是 Full 不驗證來源端憑證。</li>
+<li>不要用 Flexible：Cloudflare 到 Railway 會變成不加密的 HTTP。</li>
+<li>Universal SSL 只涵蓋第一層子網域（<code>dexter.whotiger.com</code> 可以，<code>api.demo.whotiger.com</code> 不行），更深的要買 Advanced Certificate Manager，否則必須維持 DNS only。</li>
+<li>WebSocket（Streamlit 靠它）所有方案都支援，但連線閒置太久會被 Cloudflare 關掉，要實際測試。</li>
+<li>對作品集網站好處有限：Railway 的 IP 本來就是共用的，Streamlit 頁面也幾乎不能快取；主要好處是 Cloudflare 的防護與流量統計。</li>
+</ul>
+<h3>HTTPS 憑證：為什麼會出現 SEC_E_WRONG_PRINCIPAL</h3>
+<ul>
+<li>Railway 用 Let's Encrypt 免費憑證：DNS 正確後通常一小時內簽發，<strong>最長可能 72 小時</strong>；有效 90 天，剩 30 天時自動續期。重新部署、改程式都不用重新申請。</li>
+<li>憑證還沒簽好時，Railway 會先送出自己的 <code>*.up.railway.app</code> 憑證，網址和憑證名稱對不上：
+<ul>
+<li>PowerShell 的 <code>curl.exe -Iv https://dexter.whotiger.com</code> 出現 <code>SEC_E_WRONG_PRINCIPAL (0x80090322)</code>（目標主體名稱不正確）、<code>curl: (60)</code>。</li>
+<li>SSL Labs 顯示 <strong>Certificate name mismatch</strong>，憑證只涵蓋 <code>*.up.railway.app</code>。</li>
+<li>官方說明：自訂網域拿到 <code>*.up.railway.app</code> 憑證，就表示該網域的憑證還沒簽發。</li>
+</ul>
+</li>
+<li><strong>處理方式是等，不要反覆刪除再加回網域</strong>：Let's Encrypt 限制同一網域每週最多 5 張重複憑證，超過會被擋 7 天。</li>
+<li>本次時間線：約 01:56 換完 NameServer，Railway 後台顯示「Validating domain ownership」約 3 小時，04:52 前後變成綠色勾勾、憑證有效（在官方的 72 小時內）。</li>
+<li><strong>自己的瀏覽器沒警告，不代表別人也沒有</strong>：用外部工具（SSL Labs，記得按 Clear cache）或不加 <code>-k</code> 的 <code>curl</code> 驗證。</li>
+</ul>
+<h2>圖解</h2>
+<p><em>（截圖未公開：SSL Labs 顯示 Certificate name mismatch）</em></p>
+<p><em>圖說：</em> 憑證簽發前用 SSL Labs 檢測 <code>dexter.whotiger.com</code>，結果是 Certificate name mismatch：伺服器送出的憑證只涵蓋 <code>*.up.railway.app</code> 與 <code>up.railway.app</code>，不含自訂網域。這和 <code>curl</code> 的 <code>SEC_E_WRONG_PRINCIPAL</code> 是同一件事。</p>
+<p><img src="../../../assets/Railway-%E9%83%A8%E7%BD%B2-GitHub-%E8%87%AA%E5%8B%95%E9%83%A8%E7%BD%B2-Dockerfile-%E8%88%87%E8%87%AA%E8%A8%82%E7%B6%B2%E5%9F%9F/02-railway-%E8%87%AA%E8%A8%82%E7%B6%B2%E5%9F%9F%E9%A9%97%E8%AD%89%E5%AE%8C%E6%88%90.webp" alt="Railway 後台自訂網域出現綠色勾勾"></p>
+<p><em>圖說：</em> 憑證簽發完成後，Railway 服務的 Public networking 區塊：上面是 Railway 預設網址，下面 <code>dexter.whotiger.com</code> 左邊出現綠色勾勾，兩個都指向 Port 8080。下方三個按鈕是 Generate Domain、Custom Domain、TCP Proxy。</p>
+<pre><code class="language-mermaid">flowchart LR
+  U[訪客瀏覽器] --&gt;|查 dexter.whotiger.com| CF[Cloudflare DNS&lt;br/&gt;CNAME → xxxx.up.railway.app]
+  REG[網易資訊&lt;br/&gt;NameServer 指向 Cloudflare] -.委派.-&gt; CF
+  U --&gt;|HTTPS| RW[Railway&lt;br/&gt;Let's Encrypt 憑證]
+  RW --&gt; S[personal-homepage 服務&lt;br/&gt;Port 8080]
+  GH[GitHub repo] --&gt;|push 自動部署| RW
+</code></pre>
+<p><em>圖說：</em> 整體架構。註冊商只負責把 DNS 委派給 Cloudflare；Cloudflare 回答 CNAME，讓瀏覽器連到 Railway；Railway 用自己簽發的憑證提供 HTTPS，並在 GitHub push 時自動重新部署（DNS only 模式，流量不經過 Cloudflare）。</p>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant Me as 我
+  participant RW as Railway
+  participant CF as Cloudflare
+  participant REG as 網易資訊
+  Me-&gt;&gt;RW: 加 Custom Domain
+  RW--&gt;&gt;Me: 要加的 CNAME 與 TXT
+  Me-&gt;&gt;CF: 加網域、加 CNAME＋TXT
+  CF--&gt;&gt;Me: 兩組 NameServer
+  Me-&gt;&gt;REG: 換成 Cloudflare NameServer
+  CF-&gt;&gt;CF: 偵測到 NS 生效 → Active
+  RW-&gt;&gt;CF: 查 CNAME／TXT 驗證所有權
+  RW-&gt;&gt;RW: 簽發 Let's Encrypt 憑證（1～72 小時）
+</code></pre>
+<p><em>圖說：</em> 第一次設定自訂網域的順序。之後再加子網域，只需要 Railway 與 Cloudflare 兩步，不用再碰註冊商。</p>
+<h2>排查工具（補充，非來源內容的部分已標註）</h2>
+<ul>
+<li>
+<p>查 NameServer：<code>nslookup -type=NS whotiger.com 8.8.8.8</code>（直接指定外部 DNS）。本機開了 Tailscale MagicDNS 時，不指定伺服器的查詢可能回 SERVFAIL，不代表網域有問題。</p>
+</li>
+<li>
+<p>用 Google Public DNS 的 JSON API 一次查多種紀錄（<code>Status</code> 0 是成功、2 是 SERVFAIL；<code>AD</code> 表示是否通過 DNSSEC 驗證；加 <code>cd=1</code> 可略過 DNSSEC 驗證）：</p>
+<pre><code class="language-powershell">function Check-DNS($name, $type) {
+    $r = Invoke-RestMethod "https://dns.google/resolve?name=$name&amp;type=$type"
+    $r | Select-Object Status, AD
+    $r.Answer | Format-Table name, type, TTL, data -AutoSize
+}
+Check-DNS "whotiger.com" "NS"
+Check-DNS "whotiger.com" "DS"
+Check-DNS "whotiger.com" "CAA"
+Check-DNS "dexter.whotiger.com" "CNAME"
+</code></pre>
+<p>（<code>https://dns.google/resolve</code> 這個網址官方 JSON API 頁未直接寫出，未查證；<code>Status</code> 3 = NXDOMAIN 也未在該頁查到，屬 DNS 標準代碼。）</p>
+</li>
+<li>
+<p><code>Resolve-DnsName whotiger.com -Type NS -Server 8.8.8.8 -DnssecCd</code>：<code>-DnssecCd</code> 是「關閉 DNSSEC 檢查」位元，可用來判斷失敗是不是 DNSSEC 造成的。</p>
+</li>
+<li>
+<p>CAA 紀錄可以限制哪些憑證機構能簽發；本次查詢沒有 CAA，所以不會擋 Let's Encrypt。</p>
+</li>
+<li>
+<p>HTTPS 驗收：<code>curl.exe -Iv https://dexter.whotiger.com</code>（不要加 <code>-k</code>，否則會略過憑證驗證），或 <a href="https://www.ssllabs.com/ssltest/" rel="noopener">SSL Labs</a>。</p>
+</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CD（Continuous Deployment）</td>
+<td>持續部署</td>
+<td>程式 push 後自動部署上線；Railway 連 GitHub 就是這種。</td>
+</tr>
+<tr>
+<td>CI（Continuous Integration）</td>
+<td>持續整合</td>
+<td>每次 push 自動跑測試，例如 GitHub Actions。</td>
+</tr>
+<tr>
+<td>Wait for CI</td>
+<td>等待 CI</td>
+<td>Railway 選項：GitHub Actions 通過後才部署。</td>
+</tr>
+<tr>
+<td>Service（Railway）</td>
+<td>服務</td>
+<td>Railway 實際建置、執行、綁網域的單位，放在 Project 底下。</td>
+</tr>
+<tr>
+<td>Custom Domain</td>
+<td>自訂網域</td>
+<td>把自己的網域（如 <code>dexter.whotiger.com</code>）綁到服務上。</td>
+</tr>
+<tr>
+<td>NameServer（NS）</td>
+<td>名稱伺服器</td>
+<td>決定一個網域的 DNS 由誰回答；在註冊商設定。</td>
+</tr>
+<tr>
+<td>註冊商（registrar）</td>
+<td>網域註冊商</td>
+<td>買網域、續約的地方，例如網易資訊。</td>
+</tr>
+<tr>
+<td>DNS only／Proxied</td>
+<td>僅 DNS／代理</td>
+<td>Cloudflare 的灰色／橘色雲朵；前者流量直連來源，後者經過 Cloudflare。</td>
+</tr>
+<tr>
+<td>DNSSEC</td>
+<td>DNS 安全擴充</td>
+<td>用數位簽章驗證 DNS 回應沒被竄改；換 NameServer 前要先關掉舊的。</td>
+</tr>
+<tr>
+<td>DS record（Delegation Signer）</td>
+<td>委派簽署紀錄</td>
+<td>放在註冊商的 DNSSEC 紀錄；沒加時 Cloudflare 的 DNSSEC 會停在 Pending。</td>
+</tr>
+<tr>
+<td>CAA record</td>
+<td>憑證機構授權紀錄</td>
+<td>指定哪些憑證機構可以為這個網域簽發憑證。</td>
+</tr>
+<tr>
+<td>Let's Encrypt</td>
+<td>免費憑證機構</td>
+<td>免費、自動化的 HTTPS 憑證機構，憑證有效 90 天。</td>
+</tr>
+<tr>
+<td>SEC_E_WRONG_PRINCIPAL</td>
+<td>目標主體名稱不正確</td>
+<td>Windows（Schannel）在憑證名稱和網址不符時的錯誤代碼。</td>
+</tr>
+<tr>
+<td>apex domain（根網域）</td>
+<td>根網域</td>
+<td>不含子網域的網域本身，例如 <code>whotiger.com</code>；DNS 介面常用 <code>@</code> 表示。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong><code>.gitignore</code> 排除的資料夾，雲端部署就不存在</strong>：檔案自動化 demo 的 <code>input/</code> 在 <code>.gitignore</code> 裡，本機正常，Railway 從 GitHub 建置後一開就 <code>FileNotFoundError: '/app/input'</code>。範例資料要放在有被 git 追蹤的資料夾（後來改讀 <code>samples/</code>）。部署前可用 <code>git archive</code> 只拿已 commit 的檔案在本機 Docker 測一次，提早發現這類問題。</li>
+<li><strong>程式的「公開網址」預設值是本機，上線前要用環境變數改掉</strong>：API 串接 demo 用 <code>PUBLIC_BASE_URL</code> 組出要交給綠界的三個網址（<code>ReturnURL</code> 伺服器通知、<code>OrderResultURL</code> 與 <code>ClientBackURL</code> 瀏覽器導回），沒設時預設 <code>http://127.0.0.1:8000</code>。部署到 Railway 後頁面看起來都正常，但付完款綠界連不到 <code>127.0.0.1</code>（那是綠界自己的機器），訂單永遠不會變成已付款，使用者也會被導到打不開的頁面。在 Railway 的 Variables 加 <code>PUBLIC_BASE_URL=https://api-integration-workflow-demo.whotiger.com</code> 就好，不用改程式。檢查方法：打開送給金流的轉址頁原始碼，看 <code>ReturnURL</code> 等欄位是不是正式網址。
+<ul>
+<li>程式自己收到請求時其實知道網域（Host 標頭），但通知網址是交給<strong>第三方</strong>之後才用的，而且背後有代理時 Host 不一定可信，所以這類網址通常明確設定，不從請求推算（補充，非來源內容）。</li>
+<li>部署後只測「頁面打得開」不夠，要走完一次和外部服務來回的流程。</li>
+</ul>
+</li>
+<li><strong>Railway 只做 CD</strong>：沒有 CI 時，測試失敗也照樣上線。這次 demo 有 2 個測試一直失敗，後來證實是真的錯誤（見 <a href="../../../notes/python/pandas-3-%E5%AD%97%E4%B8%B2%E6%AC%84%E4%BD%8D%E7%9A%84%E7%BC%BA%E5%80%BC%E8%AE%8A-NaN-not-%E5%88%A4%E6%96%B7%E5%A4%B1%E6%95%88/" rel="noopener">pandas 3 缺值筆記</a>）。</li>
+<li><strong>每個子網域都要各自驗證、簽發一次憑證</strong>，但只有第一次要等；之後重新部署不影響。萬用字元網域（<code>*.whotiger.com</code>）和同層的子網域如果重疊，必須屬於同一個 Service，所以不能用一個萬用字元網域分給多個獨立 demo（要另外架 Gateway 分流，作品集規模不值得）。</li>
+<li><strong>DNSSEC 不是不要，而是換 NameServer 時要先關舊的</strong>：註冊商還留著舊 DS 紀錄時，換 NS 後會解析失敗（SERVFAIL）。遷移完成後，可在 Cloudflare 開 DNSSEC、把 DS 紀錄交給註冊商設定。網易資訊後台沒看到 DS 設定入口，是否支援要問客服（未確認）。只在 Cloudflare 開、註冊商沒加 DS 時，狀態停在 Pending，不影響連線。</li>
+<li><strong>Cloudflare 的三個警告（缺 MX、www、根網域紀錄）不是錯誤</strong>：只是提醒還沒設定網域信箱、<code>www</code> 子網域與根網域網站，沒有需要就不用加。</li>
+<li><strong>AI 說法更正</strong>：
+<ul>
+<li>ChatGPT 說自訂網域「初期建議用 DNS only」是為了好排查；Railway 官方其實支援 Cloudflare Proxied，條件是 SSL/TLS 設 Full。</li>
+<li>ChatGPT 說 Cloudflare Email Routing「不是寄信服務」：Email Routing 本身確實只轉寄，但 Cloudflare 現在另有 Email Sending（Beta），Free 方案只能寄給已驗證的地址。</li>
+<li>ChatGPT 說 Cloudflare 免費方案支援 DNSSEC：官方 DNSSEC 頁沒寫方案限制（未查證）。</li>
+</ul>
+</li>
+<li>ChatGPT 對話中自稱「直接查詢 Railway 管理端」的狀態代碼（如 <code>CERTIFICATE_STATUS_TYPE_VALIDATING_OWNERSHIP</code>）來自它的連接器，未另外查證。</li>
+</ul>
+<h2>原文對照</h2>
+<blockquote>
+<p>"within an hour, though it can take up to 72 hours"
+憑證通常一小時內簽發，但可能長達 72 小時。（Railway SSL 故障排除）</p>
+</blockquote>
+<blockquote>
+<p>"Avoid repeatedly deleting and re-adding your domain."
+不要反覆刪除再加回網域。（Railway SSL 故障排除）</p>
+</blockquote>
+<blockquote>
+<p>"Changing nameservers while DNSSEC is active can cause your domain to become unreachable."
+DNSSEC 啟用中就更換 NameServer，可能讓網域無法連線。（Cloudflare Full setup）</p>
+</blockquote>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/python/pandas-3-%E5%AD%97%E4%B8%B2%E6%AC%84%E4%BD%8D%E7%9A%84%E7%BC%BA%E5%80%BC%E8%AE%8A-NaN-not-%E5%88%A4%E6%96%B7%E5%A4%B1%E6%95%88/" rel="noopener">pandas 3 字串欄位的缺值變 NaN：not 判斷失效</a>：部署後發現的 demo 測試錯誤</li>
+<li><a href="../../../notes/security/TLS-%E7%89%88%E6%9C%AC%E6%AA%A2%E6%B8%AC-Windows-%E4%B8%8A%E7%94%A8-curl-%E8%88%87-Nmap/" rel="noopener">TLS 版本檢測：Windows 上用 curl 與 Nmap 確認網站仍啟用舊版 TLS</a>：同樣用 Windows <code>curl.exe</code>（Schannel）檢查 HTTPS</li>
+<li><a href="../../../notes/network/IP-%E5%8F%8D%E6%9F%A5%E7%B6%B2%E5%9F%9F%E8%88%87-PTR-%E7%B4%80%E9%8C%84%E6%9F%A5%E8%A9%A2/" rel="noopener">IP 反查網域與 PTR 紀錄查詢</a>：DNS 紀錄類型與查詢方式</li>
+<li><a href="../../../notes/deploy/Streamlit-%E6%94%B9%E6%88%90%E9%9D%9C%E6%85%8B%E7%B6%B2%E7%AB%99-%E5%88%86%E4%BA%AB%E9%A0%90%E8%A6%BD%E6%A8%99%E7%B1%A4-Caddy-%E8%88%87%E5%85%A9%E9%9A%8E%E6%AE%B5%E5%BB%BA%E7%BD%AE/" rel="noopener">Streamlit 改成靜態網站：分享預覽標籤、Caddy 與兩階段建置</a>：同一個網站改成靜態網站與 Caddy</li>
+<li><a href="../../../notes/python/FastAPI-%E6%8E%A5%E7%B6%A0%E7%95%8C%E4%BB%98%E6%AC%BE%E9%80%9A%E7%9F%A5-%E4%B8%AD%E6%96%87%E8%AE%8A%E4%BA%82%E7%A2%BC%E5%B0%8E%E8%87%B4%E9%A9%97%E8%AD%89%E7%A2%BC%E4%B8%8D%E7%AC%A6/" rel="noopener">FastAPI 接綠界付款通知：中文變亂碼導致驗證碼不符</a>：同一個 demo 付款通知驗證失敗的除錯</li>
+<li><a href="../../../notes/network/Cloudflare-Email-Routing-%E7%94%A8%E7%B6%B2%E5%9F%9F%E8%A8%AD%E8%BD%89%E5%AF%84%E4%BF%A1%E7%AE%B1/" rel="noopener">Cloudflare Email Routing：用網域設轉寄信箱</a>：同一個網域在 Cloudflare 設轉寄信箱</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-09：建立（來源：Railway、Cloudflare 官方文件，ChatGPT 對話（標題未公開），Claude 對話（標題未公開））</li>
+<li>2026-12-09：補充改用 Cloudflare Proxy 的設定步驟與注意事項（來源：Railway、Cloudflare 官方文件）</li>
+<li>2026-12-09：加入相關筆記「Streamlit 改成靜態網站：分享預覽標籤、Caddy 與兩階段建置」</li>
+<li>2026-12-09：加入 API demo 沒設 PUBLIC_BASE_URL、金流回傳網址指向 127.0.0.1 的踩坑（來源：Claude 對話（標題未公開））</li>
+<li>2026-12-09：加入相關筆記「FastAPI 接綠界付款通知：中文變亂碼導致驗證碼不符」</li>
+<li>2026-12-09：加入相關筆記「Cloudflare Email Routing：用網域設轉寄信箱」</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/deploy/Railway-%E9%83%A8%E7%BD%B2-GitHub-%E8%87%AA%E5%8B%95%E9%83%A8%E7%BD%B2-Dockerfile-%E8%88%87%E8%87%AA%E8%A8%82%E7%B6%B2%E5%9F%9F.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

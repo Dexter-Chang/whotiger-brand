@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UserScript 與擴充功能靜態審查：MV3 注入世界、供應鏈與權限邊界｜WhoTiger</title>
+<meta name="description" content="靜態審查瀏覽器擴充功能與 UserScript 時，除了掃惡意語法，更要看 MV3 注入世界與網站 CSP 的退回行為、打包檔是否混入未防護的原型查找、CDN @require 雜湊與分支自動更新風險，以及區分建置期與執行期漏洞。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#security">資安</a></div>
+<h1>UserScript 與擴充功能靜態審查：MV3 注入世界、供應鏈與權限邊界</h1>
+<div class="meta">資安・建立 2026-12-01・更新 2026-12-11</div>
+<div class="tags"><span>#security</span><span>#userscript</span><span>#violentmonkey</span><span>#chrome-extension</span><span>#mv3</span><span>#supply-chain</span></div>
+<div class="summary">靜態審查瀏覽器擴充功能與 UserScript 時，除了掃惡意語法，更要看 MV3 注入世界與網站 CSP 的退回行為、打包檔是否混入未防護的原型查找、CDN <code>@require</code> 雜湊與分支自動更新風險，以及區分建置期與執行期漏洞。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>1. Manifest V3 的腳本注入世界與 CSP 退回行為</h3>
+<p>在 Chrome Manifest V3 架構下，Violentmonkey（實測 <code>v2.50.0</code>）透過 <code>chrome.userScripts.register</code> 將執行環境註冊在預設的 <code>USER_SCRIPT</code> 隔離世界（並透過 <code>configureWorld</code> 為該隔離世界設定獨立 CSP），並未直接指定 <code>world: "MAIN"</code>。當 UserScript 未寫 <code>@inject-into</code>（預設 <code>auto</code>）時：</p>
+<ul>
+<li>擴充功能會先嘗試在主世界（<code>PAGE</code>）插入內嵌 <code>&lt;script&gt;</code> 橋接。</li>
+<li>若目標網站（如 <code>chatgpt.com</code>）的 HTTP <code>Content-Security-Policy</code> 禁止無 <code>nonce</code> 內嵌腳本，<code>pageInjectable</code> 偵測為 <code>false</code>，腳本會<strong>自動退回 <code>CONTENT</code>（<code>USER_SCRIPT</code> 隔離世界）執行</strong>。</li>
+<li><strong>實際影響：</strong> 隔離世界與網頁共用同一個 DOM，也能帶同源 Cookie 發出相對路徑 <code>fetch('/backend-api/...')</code>；但它的 <code>unsafeWindow</code> 是隔離世界的 <code>globalThis</code>，<strong>攔截不到網頁主世界自己發出的 <code>window.fetch</code></strong>（例如 ChatGPT Exporter 靠覆寫 <code>unsafeWindow.fetch</code> 擷取臨時對話串流 ID 的功能就會失效）。</li>
+</ul>
+<h3>2. 主世界注入腳本的原型污染（Prototype Pollution）防線</h3>
+<p>注入到網頁主世界的擴充功能程式碼（如 <code>injected-web.js</code>）與不可信網頁共用 <code>Object.prototype</code>。Violentmonkey 特地維護一份保存乾淨原生函式的 vault，避免呼叫網頁可竄改的方法；但本次比對 <code>v2.50.0</code> 原始碼與發行檔時發現：</p>
+<ul>
+<li>原始碼 <code>logs.js</code> 寫了 <code>const { post } = bridge</code> 解構跨模組匯入物件，導致 Webpack 在打包後的 <code>injected-web.js</code> 自動塞入一段命名空間輔助函式，直接呼叫未保護的 <code>Object.prototype.hasOwnProperty.call</code> 與 <code>Object.defineProperty</code>。</li>
+<li>這說明<strong>不能只看原始碼有沒有寫危險函式，必須同步拆檢編譯後的發行檔</strong>，才能抓出打包工具自動注入的執行期輔助碼（上游後續在 <code>v2.50.1</code> 改掉解構並新增 Webpack 外掛禁止此類輔助碼）。</li>
+</ul>
+<h3>3. UserScript 常見的兩條供應鏈破口</h3>
+<p>本次審查 <code>chatgpt-exporter</code>（<code>v2.40.1</code>）時，腳本本體零惡意行為，但供應鏈與安裝管道有三個典型陷阱：</p>
+<ol>
+<li><strong>安裝連結指向可變動分支且預設開啟自動更新：</strong> 官方 README 安裝鈕常指向 <code>raw.githubusercontent.com/.../master/dist/*.user.js</code>，而 CI 工作流程又引用未鎖定 SHA 的 <code>ad-m/github-push-action@master</code> 直接推回 <code>master</code>。一旦上游 Action 遭入侵，所有開啟自動更新的使用者都會拉到被竄改的腳本。</li>
+<li><strong>Release Tag 打在建置產物更新之前：</strong> 自動發版流程先在來源提交打上 <code>userscript-v2.40.1</code> 標籤，下一個 CI 提交才把新編譯的 <code>dist/chatgpt.user.js</code> 推上 <code>master</code>，導致直接抓 Tag 網址反而拿到舊版 <code>2.40.0</code>。</li>
+<li><strong>外部 CDN <code>@require</code> 缺少 SRI 雜湊，且 Violentmonkey 不驗證遠端 <code>#sha256=</code>：</strong> 標頭引用 <code>cdn.jsdelivr.net</code> 雖鎖定版號，但沒加雜湊；進一步追查 Violentmonkey 原始碼（<code>src/background/utils/url.js:73</code>、<code>storage-fetch.js</code>）更證實：<strong><code>#sha256=...</code> 僅在 Tampermonkey／Greasemonkey 有效，Violentmonkey 並未實作遠端 <code>@require</code> 雜湊校驗</strong>（瀏覽器 <code>fetch()</code> 會直接忽略 <code>#</code> 後面的片段）。在 Violentmonkey 要真正鎖死依賴，應直接把驗證過 SHA-256 的相依套件原封不動內嵌進腳本開頭（因 <code>preinject-prepare.js:222-243</code> 本就會把 <code>@require</code> 與主程式串在同一個 <code>(define,module,exports)=&gt;{...}</code> 區塊內），並在標頭寫入 <code>@downloadURL none</code> 與 <code>@updateURL none</code>，讓 <code>src/common/script.js:98-104</code> 在引擎層直接標記為不可自動更新。</li>
+</ol>
+<h3>4. 擴充功能內建 MCP／本地橋接的授權粒度落差</h3>
+<p>審查內建 AI 代理連線功能（如 Violentmonkey <code>v2.50.0</code> 的 MCP 支援）時，要核對「介面顯示的授權範圍」與「底層 handler 實際檢查的條件」是否一致：</p>
+<ul>
+<li>介面提供勾選「允許存取哪些瀏覽器分頁（Tab Grants）」，容易讓人誤以為代理被限制在指定分頁內。</li>
+<li>實際追查 <code>mcp.js</code> 發現：分頁檢查只保護讀取分頁清單與日誌等觀察工具；<strong>列出、讀取、新增／覆寫、啟停、刪除 UserScript 五個工具完全不檢查分頁授權</strong>。一旦使用者在設定頁按下 <code>Approve</code> 核准連線，代理若遭間接提示詞注入，就能寫入一支 <code>@match &lt;all_urls&gt;</code> 的腳本接管整個瀏覽器。</li>
+</ul>
+<h3>5. 掃描相依套件時區分「開發建置期」與「執行期發行檔」</h3>
+<p>用 OSV-Scanner 與 Trivy 掃描前端／擴充功能專案的 <code>pnpm-lock.yaml</code> 時，常會掃出數十筆 <code>cross-spawn</code>、<code>vite</code>、<code>happy-dom</code>、<code>undici</code> 等漏洞：</p>
+<ul>
+<li>用 Trivy 預設模式（僅掃 <code>dependencies</code>）與 <code>--include-dev-deps</code> 對照，並核對打包設定（如 <code>vite.config.ts</code>），可確認這些套件是否只存在於 <code>devDependencies</code>。</li>
+<li>若漏洞全數落在建置與測試工具、未打包進最終 <code>.zip</code> 或 <code>.user.js</code>，對「只安裝發行檔的使用者」執行期風險為零；但<strong>審查者在 Windows 本機就絕不能隨便跑受審專案的 <code>pnpm install</code> 或 <code>pnpm test</code></strong>，否則反而把建置期漏洞引進自己電腦。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UserScript</td>
+<td>使用者指令碼</td>
+<td>透過腳本管理器（如 Violentmonkey、Tampermonkey）注入特定網站執行的自訂 JavaScript 腳本，開頭以 <code>// ==UserScript==</code> 區塊宣告權限與適用網址。</td>
+</tr>
+<tr>
+<td><code>USER_SCRIPT</code> world</td>
+<td>使用者指令碼隔離世界</td>
+<td>Chrome Manifest V3 供腳本管理器使用的執行環境，與網頁共用 DOM，但 JavaScript 全域物件與網頁主世界隔離。</td>
+</tr>
+<tr>
+<td>prototype pollution</td>
+<td>原型污染</td>
+<td>惡意程式修改 <code>Object.prototype</code> 等基礎原型屬性，干擾同一執行環境內其他程式的屬性查找或執行流程。</td>
+</tr>
+<tr>
+<td>SRI（Subresource Integrity）</td>
+<td>子資源完整性</td>
+<td>在載入外部腳本或樣式時附上內容雜湊值（如 <code>sha256-...</code> 或 <code>sha384-...</code>），內容不符就拒絕使用。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p>不碰私人瀏覽器設定檔、不跑受審程式碼的第一階段靜態審查與安全安裝作法：</p>
+<ol>
+<li><strong>隔離準備與雜湊固定：</strong> 將本機已下載的擴充功能副本複製到獨立工作區子目錄，另外下載官方原始碼與固定 Commit SHA 的發行檔（連同所有 <code>@require</code> 外部腳本），全部算妥 SHA-256。</li>
+<li><strong>雙層靜態掃描：</strong> 除了掃 <code>src/</code> 原始碼，對編譯後的擴充功能目錄、<code>.user.js</code> 與 <code>.github/workflows/</code> 再跑一次 Semgrep（補齊自訂語法如 Babel <code>::</code> 造成的解析死角，並抓出打包器額外塞入的程式碼與可變動 Action 標籤）。</li>
+<li><strong>內嵌外部相依套件、寫死 <code>@updateURL none</code> 並離線安裝：</strong> 審查通過後，將已驗證 SHA-256 的外部 <code>@require</code> 套件內嵌至本機 <code>.user.js</code>、移除遠端 <code>@require</code> 並加上 <code>@downloadURL none</code>／<code>@updateURL none</code>，從引擎層切斷遠端 <code>master</code> 分支與 CDN 變動鏈路。</li>
+<li><strong>從瀏覽器層收緊擴充功能網站範圍：</strong> 若通用腳本管理器預設宣告 <code>&lt;all_urls&gt;</code>，到 <code>chrome://extensions</code> 將「網站存取權」改為「在特定網站上」（例如只開 <code>https://chatgpt.com/*</code>），並永不在正式帳號瀏覽器核准非預期的 MCP 連線。</li>
+</ol>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart TD
+  A[UserScript 預設 @inject-into auto] --&gt; B{目標網站 CSP 是否允許內嵌 script？}
+  B --&gt;|允許| C[進入 PAGE 主世界執行]
+  B --&gt;|阻擋無 nonce 內嵌 script| D[自動退回 USER_SCRIPT 隔離世界執行]
+  C --&gt; E[可讀寫 DOM、帶同源 Cookie 呼叫 API、可攔截頁面 window.fetch]
+  D --&gt; F[可讀寫 DOM、帶同源 Cookie 呼叫 API，但攔截不到頁面主世界的 window.fetch]
+</code></pre>
+<p><em>圖說：</em> 在 Violentmonkey MV3 <code>v2.50.0</code> 下，當網站 CSP 擋下內嵌腳本時，腳本會自動退回隔離世界；一般同源 API 讀取與 DOM 按鈕注入都能正常運作，只有依賴覆寫頁面主世界 <code>window.fetch</code> 的功能會受影響。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>靜態審查通過不等於完成動態驗證。</strong> 網站線上的即時 HTTP CSP 標頭與前端 DOM 結構不會寫在擴充功能原始碼裡，第一階段靜態審查完，仍要在全新空白 <code>--user-data-dir</code> 測試設定檔做第二階段動態驗證。</li>
+<li><strong>看匯出類腳本時，要把「按鈕並排的破壞性功能」一起看進去。</strong> 即使「匯出」函式本身 100% 唯讀 <code>GET</code>，若批量視窗把紅色的封存／刪除按鈕放在匯出按鈕旁邊，也要當成操作風險提醒使用者防呆。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/security/%E5%AE%89%E5%85%A8%E6%8E%83%E6%8F%8F%E5%9B%9B%E5%B7%A5%E5%85%B7-%E5%AE%89%E8%A3%9D%E8%88%87%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%BD%BF%E7%94%A8%E6%B3%A8%E6%84%8F/" rel="noopener">安全掃描四工具：安裝與第一次使用注意</a>：Semgrep、Gitleaks、OSV-Scanner、Trivy 的用途與 <code>PYTHONUTF8</code> 設定</li>
+<li><a href="../../../notes/security/CSP-%E5%BC%B1%E9%BB%9E-%E7%BC%BA%E5%B0%91%E6%A8%99%E9%A0%AD%E8%88%87%E4%BD%BF%E7%94%A8%E4%B8%8D%E5%AE%89%E5%85%A8%E9%97%9C%E9%8D%B5%E5%AD%97%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">CSP 弱點：缺少標頭與使用不安全關鍵字的差別</a>：網站 CSP 標頭如何限制內嵌腳本與 <code>eval</code></li>
+<li><a href="../../../notes/ai/Antigravity-%E6%B2%99%E7%AE%B1%E8%88%87%E8%B7%A8%E7%9B%AE%E9%8C%84%E6%93%8D%E4%BD%9C-%E5%B7%A5%E4%BD%9C%E5%8D%80%E5%A4%96%E8%AE%80%E5%AF%AB-git-C-%E9%99%90%E5%88%B6%E8%88%87-PATH-%E6%9B%B4%E6%96%B0/" rel="noopener">Antigravity 沙箱與跨目錄操作：工作區外讀寫、git -C 限制與 PATH 更新</a>：在獨立審查工作區進行本機副本雜湊比對與跨目錄更新知識庫的做法</li>
+<li><a href="../../../notes/ai/ChatGPT-%E5%B0%8D%E8%A9%B1%E5%8C%AF%E5%87%BA%E8%88%87-Tinta-%E6%AA%A2%E8%A6%96-%E5%9C%96%E7%89%87%E7%8D%A8%E7%AB%8B%E5%AD%98%E6%AA%94-%E4%BA%92%E5%8B%95%E5%8D%A1%E7%89%87%E9%80%80%E5%9B%9E%E7%B4%94%E6%96%87%E5%AD%97%E8%88%87%E5%BF%AB%E6%8D%B7%E9%8D%B5/" rel="noopener">ChatGPT 對話匯出與 Tinta 檢視：圖片獨立存檔、互動卡片退回純文字與快捷鍵</a>：來自同一個對話，整理實際安裝後的 <code>@icon</code> 紅字排除、圖片獨立打包 <code>.zip</code> 設定與互動卡片匯出純文字限制</li>
+<li><a href="../../../notes/security/%E5%AE%89%E8%A3%9D%E5%88%A5%E4%BA%BA%E7%9A%84-AI-skill-%E6%88%96-plugin-%E5%89%8D%E7%9A%84%E9%9D%9C%E6%85%8B%E5%AE%89%E5%85%A8%E5%AF%A9%E6%9F%A5/" rel="noopener">安裝別人的 AI skill 或 plugin 前的靜態安全審查</a>：審查 AI skill／plugin repo 的步驟</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-01：建立（來源：Antigravity 對話（標題未公開））</li>
+<li>2026-12-03：相關筆記加上〈ChatGPT 對話匯出與 Tinta 檢視：圖片獨立存檔、互動卡片退回純文字與快捷鍵〉</li>
+<li>2026-12-11：相關筆記加上〈安裝別人的 AI skill 或 plugin 前的靜態安全審查〉</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/security/UserScript-%E8%88%87%E6%93%B4%E5%85%85%E5%8A%9F%E8%83%BD%E9%9D%9C%E6%85%8B%E5%AF%A9%E6%9F%A5-MV3-%E6%B3%A8%E5%85%A5%E4%B8%96%E7%95%8C-%E4%BE%9B%E6%87%89%E9%8F%88%E8%88%87%E6%AC%8A%E9%99%90%E9%82%8A%E7%95%8C.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>投遞用乾淨 AI 對話紀錄：Claude Code 乾淨環境與去識別化｜WhoTiger</title>
+<meta name="description" content="平常的 Claude Code session 紀錄檔會帶著你的 CLAUDE.md、記憶、信箱、路徑與思考內容；要交給別人審查，必須從「環境」就弄乾淨，事後去識別化只是補充。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#security">資安</a></div>
+<h1>投遞用乾淨 AI 對話紀錄：Claude Code 乾淨環境與去識別化</h1>
+<div class="meta">資安・建立 2026-12-11・更新 2026-12-13</div>
+<div class="tags"><span>#Claude Code</span><span>#個資</span><span>#去識別化</span><span>#session 紀錄</span></div>
+<div class="summary">平常的 Claude Code session 紀錄檔會帶著你的 CLAUDE.md、記憶、信箱、路徑與思考內容；要交給別人審查，必須從「環境」就弄乾淨，事後去識別化只是補充。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>官方文件</td>
+<td><a href="https://code.claude.com/docs/en/env-vars" rel="noopener">env-vars</a>、<a href="https://code.claude.com/docs/en/sessions" rel="noopener">sessions</a>、<a href="https://code.claude.com/docs/en/claude-directory" rel="noopener">claude-directory</a>、<a href="https://code.claude.com/docs/en/headless" rel="noopener">headless</a>、<a href="https://code.claude.com/docs/en/authentication" rel="noopener">authentication</a></td>
+<td>2026-12-11 查</td>
+<td>官方</td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>平常的 session 紀錄裡有什麼（實測，本機一個 2.7 MB 的 session）</h3>
+<ul>
+<li>位置：<code>~\.claude\projects\&lt;專案路徑&gt;\&lt;session-id&gt;.jsonl</code>，每行一個 JSON，不加密。</li>
+<li>個資來源分四類：開工自動載入的 CLAUDE.md 與規則檔、工具回傳（讀檔、讀網頁）、使用者打的字、AI 的呼叫與回覆。<strong>自動載入與工具回傳加起來是大宗，使用者自己打的只佔一小部分。</strong></li>
+<li>帳號資訊（信箱）會經系統附帶的 context 進紀錄；用已登入的瀏覽器讀網頁，頁面上的姓名、瀏覽記錄也會進紀錄。</li>
+<li><strong>思考區塊有文字內容</strong>（實測 36 個區塊、約 1.8 萬字元，不是只有簽章）；官方文件沒寫匯出是否含思考。</li>
+<li>掃金鑰：用正規表示式掃常見金鑰格式；長 base64 的命中是思考區塊的簽章欄位，不是金鑰。</li>
+</ul>
+<h3>乾淨環境的做法（官方文件＋實測）</h3>
+<ul>
+<li><code>CLAUDE_CONFIG_DIR</code>：指到新資料夾後，設定與紀錄（<code>projects</code>）都改放新位置（實測 <code>claude auth status</code> 顯示的設定與紀錄目錄都變了）。新目錄要重新登入。</li>
+<li><code>CLAUDE_CODE_DISABLE_CLAUDE_MDS=1</code>：不載入任何 CLAUDE.md（user、project 與 auto memory）。</li>
+<li><code>CLAUDE_CODE_DISABLE_AUTO_MEMORY=1</code>：關 auto memory。</li>
+<li><code>CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS=1</code>：移除 git 指示與 git status 快照（官方 env-vars 頁；settings 頁描述不一致，以 env-vars 頁為準）。</li>
+<li><code>--bare</code>：略過 hooks、auto memory、CLAUDE.md 自動探索等，但<strong>只認 API key，不用訂閱登入</strong>，所以不適合用訂閱的人。</li>
+<li><code>CLAUDE_CODE_SKIP_PROMPT_HISTORY=1</code> 會完全不寫紀錄；要交紀錄時<strong>不能開</strong>。</li>
+<li>紀錄預設保留 30 天（<code>cleanupPeriodDays</code>）；要交出全部 session 時，要先調長。</li>
+</ul>
+<h3>去識別化的原則</h3>
+<ul>
+<li>只做一致的取代（例如 <code>[姓名]</code>、<code>[路徑]</code>），留一份取代清單；不要刪除失敗與重試的段落，公司規範要原始過程。</li>
+<li>匯出的檔案優先於公開分享連結（事後不好遮蔽、不好撤回）。</li>
+<li><code>/export</code> 輸出純文字（v2.1.327 起帶檔名不覆蓋既有檔）；JSONL 格式官方說是內部格式、版本間會變。</li>
+</ul>
+<h2>操作流程</h2>
+<ol>
+<li>設環境變數：<code>CLAUDE_CONFIG_DIR</code> 指到專用資料夾，加上三個 DISABLE 變數；在中性路徑（不含本名）建專案並 <code>git init</code>、<code>user.email</code> 設 noreply。</li>
+<li>不用桌面 App，改用終端機的 <code>claude</code>；不開已登入的瀏覽器分頁。</li>
+<li>先跑一次短測試，掃紀錄檔看個資字串與金鑰；零命中再做正式題目。</li>
+<li>正式題目：真實會卡關的小任務，用假資料；保留完整過程。</li>
+<li>交出前再掃一次、取代、留清單。</li>
+</ol>
+<h2>未驗證／待測</h2>
+<ul>
+<li>全域 CLAUDE.md 是否跟著 <code>CLAUDE_CONFIG_DIR</code> 移動：官方沒寫，要實測（看 <code>/memory</code> 路徑與第一次紀錄檔）。</li>
+<li>帳號信箱在乾淨環境是否仍進紀錄：要實測。</li>
+<li>終端機 <code>/export</code>（純文字）是否含思考區塊：官方沒寫，要在終端機實測。</li>
+<li>已測：桌面 App 的「匯出」（<code>session-export-*.zip</code>，放在 Downloads）<strong>含思考區塊文字</strong>（主對話 40 個區塊全有文字），也含子代理紀錄與工具輸出檔，個資照樣在裡面；所以用 App 匯出交件前一樣要掃描與取代，且要決定要不要讓對方看到思考內容。</li>
+</ul>
+<h2>用桌面 App 還是終端機（2026-12-11 查官方 <a href="https://code.claude.com/docs/en/desktop" rel="noopener">desktop 頁</a> 原文核對）</h2>
+<ul>
+<li>官方寫：<code>CLAUDE_CONFIG_DIR</code> 要設在「設定 dev server 變數的地方」（Windows 是使用者或系統環境變數），再<strong>結束並重開 Desktop</strong>；放在已儲存的本機 environment 無效。</li>
+<li>代表：App 沒有「只對這一個 session 改設定目錄」的做法，改了就是整個 App 都換目錄與登入，會影響平常使用。</li>
+<li>所以投遞用乾淨環境建議用終端機（變數只在那個視窗有效）；App 路線要動系統環境變數、重開、重新登入，不建議。</li>
+<li>App 是否把帳號信箱放進 context：官方沒寫；實測本機 App session 環境有 <code>CLAUDE_CODE_USER_EMAIL</code>。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/security/%E7%A7%81%E4%BA%BA%E7%AD%86%E8%A8%98%E5%85%AC%E9%96%8B%E5%89%8D%E7%9A%84%E5%8E%BB%E8%AD%98%E5%88%A5%E5%8C%96-%E5%96%AE%E5%90%91%E5%8C%AF%E5%87%BA-allowlist-%E8%88%87%E4%BA%8B%E5%BE%8C%E6%8E%83%E6%8F%8F/" rel="noopener">私人筆記公開前的去識別化：單向匯出、allowlist 與事後掃描</a>：把私人筆記公開前的去識別化匯出流程</li>
+<li><a href="../../../notes/ai/AI-%E8%A9%95%E5%AF%A9%E7%9A%84%E9%9A%94%E9%9B%A2%E8%88%87%E9%98%B2%E5%81%8F%E8%AA%A4-%E7%84%A1%E7%97%95%E5%B0%8D%E8%A9%B1VM%E8%88%87%E7%9B%B2%E8%A9%95/" rel="noopener">AI 評審的隔離與防偏誤：無痕對話、VM 與盲評</a></li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-11：建立（來源：Claude Code（標題未公開））</li>
+<li>2026-12-13：相關筆記加上「私人筆記公開前的去識別化：單向匯出、allowlist 與事後掃描」</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/security/%E6%8A%95%E9%81%9E%E7%94%A8%E4%B9%BE%E6%B7%A8-AI-%E5%B0%8D%E8%A9%B1%E7%B4%80%E9%8C%84-Claude-Code-%E4%B9%BE%E6%B7%A8%E7%92%B0%E5%A2%83%E8%88%87%E5%8E%BB%E8%AD%98%E5%88%A5%E5%8C%96.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

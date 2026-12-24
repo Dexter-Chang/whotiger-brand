@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code 斜線指令的參數：怎麼查（以 /doctor prompt-audit 為例）｜WhoTiger</title>
+<meta name="description" content="輸入 /doctor  後面不會跳出選項，是因為內建指令的參數不一定有自動補全；要查有哪些參數，看官方 Commands 頁的「語法欄」，例如 /doctor [prompt-audit [path]]。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>Claude Code 斜線指令的參數：怎麼查（以 /doctor prompt-audit 為例）</h1>
+<div class="meta">Claude・建立 2026-11-17・更新 2026-12-01</div>
+<div class="tags"><span>#claude-code</span><span>#斜線指令</span><span>#doctor</span><span>#prompt-audit</span><span>#argument-hint</span></div>
+<div class="summary">輸入 <code>/doctor </code> 後面不會跳出選項，是因為內建指令的參數不一定有自動補全；要查有哪些參數，看官方 Commands 頁的「語法欄」，例如 <code>/doctor [prompt-audit [path]]</code>。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Claude Code Commands</td>
+<td>2026-11-17</td>
+<td><a href="https://code.claude.com/docs/en/commands" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Claude Code Skills</td>
+<td>2026-11-17</td>
+<td><a href="https://code.claude.com/docs/en/skills" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>怎麼查一個指令能接什麼參數</h3>
+<ol>
+<li><strong>看官方 Commands 頁的表格</strong>：每個指令的第一欄就是語法。方括號 <code>[ ]</code> 代表可省略。
+<ul>
+<li><code>/doctor [prompt-audit [path]]</code> 的意思：可以單獨打 <code>/doctor</code>；也可以加 <code>prompt-audit</code>；<code>prompt-audit</code> 後面還可以再加一個 <code>path</code>。</li>
+</ul>
+</li>
+<li><strong>在對話框輸入 <code>/</code> 加字母</strong>：能列出（過濾）有哪些指令，但<strong>不保證</strong>會列出指令後面的參數。</li>
+<li><strong>自己寫的 skill</strong>：可以在 SKILL.md 開頭加 <code>argument-hint</code>，打指令時會在自動補全顯示提示（例如 <code>[issue-number]</code>）。這個欄位是 skill 作者自己填的，內建指令的提示由官方決定。</li>
+</ol>
+<h3>為什麼 <code>/doctor </code> 後面沒選項</h3>
+<p>官方文件只說「指令名稱後面的文字會變成參數」，沒有保證每個參數都出現在選單裡。<code>prompt-audit</code> 是靠看文件才知道的子功能，不是選單提示。為什麼這個指令不補全，官方沒寫（原因未確認）。</p>
+<h3>/doctor 與 /doctor prompt-audit 的差別</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>打法</th>
+<th>做什麼</th>
+<th>版本需求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/doctor</code></td>
+<td>檢查安裝、設定、擴充功能、<code>CLAUDE.md</code>；先回報發現，<strong>確認後才修改</strong></td>
+<td>官方 skills 頁寫 v2.1.305 以上</td>
+</tr>
+<tr>
+<td><code>/doctor prompt-audit</code></td>
+<td>改成檢查 <code>CLAUDE.md</code>、skill 等設定裡「過時或互相衝突的指示」，不做一般檢查</td>
+<td>v2.1.283 以上</td>
+</tr>
+<tr>
+<td><code>/checkup</code></td>
+<td><code>/doctor</code> 的別名（Commands 頁）</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>終端機的 <code>claude doctor</code></td>
+<td>不開對話，只做唯讀的安裝診斷</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>兩頁官方文件的版本數字不同：Commands 頁寫 prompt-audit 需 v2.1.283，Skills 頁寫 <code>/doctor</code> 本身需 v2.1.305。自己的版本用 <code>claude --version</code> 確認。</li>
+<li><code>prompt-audit</code> 後面能不能加路徑：Commands 頁的語法有 <code>[path]</code>，Skills 頁那一節沒說明。第三方文章寫可以指定到某個 skill 檔，但這是第三方說法，未經官方說明確認。實測時沒有加 <code>path</code>（見下方「實測結果」），所以這項仍未確認。</li>
+<li><code>prompt-audit</code> 會不會直接改檔：<strong>實測確認不會</strong>，預設只出報告和建議 diff（見下方）。</li>
+</ul>
+<h2>實測結果（2026-11-18，桌面 App Code 分頁）</h2>
+<p>直接輸入 <code>/doctor prompt-audit</code>（沒加路徑）的實際行為：</p>
+<ul>
+<li><strong>背後執行的是 <code>claude-api</code> 內建 skill 的 <code>prompt-audit</code> 子指令</strong>，不是另一套獨立程式；畫面上會先展開那個 skill 的長篇說明。（補充：該說明所在的暫存資料夾名稱帶 <code>2.1.325</code>，與本機記錄的 2.1.309 不同，版本差異原因未確認。）</li>
+<li><strong>不互動、不中途發問</strong>：把「範圍」與「目標模型」當假設寫在報告開頭就直接往下做。範圍預設是當前專案載入的指示檔（<code>CLAUDE.md</code>、匯入檔、skill、commands、subagents、規則檔）；使用者層的 <code>~/.claude</code> 也會審，但會標明「影響所有專案」。</li>
+<li><strong>交出兩份東西</strong>：審查報告（每項有 <code>file:line</code>、模式、為什麼過時、信心高中低、建議動作）和建議 diff。<strong>只有請求明講要套用（例如「幫我清理」）才會改檔</strong>，這次沒改任何檔案。</li>
+<li><strong>刻意不讀</strong> settings、<code>.mcp.json</code>、<code>~/.claude.json</code>、credentials，因為可能有金鑰。</li>
+<li><strong>會檢查指示檔裡寫的路徑是否還存在、兩份指示檔是否互相矛盾</strong>；乾淨的設定會得到「建議 diff 為空」，這是正常結果，不是漏做。</li>
+<li>實際跑在本知識庫的結果：整體乾淨，高信心項目只有兩處「文件對不上」（專案 <code>CLAUDE.md</code> 說改 <code>_skill/</code>，載入的舊版 skill 副本寫「<code>_skill/</code> 不要動」；同步副本比 repo 內的新版舊），其餘為低信心旗標，建議 diff 為空。</li>
+</ul>
+<h2>怎麼解讀報告</h2>
+<ul>
+<li><strong>旗標（flag）不等於要改</strong>：涉及授權規則、或檔案在專案外（例如 <code>~/.claude</code>）的項目，只會旗標、不提編輯，由使用者決定。</li>
+<li>信心「高」是指被專案本身證實（路徑不存在、兩份檔案規則相反）；「低」只是看起來像舊寫法，不要照著刪。</li>
+<li>重複但互相一致的內容（例如 <code>CLAUDE.md</code> 的「最低防線」與規則檔重複）會被保留，不算問題。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>argument-hint</td>
+<td>參數提示</td>
+<td>skill 的 frontmatter 欄位，在自動補全時顯示預期參數，不影響參數怎麼傳。</td>
+</tr>
+<tr>
+<td>prompt-audit</td>
+<td>提示詞稽核</td>
+<td><code>/doctor</code> 的子功能，檢查設定裡過時或衝突的指示。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li>網路上看到的「指令加參數」寫法，先對照官方 Commands 頁，因為不同版本的參數會增減。</li>
+<li>找不到官方說明的參數行為（會不會改檔、路徑怎麼寫），標「未確認」，先小範圍試，不要假設。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Claude-Code-%E6%96%9C%E7%B7%9A%E6%8C%87%E4%BB%A4%E5%8F%83%E6%95%B8%E7%B8%BD%E8%A1%A8/" rel="noopener">Claude Code 斜線指令參數總表</a>：所有有參數的指令一覽</li>
+<li><a href="../../../notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">Plugin、Hook、Skill 與 Connector 的差別</a>：<code>/doctor</code> 本身是內建的 bundled skill</li>
+<li><a href="../../../notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D/" rel="noopener">Claude Skill 載入與可見範圍</a>：斜線指令清單與 skill 的關係</li>
+<li><a href="../../../notes/claude/Claude-Code-%E7%B5%82%E7%AB%AF%E6%A9%9F%E7%89%88%E6%9B%B4%E6%96%B0-%E8%87%AA%E5%8B%95%E6%9B%B4%E6%96%B0%E8%88%87%E6%9B%B4%E6%96%B0%E7%B4%80%E9%8C%84%E6%AC%84%E4%BD%8D/" rel="noopener">Claude Code 終端機版更新：自動更新與 Last update attempt 欄位</a>：<code>claude doctor</code> 更新欄位怎麼解讀</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-17：建立（來源：官方 Commands 與 Skills 頁、本機對話）</li>
+<li>2026-11-18：補實測結果：背後是 claude-api skill 的 prompt-audit、不互動、預設只出報告與建議 diff、不會自己改檔；<code>[path]</code> 仍未實測</li>
+<li>2026-12-01：加上相關筆記「Claude Code 終端機版更新」</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Code-%E6%96%9C%E7%B7%9A%E6%8C%87%E4%BB%A4%E7%9A%84%E5%8F%83%E6%95%B8-%E6%80%8E%E9%BA%BC%E6%9F%A5-doctor-prompt-audit.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

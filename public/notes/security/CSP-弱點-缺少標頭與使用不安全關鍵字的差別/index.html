@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSP 弱點：缺少標頭與使用不安全關鍵字的差別｜WhoTiger</title>
+<meta name="description" content="「Missing Content-Security-Policy HTTP Header」是根本沒送 CSP；「R0279 CSP Uses Unsafe Keyword Value(s)」是有送 CSP，但裡面寫了 &#x27;unsafe-inline&#x27;、&#x27;unsafe-eval&#x27; 把防護打開了。兩者同屬 HTTP 安全標頭">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#security">資安</a></div>
+<h1>CSP 弱點：缺少標頭與使用不安全關鍵字的差別</h1>
+<div class="meta">資安・建立 2026-11-17・更新 2026-12-09</div>
+<div class="tags"><span>#security</span><span>#csp</span><span>#http-header</span><span>#xss</span><span>#弱點掃描</span></div>
+<div class="summary">「Missing Content-Security-Policy HTTP Header」是<strong>根本沒送 CSP</strong>；「R0279 CSP Uses Unsafe Keyword Value(s)」是<strong>有送 CSP，但裡面寫了 <code>'unsafe-inline'</code>、<code>'unsafe-eval'</code></strong> 把防護打開了。兩者同屬 HTTP 安全標頭，但成立條件與修法不同，報告裡要分開寫。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p><strong>AI 引用的資料：</strong> 對話引用了 MDN 等頁面，但分享頁只有按鈕、沒有網址。官方說明可查 MDN 的 CSP 頁：<a href="https://developer.mozilla.org/zh-TW/docs/Web/HTTP/CSP" rel="noopener">https://developer.mozilla.org/zh-TW/docs/Web/HTTP/CSP</a>（Claude 補充）。</p>
+<h2>核心觀念</h2>
+<h3>兩種弱點比較</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>比較</th>
+<th>Missing CSP Header</th>
+<th>R0279 CSP Uses Unsafe Keyword Value(s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CSP 標頭存在嗎</td>
+<td><strong>不存在</strong></td>
+<td><strong>存在</strong></td>
+</tr>
+<tr>
+<td>問題</td>
+<td>伺服器回應沒有 <code>Content-Security-Policy</code></td>
+<td>政策裡允許了不安全的行為</td>
+</tr>
+<tr>
+<td>典型特徵</td>
+<td>Response Headers 找不到 CSP</td>
+<td>出現 <code>'unsafe-inline'</code>、<code>'unsafe-eval'</code></td>
+</tr>
+<tr>
+<td>影響</td>
+<td>少了一層防護</td>
+<td>防護被削弱</td>
+</tr>
+<tr>
+<td>修法</td>
+<td><strong>新增</strong> CSP</td>
+<td><strong>修改</strong>既有 CSP，拿掉 unsafe 關鍵字、限縮來源</td>
+</tr>
+<tr>
+<td>報告分類</td>
+<td>安全標頭缺失</td>
+<td>安全標頭設定不當</td>
+</tr>
+</tbody>
+</table></div>
+<p>兩者都會讓 XSS 的風險變高，但<strong>光有這兩項不能證明網站真的有可利用的 XSS</strong>。</p>
+<h3>判讀範例</h3>
+<p>假設網站回應的標頭是（示範值）：</p>
+<pre><code class="language-http">Content-Security-Policy: default-src 'self' 'unsafe-inline' 'unsafe-eval'
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>設定值</th>
+<th>意思</th>
+<th>問題</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>'self'</code></td>
+<td>只允許同一個來源</td>
+<td>本身沒問題，問題在後面兩個關鍵字</td>
+</tr>
+<tr>
+<td><code>'unsafe-inline'</code></td>
+<td>允許頁面內嵌的 <code>&lt;script&gt;</code>、<code>style</code></td>
+<td>被注入的內嵌腳本也能執行</td>
+</tr>
+<tr>
+<td><code>'unsafe-eval'</code></td>
+<td>允許 <code>eval()</code> 等把字串當程式執行</td>
+<td>惡意字串可能被執行</td>
+</tr>
+</tbody>
+</table></div>
+<p>所以：Missing CSP <strong>不成立</strong>（標頭存在）；R0279 <strong>成立</strong>。</p>
+<h3>修法方向</h3>
+<p>較嚴格的基本範例：</p>
+<pre><code class="language-http">Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'self'
+</code></pre>
+<p>但<strong>不能直接套</strong>：原本用內嵌腳本、第三方 CDN、動態執行程式碼的功能會壞掉。建議順序：</p>
+<ol>
+<li>用 <strong>nonce 或 hash</strong> 只放行必要的內嵌腳本，取代 <code>'unsafe-inline'</code>。</li>
+<li>先用 <code>Content-Security-Policy-Report-Only</code> 標頭試跑（只回報、不阻擋），觀察會擋到什麼。</li>
+<li>確認沒問題再改成正式的 <code>Content-Security-Policy</code>。</li>
+</ol>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CSP（Content-Security-Policy）</td>
+<td>內容安全政策</td>
+<td>伺服器用 HTTP 標頭告訴瀏覽器：哪些來源的腳本、樣式、圖片可以載入或執行。</td>
+</tr>
+<tr>
+<td>XSS（Cross-Site Scripting）</td>
+<td>跨網站指令碼攻擊</td>
+<td>攻擊者把惡意腳本注入網頁，在其他使用者的瀏覽器執行。</td>
+</tr>
+<tr>
+<td><code>'unsafe-inline'</code></td>
+<td>允許內嵌</td>
+<td>CSP 關鍵字，允許頁面中直接寫的腳本與樣式。</td>
+</tr>
+<tr>
+<td><code>'unsafe-eval'</code></td>
+<td>允許 eval</td>
+<td>CSP 關鍵字，允許 <code>eval()</code>、<code>new Function()</code> 等把字串當程式。</td>
+</tr>
+<tr>
+<td>nonce</td>
+<td>一次性隨機值</td>
+<td>每次回應產生的隨機字串，只有帶相同 nonce 的內嵌腳本可以執行。</td>
+</tr>
+<tr>
+<td>Report-Only</td>
+<td>僅回報模式</td>
+<td><code>Content-Security-Policy-Report-Only</code> 標頭，違規只記錄不阻擋，用來試新政策。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p>在 PowerShell 看網站有沒有送 CSP（補充，非來源內容）：</p>
+<pre><code class="language-powershell">curl.exe -sI https://www.example.com/ | Select-String -Pattern "content-security-policy"
+</code></pre>
+<p>沒有輸出 → 可能屬於 Missing CSP；有輸出且含 <code>unsafe-inline</code>／<code>unsafe-eval</code> → 屬於 R0279。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li>不要因為都跟 CSP 有關就合併成一項；兩者可放在同一個「HTTP Security Headers」大類下，但弱點名稱與修法要分開寫。</li>
+<li>掃描截圖只代表<strong>截圖當時</strong>的設定，正式報告要重新抓一次。</li>
+<li><code>R0279</code> 是掃描工具給的規則編號，看起來像 Invicti（前身 Netsparker）的編號格式（未查證）。</li>
+<li>這份是 ChatGPT 的說明，CSP 的基本概念與 MDN 一致；重要判斷可點 MDN 連結查證。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/security/%E6%9C%AC%E6%A9%9F-server-%E5%8F%AA%E7%B6%81-127.0.0.1-%E9%82%84%E4%B8%8D%E5%A4%A0-%E7%B0%A1%E5%96%AE%E8%AB%8B%E6%B1%82%E8%88%87-DNS-rebinding/" rel="noopener">本機 server 只綁 127.0.0.1 還不夠：瀏覽器簡單請求與 DNS rebinding</a>：同樣是瀏覽器端的安全機制，這份講網頁能對本機服務送出什麼請求</li>
+<li><a href="../../../notes/network/IP-%E5%8F%8D%E6%9F%A5%E7%B6%B2%E5%9F%9F%E8%88%87-PTR-%E7%B4%80%E9%8C%84%E6%9F%A5%E8%A9%A2/" rel="noopener">IP 反查網域與 PTR 紀錄查詢</a>：用 IP 找對應網域的方法</li>
+<li><a href="../../../notes/security/TLS-%E7%89%88%E6%9C%AC%E6%AA%A2%E6%B8%AC-Windows-%E4%B8%8A%E7%94%A8-curl-%E8%88%87-Nmap/" rel="noopener">TLS 版本檢測：Windows 上用 curl 與 Nmap 確認網站仍啟用舊版 TLS</a>：TLS 舊版協定與加密套件的檢查方法</li>
+<li><a href="../../../notes/deploy/Streamlit-%E6%94%B9%E6%88%90%E9%9D%9C%E6%85%8B%E7%B6%B2%E7%AB%99-%E5%88%86%E4%BA%AB%E9%A0%90%E8%A6%BD%E6%A8%99%E7%B1%A4-Caddy-%E8%88%87%E5%85%A9%E9%9A%8E%E6%AE%B5%E5%BB%BA%E7%BD%AE/" rel="noopener">Streamlit 改成靜態網站：分享預覽標籤、Caddy 與兩階段建置</a>：CSP 擋行內 style 的實例</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-17：建立（來源：ChatGPT 對話（標題未公開）前半段）</li>
+<li>2026-12-09：加入相關筆記「Streamlit 改成靜態網站：分享預覽標籤、Caddy 與兩階段建置」</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/security/CSP-%E5%BC%B1%E9%BB%9E-%E7%BC%BA%E5%B0%91%E6%A8%99%E9%A0%AD%E8%88%87%E4%BD%BF%E7%94%A8%E4%B8%8D%E5%AE%89%E5%85%A8%E9%97%9C%E9%8D%B5%E5%AD%97%E7%9A%84%E5%B7%AE%E5%88%A5.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

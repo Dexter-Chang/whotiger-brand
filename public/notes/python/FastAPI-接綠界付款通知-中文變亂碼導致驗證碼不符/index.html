@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FastAPI 接綠界付款通知：中文變亂碼導致驗證碼不符｜WhoTiger</title>
+<meta name="description" content="綠界的付款通知把中文（RtnMsg 交易成功）用未經網址編碼的 UTF-8 送來，Starlette 的 request.form() 用 Latin-1 解讀成亂碼，CheckMacValue 因此對不上；改成讀原始內容、自己用 UTF-8 解析就好了。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#python">Python</a></div>
+<h1>FastAPI 接綠界付款通知：中文變亂碼導致驗證碼不符</h1>
+<div class="meta">Python・建立 2026-12-09</div>
+<div class="tags"><span>#fastapi</span><span>#starlette</span><span>#ecpay</span><span>#綠界</span><span>#編碼</span><span>#utf-8</span><span>#webhook</span><span>#除錯</span></div>
+<div class="summary">綠界的付款通知把中文（<code>RtnMsg</code> 交易成功）用未經網址編碼的 UTF-8 送來，Starlette 的 <code>request.form()</code> 用 Latin-1 解讀成亂碼，CheckMacValue 因此對不上；改成讀原始內容、自己用 UTF-8 解析就好了。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>綠界付款後的兩條回傳路線</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>路線</th>
+<th>誰送</th>
+<th>用途</th>
+<th>demo 的處理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OrderResultURL</code></td>
+<td>使用者的瀏覽器</td>
+<td>付款完把人導回結果頁</td>
+<td>標成「瀏覽器已返回、等伺服器確認」</td>
+</tr>
+<tr>
+<td><code>ReturnURL</code></td>
+<td><strong>綠界的伺服器</strong></td>
+<td>正式通知付款結果，附 CheckMacValue</td>
+<td>驗證通過才改成 <code>paid</code>，要回 `1</td>
+</tr>
+</tbody>
+</table></div>
+<p>瀏覽器那條不可信（使用者可以偽造），所以只有伺服器通知驗證通過才算付款成功。</p>
+<h3>CheckMacValue 是什麼</h3>
+<p>綠界和商店之間的<strong>簽章</strong>：把所有欄位依名稱排序、前後加上 HashKey／HashIV、網址編碼後轉小寫，再做 SHA256。收到通知時用同一把金鑰重算一次，相同才相信「真的是綠界送的、內容沒被改」。它和付款時輸入的 OTP（確認卡主本人）是兩回事。<strong>任何一個欄位的值差一個字，結果就完全不同。</strong></p>
+<h3>這次的根本原因</h3>
+<ul>
+<li>綠界通知裡 <code>RtnMsg</code> 的值是「交易成功」，以<strong>未經網址編碼的 UTF-8 原始位元組</strong>放在表單內容中（不是 <code>%E4%BA%A4…</code>）。</li>
+<li>Starlette（FastAPI 底層）的 <code>request.form()</code> 解析 <code>application/x-www-form-urlencoded</code> 時，把未編碼的位元組當 Latin-1 解讀，中文變成 <code>äº¤æ\x98\x93æ\x88\x90å\x8a\x9f</code>。</li>
+<li>demo 拿亂碼算驗證碼 → 和綠界的不同 → 回 400 → 訂單永遠停在 <code>payment_processing</code>。</li>
+</ul>
+<h3>修法</h3>
+<pre><code class="language-python">from urllib.parse import parse_qsl
+
+body = await request.body()
+form_data = dict(parse_qsl(body.decode("utf-8", errors="replace"), keep_blank_values=True))
+</code></pre>
+<ul>
+<li>自己讀原始內容並明確用 UTF-8 解碼；已網址編碼與未編碼的中文都能正確解析。</li>
+<li><code>keep_blank_values=True</code> 一定要加：綠界會送很多空欄位（<code>StoreID=</code> 等），它們也參與驗證碼計算，被丟掉一樣會對不上。</li>
+</ul>
+<h2>除錯過程（怎麼找到的）</h2>
+<ol>
+<li><strong>先確認問題在哪一段</strong>：demo 頁顯示瀏覽器已返回（Browser return: Received），但狀態停在 <code>payment_processing</code>；Railway Deploy Logs 篩 <code>webhooks</code> 看到綠界的 <code>POST …/webhooks/ecpay/return</code> 回 400，確定是通知被擋。</li>
+<li><strong>排除金鑰與演算法</strong>：用綠界 QueryTradeInfo（查詢訂單）API 拿到綠界簽好的真實資料，demo 的函式算出的驗證碼一致 → 金鑰、排序、編碼規則都對。</li>
+<li><strong>本機模擬卻抓不到</strong>：自己組的測試資料中文是網址編碼過的，框架解析正常；而且「自己簽、自己驗」本來就一定會過，模擬不出和第三方之間的差異。</li>
+<li><strong>加診斷紀錄</strong>：驗證失敗時記下所有欄位、雙方驗證碼（遮蔽 Email、不記金鑰），再付一次款，紀錄裡看到 <code>RtnMsg</code> 是亂碼。</li>
+<li><strong>用實際資料證實</strong>：把 <code>RtnMsg</code> 換回「交易成功」重算，等於綠界提供的值；用亂碼算，正好等於 demo 自己算出的錯誤值。本機用舊解析方式處理同樣內容，也重現一模一樣的亂碼。</li>
+<li>修正後加測試（未編碼 UTF-8、網址編碼、錯誤驗證碼三種），再付一次款，狀態變成 <code>paid</code>、<code>rtn_msg</code> 為「交易成功」。</li>
+</ol>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CheckMacValue</td>
+<td>綠界檢查碼</td>
+<td>綠界與商店之間用共用金鑰算出的簽章，用來確認通知真偽與內容完整。</td>
+</tr>
+<tr>
+<td>ReturnURL</td>
+<td>付款結果通知網址</td>
+<td>綠界伺服器付款完成後主動 POST 結果的網址，商店要回 `1</td>
+</tr>
+<tr>
+<td>mojibake</td>
+<td>亂碼</td>
+<td>文字用 A 編碼存、卻用 B 編碼讀，例如 UTF-8 被當 Latin-1 讀。</td>
+</tr>
+<tr>
+<td>Latin-1（ISO-8859-1）</td>
+<td>西歐字元編碼</td>
+<td>一個位元組對一個字元，任何位元組都「讀得出來」，所以錯讀時不會報錯、只會變亂碼。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>對外部服務的整合，只測「頁面打得開」不夠</strong>：這個 demo 首頁、建立訂單、付款頁全都正常，問題只在付款後第三方回呼的那一步，要實際走完一次付款才看得到。</li>
+<li><strong>驗證失敗卻什麼都不記錄，等於沒有線索</strong>：webhook 被拒時至少要記錄欄位與雙方算出的值（敏感欄位遮蔽、不記金鑰），否則只能猜。</li>
+<li><strong>「自己簽、自己驗」的測試抓不到對方的格式差異</strong>：要拿第三方真實送來的資料（或官方查詢 API 的回應）來比對。</li>
+<li><strong>Latin-1 錯讀不會拋例外</strong>：任何位元組都能被 Latin-1 解成字元，所以不會當掉，只會默默算錯；和 <a href="../../../notes/python/pandas-3-%E5%AD%97%E4%B8%B2%E6%AC%84%E4%BD%8D%E7%9A%84%E7%BC%BA%E5%80%BC%E8%AE%8A-NaN-not-%E5%88%A4%E6%96%B7%E5%A4%B1%E6%95%88/" rel="noopener">pandas 3 缺值變 NaN</a> 一樣是「沒當掉但結果錯了」。</li>
+<li>綠界通知裡的 <code>RtnMsg</code> 是中文「交易成功」；使用者瀏覽器返回時（OrderResultURL）demo 記到的則是英文 <code>Succeeded</code>（兩者來源不同，這次觀察到的現象）。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/deploy/Railway-%E9%83%A8%E7%BD%B2-GitHub-%E8%87%AA%E5%8B%95%E9%83%A8%E7%BD%B2-Dockerfile-%E8%88%87%E8%87%AA%E8%A8%82%E7%B6%B2%E5%9F%9F/" rel="noopener">Railway 部署：GitHub 自動部署、Dockerfile 與自訂網域</a>：同一個 demo 先前因 <code>PUBLIC_BASE_URL</code> 沒設，回傳網址指向 127.0.0.1</li>
+<li><a href="../../../notes/python/pandas-3-%E5%AD%97%E4%B8%B2%E6%AC%84%E4%BD%8D%E7%9A%84%E7%BC%BA%E5%80%BC%E8%AE%8A-NaN-not-%E5%88%A4%E6%96%B7%E5%A4%B1%E6%95%88/" rel="noopener">pandas 3 字串欄位的缺值變 NaN：not 判斷失效</a>：同樣是程式沒當掉、結果卻錯的例子</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-09：建立（來源：Claude 對話（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/python/FastAPI-%E6%8E%A5%E7%B6%A0%E7%95%8C%E4%BB%98%E6%AC%BE%E9%80%9A%E7%9F%A5-%E4%B8%AD%E6%96%87%E8%AE%8A%E4%BA%82%E7%A2%BC%E5%B0%8E%E8%87%B4%E9%A9%97%E8%AD%89%E7%A2%BC%E4%B8%8D%E7%AC%A6.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

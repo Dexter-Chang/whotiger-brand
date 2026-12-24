@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 答案太普通：問題常在提問，「深度提問設計師」Skill 的做法｜WhoTiger</title>
+<meta name="description" content="作者認為 AI 答案普通，常是因為只丟了「任務」、沒想過任務背後該問的問題；她做了一個 Skill，先把問題想深、整理成提示詞，再交給 AI 執行。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
+<h1>AI 答案太普通：問題常在提問，「深度提問設計師」Skill 的做法</h1>
+<div class="meta">AI・建立 2026-11-19・更新 2026-11-29</div>
+<div class="tags"><span>#ai</span><span>#提問設計</span><span>#prompt</span><span>#skill</span><span>#一天一AI</span></div>
+<div class="summary">作者認為 AI 答案普通，常是因為只丟了「任務」、沒想過任務背後該問的問題；她做了一個 Skill，先把問題想深、整理成提示詞，再交給 AI 執行。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>電子報（Gmail 收到）</td>
+<td>《一天一AI》日報，作者惟珊，2026-11-16</td>
+<td>2026-11-19</td>
+<td><a href="https://1day1ai.bnextmedia.com.tw/workflows/deep-question-designer" rel="noopener">信中的工作流頁面</a></td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>內容來自使用者信箱裡的電子報全文；該 Skill 本體在「一天一AI PRO」付費會員區，本筆記沒有看過 Skill 內容，只整理信中對它的描述。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>論點：限制 AI 表現的常是提問</h3>
+<ul>
+<li>大家都開始用 AI，做出來的東西會不會越來越像？作者的看法是：<strong>很多時候是提問限制了 AI</strong>。</li>
+<li>常見狀況：只叫 AI「完成某任務」，沒想過完成這個任務還有哪些值得思考的角度。</li>
+</ul>
+<h3>做法：先想深，再執行（三段）</h3>
+<ol>
+<li><strong>想深想廣</strong>：把使用者貼上的任務，補成幾類問題——
+<ul>
+<li>這個任務還有哪些關鍵值得多問？</li>
+<li>專業工作者會補上哪些判斷？</li>
+<li>該先找什麼資料、用什麼方法？</li>
+<li>怎麼檢查成果真的有用？</li>
+</ul>
+</li>
+<li><strong>整理成完整提示詞</strong>：把上述思考寫成一段可直接複製的提示詞。</li>
+<li><strong>人確認方向後才執行</strong>：使用者看過、必要時修改，再請 AI 照著做。</li>
+</ol>
+<pre><code class="language-mermaid">flowchart LR
+  A[原始任務] --&gt; B[深度提問設計師&lt;br/&gt;補角度、判斷、資料、驗證]
+  B --&gt; C[完整提示詞]
+  C --&gt; D{人確認方向}
+  D --&gt;|修改| C
+  D --&gt;|OK| E[AI 執行原任務]
+</code></pre>
+<p><em>圖說：</em> 與直接把任務丟給 AI 的差別，是中間多了「想深」與「人確認」兩步。</p>
+<h3>作者的實測：規劃直播宣傳</h3>
+<p>題目：「規劃下一場一天一AI 直播的宣傳，主題是如何打造你的 AI 助理」。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>沒用 Skill</th>
+<th>用了 Skill</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>思考起點</td>
+<td>要做哪些宣傳素材</td>
+<td>這場直播帶觀眾打造什麼助理、能幫他們完成哪件具體工作</td>
+</tr>
+<tr>
+<td>結果</td>
+<td>11 個部分的完整企劃（含短影音腳本、社群排程）；完整，但直接朝「完成企劃」走</td>
+<td>先釐清目標與受眾差異，再比較 2～3 種宣傳切角、安排節奏、設計驗證方式</td>
+</tr>
+</tbody>
+</table></div>
+<p>重點：<strong>問題從「怎麼規劃宣傳」下移一層，變成「怎麼吸引到真正適合的觀眾」</strong>。作者說，面對自己不擅長的任務，這像一位思考夥伴，補上原本沒想到的角度。</p>
+<h3>使用方式（信中描述）</h3>
+<ul>
+<li>登入一天一AI PRO 下載 zip。</li>
+<li>Claude 網頁版：設定 → Skills → 新增 → 上傳 Skill → 上傳 zip。</li>
+<li>ChatGPT 付費版：外掛程式 → 技能 → 從電腦上傳 → 上傳 zip。</li>
+<li>開新對話，輸入「/」或「@」叫出，貼上原本的任務。</li>
+<li>作者提醒：它幫你想深，<strong>資料仍要自己補</strong>；產生的提示詞可依真實需求修改。</li>
+</ul>
+<h2>自己寫類似 skill 的設計（補充，非來源內容）</h2>
+<p>2026-11-19 依這篇的概念自寫了 <code>deep-question</code> skill，原始檔在 <code>C:\Projects\&lt;project&gt;</code>（獨立 git repo）。設計時做的判斷：</p>
+<ul>
+<li>
+<p><strong>定位</strong>：和另一個自寫 skill 分開。那份管「交代工作給 AI」（分級、驗收、成本），這份只管日常提問的「想深＋產出提示詞」；想深的四個問題直接沿用它的「往下挖一層」，兩邊框架一致。</p>
+</li>
+<li>
+<p><strong>觸發</strong>：AI 可以自己判斷要不要用，使用者也能叫用（不加 <code>disable-model-invocation</code>）。只讓使用者叫用太被動；只讓 AI 判斷又容易把簡單問題放大。</p>
+</li>
+<li>
+<p><strong>兩種力道</strong>：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>使用者叫用</th>
+<th>AI 自己判斷</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>做法</td>
+<td>完整模式：判斷值不值得 → 追問 ≤3 題 → 想深 → 固定格式＋提示詞 → 等確認</td>
+<td>輕量模式：點出 1～2 個關鍵，問要不要先加深</td>
+</tr>
+<tr>
+<td>判斷錯的成本</td>
+<td>低（使用者自己要的）</td>
+<td>只多一句話</td>
+</tr>
+</tbody>
+</table></div>
+</li>
+<li>
+<p><strong>共同根源</strong>：日報「沒用 Skill」那組，和「skill 亂觸發」是同一個毛病——沒先判斷這件事需要多少，就照固定流程全力做；一個加在答案，一個加在提問。所以完整模式的第一步也是「先判斷值不值得加深」。</p>
+</li>
+<li>
+<p><strong>關掉的方法</strong>：使用者說「直接做／不用加深」後，同一個對話不再自動觸發。</p>
+</li>
+<li>
+<p><strong>測試</strong>：除了比較結果好不好（A/B），還要測「該不該觸發」：10 題應觸發、10 題不應觸發、3 題明確叫用，題目在 <code>tests/trigger-cases.md</code>。自動觸發靠 AI 判斷，不像 hook 保證執行。</p>
+</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>深度提問設計師</td>
+<td>—</td>
+<td>一天一AI PRO 的 Skill，先替任務補問題與驗證方式，輸出完整提示詞。</td>
+</tr>
+<tr>
+<td>提問設計</td>
+<td>prompt design</td>
+<td>在丟給 AI 之前，先想清楚目標、受眾、資料、驗證，再寫成提示詞。</td>
+</tr>
+<tr>
+<td>一天一AI PRO</td>
+<td>—</td>
+<td>數位時代旗下《一天一AI》的付費會員方案，提供可下載的 Skill 工作流。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>觀念通用，不必買 Skill 才能做</strong>（補充，非來源內容）：「先釐清目標、受眾、資料來源、驗證方式，再動工」和使用者既有的工程流程（先規格、後實作）與另一個自寫 skill 的交代單／驗收方式是同一類做法，可以自己寫一個類似的 skill。</li>
+<li><strong>這封信同時是行銷信</strong>：主要目的是推年度會員。實測只有單一案例、沒有量化比較，不能證明「提問更深就一定產出更好」；「完整」與「更適合」也不是同一件事，判斷仍靠自己。</li>
+<li>「人確認方向」這一步是重點：想深的結果也可能偏題，先看提示詞再執行，比直接信任更穩。</li>
+<li>付費 Skill 的內容、版本與價格沒有查證（未查證）。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/%E6%99%BA%E6%85%A7%E9%80%9A%E8%86%A8-AI-%E6%99%82%E4%BB%A3%E5%93%AA%E4%BA%9B%E8%83%BD%E5%8A%9B%E5%8F%8D%E8%80%8C%E6%9B%B4%E5%80%BC%E9%8C%A2/" rel="noopener">智慧通膨：AI 時代哪些能力反而更值錢</a>：談 AI 時代人的判斷與品味為何更值錢，可與「問對問題」互相對照</li>
+<li><a href="../../../notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D/" rel="noopener">Claude Skill 載入與可見範圍</a>：上傳 zip 後，Skill 在哪些對話看得到</li>
+<li><a href="../../../notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95/" rel="noopener">跨平台通用的 Skill 寫法</a>：想自己寫類似 skill 時的檢查清單</li>
+<li><a href="../../../notes/claude/%E6%8A%8A%E5%80%8B%E4%BA%BA-skill-%E5%81%9A%E6%88%90%E5%8F%AF%E5%88%86%E4%BA%AB%E7%9A%84-plugin-%E5%81%9A%E6%B3%95%E8%88%87%E6%B8%AC%E8%A9%A6/" rel="noopener">把個人 skill 做成可分享的 plugin：做法與測試</a>：用 <code>claude -p</code> 測 skill 會不會自動觸發的方法</li>
+<li><a href="../../../notes/ai/%E5%85%88%E5%95%8F%E5%B0%8D%E5%95%8F%E9%A1%8C-%E5%95%8F%E9%A1%8C%E8%A6%8F%E6%A0%BC%E6%9B%B8%E8%88%87%E6%80%9D%E8%80%83%E7%BF%92%E6%85%A3/" rel="noopener">先問對問題：問題規格書與思考習慣</a>：同樣是先把問題想深：問題規格書與思考習慣</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-19：建立（來源：使用者 Gmail 收到的《一天一AI》日報 2026-11-16）</li>
+<li>2026-11-19：加入自寫 <code>deep-question</code> skill 的設計判斷（來源：同一個 Claude Code 對話）</li>
+<li>2026-11-29：相關筆記加上〈先問對問題：問題規格書與思考習慣〉</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/AI-%E7%AD%94%E6%A1%88%E5%A4%AA%E6%99%AE%E9%80%9A-%E5%95%8F%E9%A1%8C%E5%9C%A8%E6%8F%90%E5%95%8F-%E6%B7%B1%E5%BA%A6%E6%8F%90%E5%95%8F%E8%A8%AD%E8%A8%88%E5%B8%AB-Skill.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

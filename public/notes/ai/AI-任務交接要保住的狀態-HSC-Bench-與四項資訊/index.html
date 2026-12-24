@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 任務交接要保住的狀態：HSC-Bench 與四項資訊｜WhoTiger</title>
+<meta name="description" content="換對話或換 AI 接手時，給接手方一份結構化的交接狀態，比只給最近的對話紀錄更能找回證據、接著做對。交接至少要寫清楚四件事：已完成的操作、仍有效的授權、證據與檔案放在哪、接手後第一步。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
+<h1>AI 任務交接要保住的狀態：HSC-Bench 與四項資訊</h1>
+<div class="meta">AI・建立 2026-11-28・更新 2026-12-07</div>
+<div class="tags"><span>#交接</span><span>#handoff</span><span>#記憶</span><span>#日誌</span></div>
+<div class="summary">換對話或換 AI 接手時，給接手方一份結構化的交接狀態，比只給最近的對話紀錄更能找回證據、接著做對。交接至少要寫清楚四件事：已完成的操作、仍有效的授權、證據與檔案放在哪、接手後第一步。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>論文（預印本）</td>
+<td>Benchmarking Task Takeover Across Agent Handoffs（HSC-Bench，arXiv:2610.36523，2026-10-27）</td>
+<td>2026-11-28 讀摘要</td>
+<td><a href="https://arxiv.org/abs/2610.36523" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>線索來自一份 AI 產生的研究週報。論文只讀了摘要。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>論文摘要確認到的部分</h3>
+<p>HSC-Bench 是「Handoff State Continuity Benchmark」（交接狀態延續基準）的縮寫。摘要寫到：</p>
+<ul>
+<li>1,039 題，六個接手模型。</li>
+<li>給接手方<strong>結構化的交接狀態</strong>後，每個模型找回 repo 裡證據的能力都變好；接著做下去的表現「多數模型」進步。</li>
+</ul>
+<p>週報另外寫了「六個裡有五個續做進步」「在相同可見 token 數下，和近期逐字稿比較」「續做題用合成案例」，<strong>這三點摘要裡都沒有</strong>，可能在全文裡，但沒有查證。</p>
+<h3>為什麼是這四項</h3>
+<p>週報從這個結果歸納出交接要保住四項資訊，對照這個知識庫既有的做法很合用：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>資訊</th>
+<th>缺了會怎樣</th>
+<th>自己工作日誌的對應欄位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>已完成的操作</td>
+<td>接手方重做，或以為還沒做</td>
+<td>做了什麼</td>
+</tr>
+<tr>
+<td>仍有效的授權</td>
+<td>接手方越權，或明明核准過又停下來問</td>
+<td>核准（2026-11-28 新增）</td>
+</tr>
+<tr>
+<td>證據與檔案的位置</td>
+<td>找不到依據、只能憑印象</td>
+<td>做了什麼裡的路徑、關鍵字</td>
+</tr>
+<tr>
+<td>接手後第一步</td>
+<td>不知道從哪裡開始</td>
+<td>下一步</td>
+</tr>
+</tbody>
+</table></div>
+<p>其中「仍有效的授權」最容易漏：一般進度紀錄會寫做了什麼、下一步，但「使用者這次核准了什麼、範圍到哪、之後還算不算數」常常只留在對話裡。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HSC-Bench</td>
+<td>交接狀態延續基準</td>
+<td>測 AI 接手別人做到一半的任務時，能不能找回證據、接著做對的評測集。</td>
+</tr>
+<tr>
+<td>structured handoff</td>
+<td>結構化交接</td>
+<td>用固定欄位寫交接狀態，而不是直接把對話紀錄丟給接手方。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li>這個知識庫早就在做結構化交接（跨 AI 交接檔、進度紀錄、工作日誌）；論文給的是「這樣做比貼對話紀錄好」的佐證，以及「授權要另外寫清楚」的提醒。</li>
+<li>合成案例上的結果不等於真實環境：附件權限、檔案完整性、Windows 上兩個 AI 互相接手，要另外實測。這類雙向接手測試另外做。</li>
+<li>週報的轉述比摘要多了細節，引用時以原文為準，沒查到的寫「未查證」。</li>
+<li><strong>實測（2026-12-07）：</strong> 同一個講座任務，從 ChatGPT 換到 Claude。只貼最後一段文案的 Claude 產出很多、還主動查到免費版 Google Meet 多人會議 60 分鐘上限，但自行重排了已定案的大綱、想改已定案的報名表；貼交接單的 Claude 正確複述進度與「還沒同意寄信、發布」，第一步只問一個問題。交接單換來的是「不越權、不改定案」，不一定是產出量；兩者可搭配：先對齊，再請它找交接單沒提到的風險。只做一次，不是嚴謹實驗。</li>
+<li><strong>最常見的人為錯誤是貼錯東西。</strong> 實測時第一次把「請 ChatGPT 填寫的提示詞＋空白模板」當成交接單貼過去；接手的 Claude 說看不到內容、沒有亂猜。貼之前看一眼「已完成的操作」有沒有寫出內容。</li>
+<li><strong>AI 寫的草稿會夾帶沒討論過的事實</strong>（實測：文案自己加了「免費」），交接單要把它標成「未定」，不能當成已同意。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/Skill-%E8%B7%A8-Harness-%E5%8F%AF%E6%94%9C%E8%88%87%E8%A9%95%E6%B8%AC-%E8%BC%89%E5%85%A5%E4%BD%8D%E7%BD%AE%E8%88%87%E5%9B%BA%E5%AE%9A%E9%A9%97%E6%94%B6/" rel="noopener">Skill 跨 Harness 可攜與評測：載入位置與固定驗收</a>：來自同一個對話、同一份週報</li>
+<li><a href="../../../notes/ai/Hermes-Agent-%E8%A8%98%E6%86%B6%E8%88%87-Skill-%E6%A9%9F%E5%88%B6-%E5%B8%B8%E9%A7%90%E8%A8%98%E6%86%B6%E6%AA%94-%E6%AD%B7%E5%8F%B2%E6%90%9C%E5%B0%8B%E8%88%87%E6%A0%B8%E5%87%86%E8%A8%AD%E5%AE%9A/" rel="noopener">Hermes Agent 的記憶與 Skill 機制：常駐記憶檔、歷史搜尋與核准設定</a>：常駐記憶加可搜尋歷史</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-28：建立（來源：HSC-Bench 論文摘要、Claude 對話（標題未公開））</li>
+<li>2026-11-29：補上週報的產生平台（ChatGPT，使用者確認）</li>
+<li>2026-12-07：相關筆記調整</li>
+<li>2026-12-07：心得補上 ChatGPT→Claude 交接實測結果、貼錯交接單與 AI 夾帶事實兩個坑（來源：<code>C:\Projects\&lt;project&gt;</code> 實際操作）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/AI-%E4%BB%BB%E5%8B%99%E4%BA%A4%E6%8E%A5%E8%A6%81%E4%BF%9D%E4%BD%8F%E7%9A%84%E7%8B%80%E6%85%8B-HSC-Bench-%E8%88%87%E5%9B%9B%E9%A0%85%E8%B3%87%E8%A8%8A.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

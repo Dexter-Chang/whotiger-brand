@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLAUDE.md 的 @path 匯入：載入機制與限制｜WhoTiger</title>
+<meta name="description" content="在 CLAUDE.md 裡寫 @路徑 會在啟動時把該檔展開、和 CLAUDE.md 一起放進 context，不靠 AI 自己決定要不要讀；但這只是整理用，不省 context，也不保證 Claude 一定遵守，而且在桌面 App 的 Cowork 工作階段，使用者層指向工作目錄外的匯入會被略過。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>CLAUDE.md 的 @path 匯入：載入機制與限制</h1>
+<div class="meta">Claude・建立 2026-11-07・更新 2026-11-26</div>
+<div class="tags"><span>#claude-code</span><span>#CLAUDE.md</span><span>#AGENTS.md</span><span>#匯入</span><span>#context</span><span>#cowork</span></div>
+<div class="summary">在 CLAUDE.md 裡寫 <code>@路徑</code> 會在啟動時把該檔展開、和 CLAUDE.md 一起放進 context，不靠 AI 自己決定要不要讀；但這只是整理用，<strong>不省 context</strong>，也<strong>不保證 Claude 一定遵守</strong>，而且在桌面 App 的 Cowork 工作階段，使用者層指向工作目錄外的匯入會被略過。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>How Claude remembers your project（Claude Code 官方文件）</td>
+<td>2026-11-07</td>
+<td><a href="https://code.claude.com/docs/en/memory" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>官方文件我是用網頁讀取工具讀的，這個環境連不到官方網站，所以原句沒有用第二個管道比對過，只確認和讀到的頁面文字一字不差。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>匯入是機械式載入，不是 AI 自己決定要不要讀</h3>
+<p>CLAUDE.md 可以用 <code>@path/to/檔案</code> 匯入其他檔案，<strong>匯入檔會被展開，和 CLAUDE.md 一起在啟動時放進 context</strong>。所以把規則拆到別的檔案、再用 <code>@</code> 匯入，Claude 一定看得到；這和只在 CLAUDE.md 寫一句「請去讀某某檔」不同，那種情況要 Claude 自己決定有沒有去開檔。（後半句是官方對 AGENTS.md 的說明，同樣適用這個道理）</p>
+<h3>匯入不省 context，也不保證遵守</h3>
+<ul>
+<li>拆檔<strong>只幫助維護與整理</strong>，匯入檔仍然全部載入，用量沒有減少。</li>
+<li>CLAUDE.md 是 context，不是強制設定。<strong>一定要擋的事，官方建議用 PreToolUse hook</strong>，不要只靠文字規則（權限規則的實例見<a href="../../../notes/claude/Claude-Code-%E6%AC%8A%E9%99%90%E8%A6%8F%E5%89%87-deny-ask-%E8%88%87%E8%87%AA%E5%8B%95%E6%A8%A1%E5%BC%8F/" rel="noopener">權限規則筆記</a>）。</li>
+<li>越具體、越簡短越容易被遵守。官方建議每個 CLAUDE.md 目標 200 行內；超過會在啟動時和 <code>/status</code> 出現警告。每個 CLAUDE.md、規則檔、<code>@path</code> 匯入都算一個獨立的檔案；各檔都沒超過，加起來超過合併上限時也會警告。</li>
+</ul>
+<h3>路徑與層數的規則</h3>
+<ul>
+<li>相對路徑、絕對路徑都可以。相對路徑是<strong>相對於寫這行匯入的那個檔案</strong>，不是相對於工作目錄。</li>
+<li>被匯入的檔案還能再匯入別的檔案，<strong>最多四層</strong>。</li>
+<li>路徑有空格要在每個空格前加反斜線；用引號包住的路徑<strong>完全不會被匯入</strong>。</li>
+<li>匯入行如果放在 Markdown 的反引號或程式碼區塊裡<strong>不會被解析</strong>。反過來，在正文寫 <code>@README</code>（沒包反引號）就會真的匯入那個檔，所以文字裡要提到某個路徑但不想匯入，要用反引號包起來。</li>
+<li>區塊層級的 HTML 註解（<code>&lt;!-- 維護註記 --&gt;</code>）會在送進 context 前被拿掉，不花 token；放在程式碼區塊裡的註解則會保留。</li>
+</ul>
+<h3>外部匯入：專案層會跳核准視窗，使用者層通常不會</h3>
+<ul>
+<li><strong>專案層</strong>的 CLAUDE.md 如果匯入「工作目錄以外」的檔案，第一次遇到會跳核准視窗，列出那些檔案；拒絕後匯入維持停用，也不再詢問。這是為了防止別人提交進共用專案的檔案偷偷把外面的檔案拉進來。</li>
+<li><strong>使用者層</strong>（<code>~/.claude/CLAUDE.md</code>、<code>~/.claude/rules/</code>）是自己寫的，匯入<strong>不會</strong>跳視窗。</li>
+<li><strong>例外：桌面 App 的 Cowork 工作階段</strong>。官方寫明，在這種工作階段裡，使用者層檔案中指向工作目錄外的匯入會被略過，其餘內容照常載入；另外，本身是符號連結或硬連結的 <code>~/.claude/CLAUDE.md</code> 也會被略過。</li>
+</ul>
+<pre><code class="language-mermaid">flowchart TD
+  A[啟動 Claude Code] --&gt; B[讀取 CLAUDE.md]
+  B --&gt; C{有 @path 匯入?}
+  C --&gt;|沒有| Z[只載入這個檔案]
+  C --&gt;|有| D{這個 CLAUDE.md 在哪一層?}
+  D --&gt;|專案層，路徑在工作目錄外| E[第一次跳核准視窗；拒絕就一直停用]
+  D --&gt;|使用者層| F{是桌面 App 的 Cowork 工作階段?}
+  F --&gt;|不是| G[直接載入，不跳視窗]
+  F --&gt;|是，且路徑在工作目錄外| H[略過這個匯入，其餘照常載入]
+  E --&gt; I[展開後和 CLAUDE.md 一起進 context]
+  G --&gt; I
+  I --&gt; J[用 /context 看 Memory files 清單確認]
+</code></pre>
+<p><em>圖說：</em> 一個 <code>@</code> 匯入能不能載入，取決於寫在哪一層，以及是不是在 Cowork 工作階段。最後一步的檢查是官方建議的驗證方式。「使用者層→不是 Cowork→直接載入」等判斷來自官方文件對核准視窗與 Cowork 的說明；圖中的畫法是我整理的。</p>
+<h3>AGENTS.md：沒有 CLAUDE.md 時才讀（2026-11-08 查證）</h3>
+<ul>
+<li>新版 Claude Code 可以直接讀 <code>AGENTS.md</code>，但<strong>預設只在工作目錄和上層都沒有 <code>CLAUDE.md</code>（含 <code>.claude/CLAUDE.md</code>、<code>CLAUDE.local.md</code>）時才讀</strong>；<code>~/.claude/CLAUDE.md</code> 不算在這個判斷裡。</li>
+<li>所以在只有 <code>AGENTS.md</code> 的專案<strong>新增 <code>CLAUDE.md</code>，會讓 <code>AGENTS.md</code> 停止自動載入</strong>。要兩份都讀，在 <code>CLAUDE.md</code> 寫一行 <code>@AGENTS.md</code> 匯入（官方建議做法；Windows 不要用符號連結），或把「Project instructions」設定改成 <code>claude-md-and-agents-md</code>。</li>
+<li><code>CLAUDE.md</code> 裡只用文字寫「請遵守 AGENTS.md」不算載入，要 Claude 自己決定去開檔；官方建議改成 <code>@AGENTS.md</code>。</li>
+<li>要不要把 <code>AGENTS.md</code> 內容搬進 <code>CLAUDE.md</code>：如果 Codex 等其他工具還要讀 <code>AGENTS.md</code>，搬了就變成兩份、容易改一邊漏一邊，用匯入比較好；只有確定不再有別的工具使用時，才值得合併成一份。</li>
+<li>實例：〈研究專案〉 原本只有 <code>AGENTS.md</code>（資料禁區規則），2026-11-08 新增 <code>CLAUDE.md</code> 時第一行就放 <code>@AGENTS.md</code>；〈學習專案〉 原本只用文字寫「遵守 AGENTS.md」，同日改成匯入。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@path</code> 匯入</td>
+<td>匯入其他檔案</td>
+<td>在 CLAUDE.md 寫 <code>@路徑</code>，啟動時把該檔展開、和 CLAUDE.md 一起放進 context；最多遞迴四層。</td>
+</tr>
+<tr>
+<td>external import</td>
+<td>外部匯入</td>
+<td>專案層 CLAUDE.md 匯入工作目錄以外的檔案；第一次會跳核准視窗，拒絕就一直停用。使用者層不受此限（Cowork 工作階段例外）。</td>
+</tr>
+<tr>
+<td><code>/context</code></td>
+<td>檢視已載入內容</td>
+<td>Claude Code 的指令；官方建議用它看 <strong>Memory files</strong> 清單，確認該載入的 CLAUDE.md 有沒有載入。</td>
+</tr>
+<tr>
+<td><code>AGENTS.md</code></td>
+<td>跨工具指示檔</td>
+<td>Codex 等 coding agent 共用的指示檔；Claude Code 預設只在沒有 <code>CLAUDE.md</code> 時才讀，有 <code>CLAUDE.md</code> 時要用 <code>@AGENTS.md</code> 匯入。</td>
+</tr>
+<tr>
+<td>Cowork</td>
+<td>協作模式</td>
+<td>桌面 App 裡的一種工作階段；在其中使用者層的外部匯入會被略過。</td>
+</tr>
+<tr>
+<td>CLAUDE.md</td>
+<td>指示檔</td>
+<td>Claude Code 每次啟動載入的規則檔，是 context 而不是強制設定。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p>把規則拆成多個檔案、再從 <code>~/.claude/CLAUDE.md</code> 匯入時：</p>
+<ol>
+<li>匯入行寫在正文，<strong>不要</strong>放進程式碼區塊或反引號，也不要用引號包路徑。</li>
+<li>路徑沒有空格最單純。Windows 磁碟機路徑我們用正斜線，例如 <code>@C:/Projects/&lt;project&gt;/summary/rules/communication.md</code>（見下方心得，這點官方沒明說）。</li>
+<li>每個被匯入的檔案保持簡短，目標 200 行內。</li>
+<li>套用後開新的 Claude Code 對話，執行 <code>/context</code>，確認每個規則檔都出現在 <strong>Memory files</strong>。少了哪個就是沒載入，不要猜路徑去改。</li>
+<li>如果是在桌面 App 的 Cowork 工作階段，使用者層指向工作目錄外的匯入可能被略過；缺檔時先懷疑這個。</li>
+<li>一定不能違反的事（刪檔、push）另外用 hook 或權限規則擋，不要只放在規則檔。</li>
+</ol>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>正斜線是推論，不是官方寫的做法（補充，非來源內容）：</strong> 官方只說「路徑有空格要在空格前加反斜線」。因為反斜線在匯入語法裡有這個用途，我們為了保險才把 Windows 路徑寫成 <code>C:/…</code>；官方文件沒有針對 Windows 磁碟機路徑講正反斜線，所以一定要用 <code>/context</code> 驗證。</li>
+<li><strong>實際觀察（2026-11-07，補充）：</strong> 一個工作目錄在 App 暫存資料夾的 Code 分頁工作階段，開始時確實載入了 使用者層個人規則檔裡的 <code>@C:/Projects/&lt;project&gt;/index.md</code>。套用三層架構後，新工作階段的 <code>/context</code> 也列出全部 15 個記憶檔案，包含 CLAUDE.md 直接匯入的 12 個檔案，以及個人規則檔再匯入的 <code>index.md</code>、<code>progress.md</code>。所以在這台電腦的桌面 App，正斜線絕對路徑可用，使用者層指向專案外的匯入也沒有被略過。換環境仍要用 <code>/context</code> 確認。</li>
+<li><strong><code>/context all</code> 官方沒提（補充）：</strong> 網頁版給的指示要求執行 <code>/context all</code>，但我讀到的官方文件只寫了 <code>/context</code>（看 Memory files）。<code>all</code> 這個參數在文件裡找不到，先用 <code>/context</code>。</li>
+<li><strong>桌面 App 的 Code 分頁算不算 Cowork 工作階段，我沒有查到（補充）：</strong> 官方文件只說「桌面版的 Cowork 工作階段」；如果日常用的 Code 分頁屬於這種，外部匯入就可能被略過。是不是，只能靠實際在那裡跑 <code>/context</code> 看結果。</li>
+<li>合併現有 CLAUDE.md 時，不要把原本就有的匯入（例如先前自動載入 <code>index.md</code>、<code>progress.md</code> 的設定，見 <a href="../../../notes/claude/learning-notes-Skill-%E8%A8%AD%E8%A8%88%E7%B4%80%E9%8C%84/" rel="noopener">learning-notes Skill 設計紀錄</a>）擠掉，否則新對話不再自動讀到知識庫目錄。</li>
+<li>網頁版和手機版的 Claude 看不到電腦上的 CLAUDE.md，它們讀的是偏好設定與記憶，見 <a href="../../../notes/claude/Claude-%E5%B0%8D%E8%A9%B1%E8%88%87-Code-%E7%9A%84%E5%88%86%E5%B7%A5-%E8%A8%98%E6%86%B6%E8%88%87%E6%AC%8A%E9%99%90%E4%B8%8D%E5%85%B1%E7%94%A8/" rel="noopener">Claude 對話與 Code 的分工</a>。</li>
+</ul>
+<h2>原文對照</h2>
+<blockquote>
+<p>"Claude treats them as context, not enforced configuration."
+Claude 把它們當成 context，不是強制執行的設定。</p>
+</blockquote>
+<blockquote>
+<p>"Imported files can recursively import other files, with a maximum depth of four hops."
+匯入檔還能再匯入別的檔案，最多四層。</p>
+</blockquote>
+<blockquote>
+<p>"Relative paths resolve relative to the file containing the import, not the working directory."
+相對路徑是相對於寫這行匯入的檔案，不是工作目錄。</p>
+</blockquote>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Claude-Code-%E6%AC%8A%E9%99%90%E8%A6%8F%E5%89%87-deny-ask-%E8%88%87%E8%87%AA%E5%8B%95%E6%A8%A1%E5%BC%8F/" rel="noopener">Claude Code 權限規則：deny、ask 與自動模式</a>：一定要擋的事該用 hook 或權限規則，不要只靠 CLAUDE.md</li>
+<li><a href="../../../notes/claude/Claude-%E5%B0%8D%E8%A9%B1%E8%88%87-Code-%E7%9A%84%E5%88%86%E5%B7%A5-%E8%A8%98%E6%86%B6%E8%88%87%E6%AC%8A%E9%99%90%E4%B8%8D%E5%85%B1%E7%94%A8/" rel="noopener">Claude 對話與 Code 的分工：記憶與權限為什麼不共用</a>：網頁版與 Code 讀的設定位置不同</li>
+<li><a href="../../../notes/claude/learning-notes-Skill-%E8%A8%AD%E8%A8%88%E7%B4%80%E9%8C%84/" rel="noopener">learning-notes Skill 設計紀錄</a>：全域規則檔自動載入知識庫目錄的做法</li>
+<li><a href="../../../notes/claude/Claude-Code-%E8%87%AA%E5%8B%95%E8%BC%89%E5%85%A5%E7%9A%84-git-%E7%8B%80%E6%85%8B%E8%88%87-includeGitInstructions/" rel="noopener">Claude Code 自動載入的 git 狀態與 includeGitInstructions</a>：另一種每個對話自動帶入的內容（git 狀態快照）</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-07：建立（來源：Claude Code 官方文件「How Claude remembers your project」；Claude 網頁版對話（標題未公開）的交接重點）</li>
+<li>2026-11-07：補上 Code 分頁實際載入正斜線絕對路徑匯入的觀察，並以 <code>/context</code> 截圖確認（來源：AI 對話（標題未公開））</li>
+<li>2026-11-08：新增「AGENTS.md：沒有 CLAUDE.md 時才讀」一節與名詞（來源：重新查官方文件 AGENTS.md 段落；處理各專案層 CLAUDE.md 時發現）</li>
+<li>2026-11-26：相關筆記加上「Claude Code 自動載入的 git 狀態與 includeGitInstructions」</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/CLAUDE-md-%E7%9A%84-path-%E5%8C%AF%E5%85%A5-%E8%BC%89%E5%85%A5%E6%A9%9F%E5%88%B6%E8%88%87%E9%99%90%E5%88%B6.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

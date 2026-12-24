@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>程式編輯器總覽：定位、功能與價格比較｜WhoTiger</title>
+<meta name="description" content="把八個常見的程式編輯器（VS Code、Cursor、Devin Desktop、Zed、JetBrains、Antigravity、Neovim、Sublime Text）的定位、價格和 AI 做法放在同一張表，日後想換編輯器或看影片認介面時先查這份。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#editor">編輯器</a></div>
+<h1>程式編輯器總覽：定位、功能與價格比較</h1>
+<div class="meta">編輯器・建立 2026-11-04</div>
+<div class="tags"><span>#editor</span><span>#vscode</span><span>#cursor</span><span>#zed</span><span>#jetbrains</span><span>#neovim</span><span>#sublime</span><span>#antigravity</span><span>#devin-desktop</span><span>#windsurf</span></div>
+<div class="summary">把八個常見的程式編輯器（VS Code、Cursor、Devin Desktop、Zed、JetBrains、Antigravity、Neovim、Sublime Text）的定位、價格和 AI 做法放在同一張表，日後想換編輯器或看影片認介面時先查這份。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>官方頁面</td>
+<td>VS Code 文件、microsoft/vscode</td>
+<td>2026-11-04</td>
+<td><a href="https://code.visualstudio.com/docs" rel="noopener">文件</a>・<a href="https://github.com/microsoft/vscode" rel="noopener">GitHub</a></td>
+</tr>
+<tr>
+<td>官方頁面</td>
+<td>Cursor 價格與文件</td>
+<td>2026-11-04</td>
+<td><a href="https://cursor.com/pricing" rel="noopener">價格</a>・<a href="https://cursor.com/docs" rel="noopener">文件</a></td>
+</tr>
+<tr>
+<td>官方頁面</td>
+<td>Devin Desktop（原 Windsurf）</td>
+<td>2026-11-04</td>
+<td><a href="https://devin.ai/desktop" rel="noopener">官網</a></td>
+</tr>
+<tr>
+<td>官方頁面</td>
+<td>Zed 方案文件、原始碼倉庫</td>
+<td>2026-11-04</td>
+<td><a href="https://zed.dev/docs/account/plans-and-pricing" rel="noopener">方案</a>・<a href="https://github.com/zed-industries/zed" rel="noopener">GitHub</a></td>
+</tr>
+<tr>
+<td>官方頁面</td>
+<td>JetBrains AI 授權說明</td>
+<td>2026-11-04</td>
+<td><a href="https://www.jetbrains.com/help/ai-assistant/licensing-and-subscriptions.html" rel="noopener">說明</a></td>
+</tr>
+<tr>
+<td>官方頁面</td>
+<td>Neovim、Sublime Text、Antigravity</td>
+<td>2026-11-04</td>
+<td><a href="https://neovim.io/" rel="noopener">Neovim</a>・<a href="https://sublimehq.com/store/text" rel="noopener">Sublime</a>・<a href="https://antigravity.google/" rel="noopener">Antigravity</a></td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>這份是我查官方頁面整理的，不是整理哪一支影片或對話。價格和功能<strong>會一直變</strong>，下面所有金額都是 2026-11-04 當天的頁面內容；要買之前請點連結看最新的。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>先分三種類型</h3>
+<p>編輯器不是只有「好不好用」的差別，先看它<strong>把 AI 放在哪個位置</strong>：</p>
+<pre><code class="language-mermaid">flowchart TD
+  A[程式編輯器] --&gt; B[傳統編輯器 / IDE：AI 是選配]
+  A --&gt; C[AI 優先：代理是主角，編輯器是附屬]
+  A --&gt; D[整合外部代理：自己不做模型，接別人的]
+  B --&gt; B1[VS Code、JetBrains、Neovim、Sublime Text]
+  C --&gt; C1[Cursor、Devin Desktop、Antigravity]
+  D --&gt; D1[Zed：用 ACP 接 Codex 等]
+</code></pre>
+<p><em>圖說：</em> 這是依各家官網自我描述做的粗略分類，邊界是模糊的：VS Code 與 JetBrains 也有很完整的 AI 代理，Zed 也有自己的託管模型。分類只是幫你抓定位，不是官方說法。（圖是整理時加的，非來源內容。）</p>
+<h3>八個編輯器一覽</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>編輯器</th>
+<th>定位（官方怎麼說）</th>
+<th>價格（官方頁面，2026-11-04）</th>
+<th>AI 做法</th>
+<th>平台</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>VS Code</strong></td>
+<td>有版本控制、終端機、除錯、測試、AI 的編輯器</td>
+<td>官方頁面沒列價格；原始碼是 MIT，微軟發行的安裝版是另一份「微軟產品授權」</td>
+<td>文件列出 GitHub Copilot、對話、行內對話、代理、子代理、MCP；代理可在本機、背景或雲端跑，可選 AI 供應商</td>
+<td>macOS、Windows、Linux；另有網頁版、SSH、Dev Containers、WSL、Codespaces</td>
+</tr>
+<tr>
+<td><strong>Cursor</strong></td>
+<td>「為了做大型軟體的寫程式代理」，也自稱「AI 編輯器與寫程式代理」</td>
+<td>Free $0；Plus $8；Premium $30；Super $100；Ultra $200；Teams $30 起／人；Enterprise 另議（不含稅）</td>
+<td>代理含在所有方案；雲端代理與自動化從 Premium 起；用量是共用池，每週重置，第三方模型另按 API 價計費</td>
+<td>有 Desktop 與 CLI（頁面未列作業系統）</td>
+</tr>
+<tr>
+<td><strong>Devin Desktop</strong>（原 Windsurf）</td>
+<td>官網 FAQ：「Devin Desktop 是 Windsurf 的新名字」；主打「從一個指揮中心管理本機與雲端的任何代理」</td>
+<td>Free $0；Pro $20／月；Max $200／月；Teams $80／月＋每席 $40／月；Enterprise 另議</td>
+<td>多代理管理、看板、透過 ACP 跑第三方代理、本機與雲端交接、內建 diff 審查</td>
+<td>下載頁只列 macOS</td>
+</tr>
+<tr>
+<td><strong>Zed</strong></td>
+<td>「高效能、多人協作的編輯器，作者是 Atom 與 Tree-sitter 的創作者」</td>
+<td>Free（用自己的 API 金鑰或外部代理）；Pro 約 $10／月（文件只在範例裡提到）；Student 第一年免費；Business 價格頁另列</td>
+<td>Pro 才含 Zed 託管模型與 Edit Predictions；Free 也能接外部代理（如 Codex）</td>
+<td>有 Windows 版（第三方報導為官方穩定版，見 <a href="../../../notes/editor/Zed-%E7%B7%A8%E8%BC%AF%E5%99%A8-%E5%BE%9E%E5%BD%B1%E7%89%87%E8%BE%A8%E8%AD%98%E4%BB%8B%E9%9D%A2%E8%88%87%E6%8E%A5%E4%B8%8A-Codex/" rel="noopener">Zed 筆記</a>）；macOS、Linux 未逐項查</td>
+</tr>
+<tr>
+<td><strong>JetBrains IDE</strong>（IntelliJ、PyCharm 等）</td>
+<td>授權說明頁只談 AI：以「AI Assistant」附加在各 IDE 上（IDE 本身的定位與價格這次沒查）</td>
+<td>AI Free 免費、每 30 天 3 點；AI Pro $10 或 $20；AI Ultimate $30 或 $60；Enterprise $60（頁面同時列兩組金額，沒標哪組適用）</td>
+<td>以「點數」計量雲端模型用量；Community 版與 Android Studio 沒有 AI Free</td>
+<td>授權說明頁沒寫，未查</td>
+</tr>
+<tr>
+<td><strong>Google Antigravity</strong></td>
+<td>「面向代理時代的開發平台」，有 App、CLI、IDE、SDK 四種介面</td>
+<td>個人開發者「免費」；組織價格頁面沒寫</td>
+<td>代理管理器、artifacts（成果檔）、驗證測試、瀏覽器裡的前端代理</td>
+<td>macOS、Windows、Linux</td>
+</tr>
+<tr>
+<td><strong>Neovim</strong></td>
+<td>「可高度擴充、以 Vim 為基礎的文字編輯器」，目前穩定版 0.12</td>
+<td>官網沒寫價格與授權（我沒再查）</td>
+<td>官網沒提 AI；功能是內建 Lua、LSP、終端機、Tree-sitter</td>
+<td>官網這段沒寫平台（有內建 <code>:terminal</code>，是在終端機裡用的編輯器為主流用法，這點未查證）</td>
+</tr>
+<tr>
+<td><strong>Sublime Text</strong></td>
+<td>官方購買頁沒寫定位（「輕量快速」是第三方評測說法）</td>
+<td>免費評估，繼續用要買：個人 $99 買斷（含 3 年更新、所有電腦共用）；公司年費每席 $50～$65</td>
+<td>官方頁面沒提 AI；另有第三方評測說它沒有內建 AI，<strong>這點沒查到官方說法</strong></td>
+<td>購買頁說一把授權金鑰涵蓋你所有的電腦與作業系統，但沒列支援哪些系統</td>
+</tr>
+</tbody>
+</table></div>
+<h3>幾件容易搞混的事</h3>
+<p><strong>1. VS Code 的「開源」要分清楚。</strong> 倉庫是 MIT 授權，但你下載安裝的 VS Code 是微軟加了自家客製的版本，用「傳統微軟產品授權」。所以有人會另外用純開源的 Code - OSS 或衍生版。</p>
+<p><strong>2. Cursor 是不是 VS Code 的分支（fork），官方頁面沒寫。</strong> 我在 Cursor 官網的價格頁、功能頁和文件首頁都沒找到這句話；網路上很多第三方文章說它是 VS Code fork，但這份筆記不把它當成已證實的事。想確認匯入 VS Code 設定與延伸套件的做法，請直接看 Cursor 官方文件。</p>
+<p><strong>3. Windsurf 已經改名。</strong> 官網確認 Devin Desktop 就是新名字，既有使用者的方案與價格不變。第三方文章說改名日期是 2026-06-02、母公司是 Cognition，這些我只在第三方文章看到，官方頁面沒寫。Windsurf for JetBrains 是另外一個產品，官網說仍然提供。</p>
+<p><strong>4. 搜尋到的部落格價格已經過時。</strong> 我先搜到的多篇部落格寫 Cursor 是「Hobby／Pro $20／Pro+／Ultra」，但官方價格頁現在是 Free／Plus／Premium／Super／Ultra，金額也不同；而且頁面顯示 Plus 只能用 Grok 模型。部落格彼此也互相矛盾。<strong>價格一律以官方頁面為準。</strong></p>
+<p><strong>5. JetBrains 的 AI 頁面有兩組金額。</strong> 官方說明頁同時列兩組價格與點數，沒標示哪組對應什麼（可能是不同計費週期，頁面沒說）。我沒能用另一個官方頁面對照，所以這裡兩組都列，請以購買頁為準。</p>
+<p><strong>6. 價格有地區問題，我只查了美金頁面。</strong> 金額都是官方頁面的美金，且多數標示不含稅。<strong>台灣當地的售價、稅額、能不能用台灣的付款方式，我沒有查</strong>；JetBrains 頁面提到點數會以「當地貨幣」收費，實際金額可能不同。另外 JetBrains 各 IDE 本身（不含 AI）的授權費用這次沒查。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IDE（Integrated Development Environment）</td>
+<td>整合開發環境</td>
+<td>把編輯、除錯、測試、版本控制等做在一起的完整開發工具，JetBrains 系列是代表；編輯器則偏輕量。</td>
+</tr>
+<tr>
+<td>LSP（Language Server Protocol）</td>
+<td>語言伺服器協定</td>
+<td>讓編輯器向「語言伺服器」問自動完成、跳到定義、重構的標準協定；Neovim 內建支援。</td>
+</tr>
+<tr>
+<td>Tree-sitter</td>
+<td>語法樹解析器</td>
+<td>把程式碼解析成語法樹，用來做語法上色與選取範圍；Neovim 內建，Zed 的作者之一也是它的創作者。</td>
+</tr>
+<tr>
+<td>modal editor</td>
+<td>模式編輯器</td>
+<td>同一個按鍵在「輸入模式」和「指令模式」做不同事的編輯器，Vim 與 Neovim 是代表，學習曲線高但全程不用滑鼠。</td>
+</tr>
+<tr>
+<td>Edit Predictions</td>
+<td>編輯預測</td>
+<td>Zed 的功能，預測你下一步要改什麼；Zed 文件說 Pro 方案含無限次。</td>
+</tr>
+<tr>
+<td>Electron</td>
+<td>Electron 框架</td>
+<td>用網頁技術包成桌面 App 的框架，VS Code 與許多編輯器都用它；Zed 的 Windows 版據第三方報導不是 Electron（見 Zed 筆記）。（補充，非來源內容；各編輯器是否用 Electron 這次沒有逐一查證。）</td>
+</tr>
+<tr>
+<td>fork（軟體）</td>
+<td>分支衍生版</td>
+<td>複製一份既有專案的原始碼，自己另外發展，例如 Code - OSS 衍生出的各種編輯器。</td>
+</tr>
+<tr>
+<td>ACP</td>
+<td>代理用戶端協定</td>
+<td>讓編輯器接外部 AI 代理的協定；Zed 與 Devin Desktop 都提到支援。詳見 <a href="../../../notes/editor/Zed-%E7%B7%A8%E8%BC%AF%E5%99%A8-%E5%BE%9E%E5%BD%B1%E7%89%87%E8%BE%A8%E8%AD%98%E4%BB%8B%E9%9D%A2%E8%88%87%E6%8E%A5%E4%B8%8A-Codex/" rel="noopener">Zed 筆記</a>。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>比較表要看更新日期。</strong> 這類產品改名、改價、改方案都很快（這次就遇到 Windsurf 改名、Cursor 方案名稱換新）。看到這份筆記超過幾個月，先回官網核對再決定。</li>
+<li><strong>我沒查到的項目都留空了而不是猜：</strong> Neovim 的授權、Sublime 的 AI 官方說法、Zed Business 與 Cursor 的作業系統支援、JetBrains 的 Junie 是否含在哪個方案（授權說明頁完全沒提 Junie）。</li>
+<li><strong>想判斷「別人影片用的是哪個編輯器」</strong>：右側面板與對話列表是最快的線索，做法見 <a href="../../../notes/editor/Zed-%E7%B7%A8%E8%BC%AF%E5%99%A8-%E5%BE%9E%E5%BD%B1%E7%89%87%E8%BE%A8%E8%AD%98%E4%BB%8B%E9%9D%A2%E8%88%87%E6%8E%A5%E4%B8%8A-Codex/" rel="noopener">Zed 筆記</a>。</li>
+<li><strong>補充（非來源內容，是整理時的想法）：</strong> 如果你是在 Windows 上、主要用 Codex 與 Claude Code，這幾個都能用；偏好影片裡那種米黃色畫面，Zed 內建 Gruvbox 淺色主題是最直接的選擇。這是個人偏好層面的建議，不是查證結果。</li>
+<li>這和 <a href="../../../notes/ai/Agent-Harness-%E6%A8%A1%E5%9E%8B%E5%A4%96%E9%9D%A2%E9%82%A3%E5%B1%A4%E8%BB%9F%E9%AB%94%E6%9C%83%E4%B8%8D%E6%9C%83%E6%B6%88%E5%A4%B1/" rel="noopener">Agent Harness</a> 的觀點呼應：AI 優先的編輯器（Cursor、Devin Desktop、Antigravity）都把重心放在「管理代理」，編輯器變成附屬。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/editor/Zed-%E7%B7%A8%E8%BC%AF%E5%99%A8-%E5%BE%9E%E5%BD%B1%E7%89%87%E8%BE%A8%E8%AD%98%E4%BB%8B%E9%9D%A2%E8%88%87%E6%8E%A5%E4%B8%8A-Codex/" rel="noopener">Zed 編輯器：從影片辨識介面與接上 Codex</a>：Zed 的畫面辨識線索、主題與接 Codex 的步驟</li>
+<li><a href="../../../notes/ai/Agent-Harness-%E6%A8%A1%E5%9E%8B%E5%A4%96%E9%9D%A2%E9%82%A3%E5%B1%A4%E8%BB%9F%E9%AB%94%E6%9C%83%E4%B8%8D%E6%9C%83%E6%B6%88%E5%A4%B1/" rel="noopener">Agent Harness：模型外面那層軟體會不會消失</a>：代理外殼可以換，編輯器是其中一種外殼</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-04：建立（來源：各編輯器官方頁面；價格為當天美金頁面內容，台灣地區價格未查）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/editor/%E7%A8%8B%E5%BC%8F%E7%B7%A8%E8%BC%AF%E5%99%A8%E7%B8%BD%E8%A6%BD-%E5%AE%9A%E4%BD%8D%E5%8A%9F%E8%83%BD%E8%88%87%E5%83%B9%E6%A0%BC%E6%AF%94%E8%BC%83.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

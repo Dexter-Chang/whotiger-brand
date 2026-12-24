@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code 終端機版更新：自動更新與 Last update attempt 欄位｜WhoTiger</title>
+<meta name="description" content="終端機版和桌面版各自更新；背景自動更新只在互動畫面執行（讀程式碼得知），很少開終端機版時可用工作排程跑 claude update；手動更新不會改 Last update attempt。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>Claude Code 終端機版更新：自動更新與 Last update attempt 欄位</h1>
+<div class="meta">Claude・建立 2026-12-01</div>
+<div class="tags"><span>#claude</span><span>#claude-code</span><span>#更新</span><span>#auto-update</span><span>#claude-doctor</span><span>#windows</span></div>
+<div class="summary">終端機版和桌面版各自更新；背景自動更新只在互動畫面執行（讀程式碼得知），很少開終端機版時可用工作排程跑 <code>claude update</code>；手動更新不會改 <code>Last update attempt</code>。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Claude Code 安裝與更新（Advanced setup）</td>
+<td>2026-12-01</td>
+<td><a href="https://code.claude.com/docs/en/setup" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<ul>
+<li><strong>兩份程式，各自更新。</strong> Windows 原生安裝的終端機版在 <code>%USERPROFILE%\.local\bin\claude.exe</code>；桌面版用自己帶的引擎（<code>%APPDATA%\Claude\claude-code\&lt;版本&gt;\</code>）。這次終端機版停在 2.1.309 時，桌面版引擎已是 2.1.330。</li>
+<li><strong>自動更新是程式自己檢查</strong>，不是 Windows 服務或排程。官方文件寫：啟動時與執行期間定期檢查，下載後下次啟動才生效。</li>
+<li><strong>只開非互動呼叫不會自動更新</strong>（2.1.332 讀程式碼得知，見下面「背景更新在哪裡執行」）。</li>
+<li><strong>手動更新</strong>：<code>claude update</code>。官方文件寫 <code>DISABLE_AUTOUPDATER=1</code> 只關背景檢查，手動更新仍可用；<code>DISABLE_UPDATES=1</code> 連手動更新也擋。</li>
+</ul>
+<h2>操作流程</h2>
+<ol>
+<li>更新：<pre><code class="language-powershell">claude update
+</code></pre>
+</li>
+<li>確認版本（以這個為準）：<pre><code class="language-powershell">claude --version
+</code></pre>
+</li>
+<li>看安裝方式、自動更新是否開啟、背景更新紀錄：<pre><code class="language-powershell">claude doctor
+</code></pre>
+</li>
+</ol>
+<h2>實測紀錄（2026-12-01，Windows 11）</h2>
+<h3>為什麼停在 2.1.309</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>查到的事</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.claude\.last-update-result.json</code></td>
+<td><code>2026-10-23</code> 背景更新 2.1.296 → 2.1.309，成功</td>
+</tr>
+<tr>
+<td>對話紀錄裡的啟動方式（10/23 起）</td>
+<td>互動式終端機（<code>cli</code>）只在 10/23；之後只有非互動呼叫（<code>sdk-cli</code>）8 份，11/04～11/14，版本都是 2.1.309</td>
+</tr>
+<tr>
+<td>更新鎖定檔、下載殘留、執行中的終端機版程序</td>
+<td>沒有發現</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>推論（未證實）</strong>：10/23 之後沒有再用互動模式開終端機版，背景更新沒有機會執行。</p>
+<p>限制：</p>
+<ul>
+<li>開了 <code>claude</code> 但沒送訊息不會留下對話紀錄，無法完全排除中間開過。</li>
+<li>「非互動呼叫不會觸發自動更新」當時是從版本沒變推測的，後來讀程式碼得到支持（下一節）；官方文件沒查到明確說法。</li>
+</ul>
+<h3>背景更新在哪裡執行（讀 2.1.332 程式碼）</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>查到的事</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>背景更新寫在哪</td>
+<td>互動畫面的一個元件：出現時檢查一次，之後每 30 分鐘（1,800,000 毫秒）一次</td>
+</tr>
+<tr>
+<td>更新安裝功能（<code>installLatest</code>）的呼叫處</td>
+<td>只找到三個：上述元件、<code>claude update</code>、<code>claude install</code></td>
+</tr>
+<tr>
+<td><code>claude -p</code> 非互動呼叫</td>
+<td>沒有畫面，所以不會順便更新</td>
+</tr>
+</tbody>
+</table></div>
+<p>這是靜態搜尋打包後程式碼的結論，沒有實測「長時間只跑 <code>claude -p</code> 版本是否不變」，之後版本可能改變。官方安裝文件寫 WinGet 安裝預設不自動更新，可設 <code>CLAUDE_CODE_PACKAGE_MANAGER_AUTO_UPDATE=1</code> 讓 Claude Code 代跑升級（未實測）。</p>
+<h3>更新後 <code>Last update attempt</code> 還是 10/23</h3>
+<p>更新到 2.1.332 後，<code>claude doctor</code> 顯示 <code>Running: native (2.1.332)</code>，但 <code>Last update attempt: success → 2.1.309 (2026-10-23)</code> 沒變。舊執行檔被改名成 <code>claude.exe.old.&lt;數字&gt;</code>，新檔時間是 12/01 04:56。</p>
+<p>讀 2.1.332 程式裡打包的 JavaScript（唯讀搜尋）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>更新途徑</th>
+<th>會寫 <code>.last-update-result.json</code> 嗎</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原生安裝的背景自動更新（有更新成功，或失敗）</td>
+<td>會</td>
+</tr>
+<tr>
+<td>npm 安裝的背景更新與手動 <code>update</code></td>
+<td>會</td>
+</tr>
+<tr>
+<td>原生安裝的手動 <code>claude update</code></td>
+<td><strong>不會</strong>（該分支只印結果訊息，沒有呼叫寫入函式）</td>
+</tr>
+</tbody>
+</table></div>
+<p>所以原生安裝時，這個欄位其實是「背景自動更新最後一次的結果」。官方文件只寫 <code>claude doctor</code> 顯示最後一次更新嘗試的結果，沒有區分手動與背景。內部行為可能隨版本改變。</p>
+<h2>用工作排程定時更新（2026-12-01 建立）</h2>
+<p>很少開互動模式又想保持新版時，讓 Windows 工作排程定時跑 <code>claude update</code>。實作在 <code>C:\Projects\&lt;project&gt;\</code>（本機 git）。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>設定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>排程名稱</td>
+<td><code>&lt;更新排程&gt;</code></td>
+</tr>
+<tr>
+<td>時間</td>
+<td>每天固定時間，錯過會補跑</td>
+</tr>
+<tr>
+<td>身分</td>
+<td>目前使用者、一般權限、登入時執行</td>
+</tr>
+<tr>
+<td>啟動方式</td>
+<td><code>conhost.exe --headless</code> 呼叫 <code>pwsh</code>，不跳黑視窗</td>
+</tr>
+<tr>
+<td>紀錄</td>
+<td><code>logs\update-YYYY-MM.log</code>：時間、結果、更新前後版本、指令輸出</td>
+</tr>
+<tr>
+<td>逾時</td>
+<td>每次呼叫 claude 600 秒</td>
+</tr>
+</tbody>
+</table></div>
+<p>寫腳本時要注意：</p>
+<ul>
+<li><strong>不能只看 <code>claude update</code> 的結束碼。</strong> 讀程式碼看到：被另一個 Claude 程序鎖住時印出提示後回傳 0；查不到更新回傳 1。腳本要結束碼 0，而且版本有變或輸出含 <code>is up to date</code>，才算成功。</li>
+<li><strong>工作排程器的結果欄不可靠。</strong> <code>conhost --headless</code> 不傳回腳本的結束碼（見<a href="../../../notes/powershell/%E6%8E%92%E7%A8%8B%E8%B7%B3%E5%87%BA%E9%BB%91%E8%A6%96%E7%AA%97-WindowStyle-Hidden-%E4%BB%8D%E6%9C%83%E9%96%83%E8%88%87-conhost-headless/" rel="noopener">排程跳出黑視窗</a>），以紀錄檔為準。</li>
+<li><strong>取捨</strong>：無人看管時自動升級，新版若有問題，用到 <code>claude -p</code> 的自動化可能跟著出錯。<code>stable</code> 頻道約晚一週、較保守，但原生安裝切過去可能降版；目前維持 <code>latest</code>。</li>
+</ul>
+<p>停用：</p>
+<pre><code class="language-powershell">Disable-ScheduledTask -TaskName &lt;更新排程&gt;
+</code></pre>
+<p>驗證結果：用假的 claude 指令測過已是最新、被鎖定、網路錯誤、有更新、逾時、找不到程式六種情況；真實手動執行與排程觸發各一次，都是 <code>up-to-date</code>（2.1.332）。<strong>還沒遇到排程實際把版本升上去的情況</strong>，也還沒看過每天固定時間的定時觸發。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>native install</td>
+<td>原生安裝</td>
+<td>用官方安裝腳本裝的 Claude Code，單一執行檔，會在背景自動更新。</td>
+</tr>
+<tr>
+<td>auto-update</td>
+<td>自動更新</td>
+<td>Claude Code 執行時自己檢查並下載新版。</td>
+</tr>
+<tr>
+<td>release channel</td>
+<td>發布頻道</td>
+<td><code>latest</code>（最新）或 <code>stable</code>（約晚一週），設定鍵是 <code>autoUpdatesChannel</code>。</td>
+</tr>
+<tr>
+<td>headless</td>
+<td>非互動模式</td>
+<td><code>claude -p</code> 這類由程式呼叫、跑完就結束的用法。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>確認有沒有更新成功看版本號</strong>，不要看 <code>Last update attempt</code>。</li>
+<li>很少開終端機版、但有自動化呼叫 <code>claude -p</code> 時，版本可能長期停住；用上面的排程（或偶爾手動 <code>claude update</code>），更新後留意自動化下一次是否正常。</li>
+<li>對話中 AI 一度依 <code>Last update attempt</code> 推論「之後沒有新的嘗試」；較精確的說法是「之後沒有背景更新成功或失敗的紀錄」。</li>
+<li>（官方文件摘要，未實測）Windows 更新失敗導致 <code>claude.exe</code> 不見時，可把 <code>claude.exe.old.*</code> 改回原名，或重新執行安裝腳本。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Claude-%E6%A1%8C%E9%9D%A2%E7%89%88-11-%E9%A0%85%E6%9B%B4%E6%96%B0-session-%E7%AE%A1%E7%90%86-Artifacts-%E8%88%87-Mods/" rel="noopener">Claude 桌面版 11 項更新：session 管理、Artifacts 與 Mods</a>：桌面版安裝 mod 外掛與版本需求</li>
+<li><a href="../../../notes/powershell/%E5%90%8C%E4%B8%80%E5%80%8B%E6%8C%87%E4%BB%A4%E8%A3%9D%E4%BA%86%E5%A4%9A%E4%BB%BD-PATH-%E9%A0%86%E5%BA%8F%E8%88%87-fnm-%E6%9A%AB%E6%99%82%E8%B7%AF%E5%BE%91/" rel="noopener">同一個指令裝了多份：PATH 順序與 fnm 暫時路徑</a>：查終端機實際跑哪一份</li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%96%9C%E7%B7%9A%E6%8C%87%E4%BB%A4%E7%9A%84%E5%8F%83%E6%95%B8-%E6%80%8E%E9%BA%BC%E6%9F%A5-doctor-prompt-audit/" rel="noopener">Claude Code 斜線指令的參數：怎麼查</a>：<code>claude doctor</code> 與 <code>/doctor</code> 的差別</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-01：建立（來源：Claude 對話（標題未公開）、官方安裝文件）</li>
+<li>2026-12-01：補「背景更新在哪裡執行」與「用工作排程定時更新」（來源：Claude 對話（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Code-%E7%B5%82%E7%AB%AF%E6%A9%9F%E7%89%88%E6%9B%B4%E6%96%B0-%E8%87%AA%E5%8B%95%E6%9B%B4%E6%96%B0%E8%88%87%E6%9B%B4%E6%96%B0%E7%B4%80%E9%8C%84%E6%AC%84%E4%BD%8D.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

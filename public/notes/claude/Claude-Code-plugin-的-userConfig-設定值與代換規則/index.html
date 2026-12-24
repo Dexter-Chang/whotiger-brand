@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code plugin 的 userConfig：設定值與代換規則｜WhoTiger</title>
+<meta name="description" content="plugin 可以用 userConfig 宣告「安裝時要問使用者的設定」，值再用 ${userconfig.鍵名} 寫進 skill 內容裡；但實測只有 SKILL.md 會被代換，references/ 底下的檔案不會，沒填的欄位也不會自動套用預設值。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>Claude Code plugin 的 userConfig：設定值與代換規則</h1>
+<div class="meta">Claude・建立 2026-11-14</div>
+<div class="tags"><span>#claude-code</span><span>#plugin</span><span>#userConfig</span><span>#skill</span><span>#validate</span></div>
+<div class="summary">plugin 可以用 <code>userConfig</code> 宣告「安裝時要問使用者的設定」，值再用 <code>${user_config.鍵名}</code> 寫進 skill 內容裡；但實測只有 <code>SKILL.md</code> 會被代換，<code>references/</code> 底下的檔案不會，沒填的欄位也不會自動套用預設值。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Plugin manifest reference（官方）</td>
+<td>2026-11-14</td>
+<td><a href="https://code.claude.com/docs/en/plugins-reference" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>「官方文件」部分是對話中讀官方頁面整理的重點；「實測」部分是在 Claude Code 2.1.309、Windows 11 上，用暫存資料夾與臨時設定檔跑出來的結果。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>plugin 是什麼、manifest 放哪</h3>
+<p>plugin 是把 skill、hook、指令等打包在一起的單位（見<a href="../../../notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">Plugin、Hook、Skill 與 Connector 的差別</a>）。描述檔放在 <code>.claude-plugin/plugin.json</code>，其他檔案（<code>skills/</code>、<code>hooks/</code>…）放在 plugin 根目錄，<strong>不要</strong>放進 <code>.claude-plugin/</code>。</p>
+<ul>
+<li>只有 <code>name</code> 是必填；用 kebab-case（小寫單字用 <code>-</code> 連接）。</li>
+<li>名稱有保留規則：以 <code>claude-</code>、<code>anthropic-</code> 等開頭，或剛好是 <code>claude</code>、<code>anthropic</code> 等，<code>validate</code> 會報錯；名稱裡出現 <code>claude</code>、<code>anthropic</code> 當完整單字，會報警告。</li>
+<li>沒認得的頂層欄位會被忽略（<code>validate</code> 給警告）；但 <code>userConfig</code> 的選項物件裡有未知欄位會<strong>直接報錯、plugin 載不起來</strong>。</li>
+</ul>
+<h3>userConfig 的欄位</h3>
+<p><code>userConfig</code> 是「鍵名 → 選項」的對照，鍵名用字母、數字、底線，不能數字開頭。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>選項欄位</th>
+<th>必填</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td>是</td>
+<td><code>string</code>、<code>number</code>、<code>boolean</code>、<code>directory</code>、<code>file</code> 之一</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>是</td>
+<td>設定畫面上的標籤</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>是</td>
+<td>標籤下方的說明文字</td>
+</tr>
+<tr>
+<td><code>required</code></td>
+<td>否</td>
+<td>為 <code>true</code> 時設定畫面不接受空值</td>
+</tr>
+<tr>
+<td><code>default</code></td>
+<td>否</td>
+<td>使用者什麼都沒填時的值（見下方「實測」，代換時不一定生效）</td>
+</tr>
+<tr>
+<td><code>options</code>／<code>multiple</code></td>
+<td>否</td>
+<td>限定可選值；允許多選（需要較新的 Claude Code 版本）</td>
+</tr>
+<tr>
+<td><code>sensitive</code></td>
+<td>否</td>
+<td>遮蔽輸入，改存到系統的安全儲存，不寫進 <code>settings.json</code></td>
+</tr>
+<tr>
+<td><code>min</code>／<code>max</code></td>
+<td>否</td>
+<td><code>number</code> 的上下限</td>
+</tr>
+</tbody>
+</table></div>
+<p>非敏感的值存在使用者 <code>settings.json</code> 的 <code>pluginConfigs</code>；敏感值存在平台的安全憑證庫。</p>
+<h3>怎麼把值用進 plugin</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>寫法</th>
+<th>在哪裡有效</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>${user_config.KEY}</code></td>
+<td>MCP／LSP 設定、exec 形式 hook 的 <code>args</code>、<strong>skill 與 agent 的內容</strong>（只代換非敏感值）</td>
+</tr>
+<tr>
+<td><code>CLAUDE_PLUGIN_OPTION_&lt;KEY&gt;</code></td>
+<td>匯出到 hook 程序的環境變數，<code>&lt;KEY&gt;</code> 轉大寫</td>
+</tr>
+</tbody>
+</table></div>
+<p>shell 形式的 hook 指令、monitor 指令不能直接用 <code>${user_config.*}</code>（會報錯），因為代換後的值會被 shell 重新解析；要改用 exec 形式加 <code>args</code>，或讀環境變數。</p>
+<h3>實測：代換到底發生在哪（Windows、Claude Code 2.1.309）</h3>
+<p>做法：把 plugin 複製到暫存資料夾，在 <code>references/</code> 檔尾放一行探針，用 <code>claude -p --plugin-dir . --settings 臨時設定檔</code> 載入，請 Claude 逐字貼出內容。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SKILL.md</code> 內的 <code>${user_config.kb_root}</code></td>
+<td><strong>會代換</strong></td>
+</tr>
+<tr>
+<td>Windows 路徑格式</td>
+<td><strong>反斜線</strong>（例如 <code>C:\Users\…\my kb</code>），含空格原樣保留，所以放進指令時要加雙引號。官方文件說「多數情況是正斜線」，實測在 skill 內容裡不是</td>
+</tr>
+<tr>
+<td><code>references/*.md</code> 內的 <code>${user_config.*}</code></td>
+<td><strong>不會代換</strong>，原樣顯示為字面文字</td>
+</tr>
+<tr>
+<td>沒設定的欄位（連同只靠 <code>default</code> 的欄位）</td>
+<td>實測<strong>沒有</strong>被換成預設值，而是留下字面的 <code>${user_config.…}</code></td>
+</tr>
+<tr>
+<td>有設定的 <code>language</code>（設成 English）</td>
+<td>會代換，skill 讀到 English</td>
+</tr>
+<tr>
+<td><code>required: true</code> 的欄位沒填</td>
+<td>以 <code>--plugin-dir</code> 載入時<strong>仍可載入</strong>；正式安裝時的設定畫面是否擋人，沒驗證</td>
+</tr>
+</tbody>
+</table></div>
+<p>這代表：<strong>路徑與設定值只能寫在 <code>SKILL.md</code></strong>；其他檔案要寫「見 SKILL.md」。而且 SKILL.md 要自己處理「看到變數字樣就是沒設定」的情況。</p>
+<pre><code class="language-mermaid">flowchart TD
+  A[使用者填的設定值&lt;br&gt;存在 pluginConfigs] --&gt; B{載入 plugin 時}
+  B --&gt;|SKILL.md 內容| C[代換成實際值&lt;br&gt;Windows 為反斜線]
+  B --&gt;|references 下的檔案| D[不代換&lt;br&gt;原樣顯示 ${…}]
+  B --&gt;|沒填的欄位| E[不代換、也不套 default&lt;br&gt;留下字面變數]
+</code></pre>
+<p><em>圖說：</em> 設定值只會在載入 <code>SKILL.md</code> 時被換進去；references 與沒填的欄位都保留字面變數。（圖是依實測結果整理，非官方文件圖。）</p>
+<h3>claude plugin validate 與上架目錄檢查</h3>
+<p><code>claude plugin validate &lt;資料夾&gt;</code> 有三種結果：通過、通過但有警告、失敗；<code>--strict</code> 把警告當失敗。它另外會列出「Anthropic 的 plugin 目錄」會拒絕的項目，這些<strong>不影響通過</strong>，要用 <code>--profile directory</code> 才會讓它們變成失敗：</p>
+<ul>
+<li>缺 <code>README.md</code>（至少約 40 字說明用途與設定）。</li>
+<li>缺授權：加 <code>LICENSE</code> 檔，或在 <code>plugin.json</code> 設 <code>license</code>（SPDX 代號，如 <code>MIT</code>）。</li>
+<li>缺圖示：方形 PNG（512～2048 px、小於 2 MB），放 <code>.claude-plugin/icon.png</code> 或在 <code>plugin.json</code> 設 <code>icon</code>。圖示只在第一次儲存或提交時被採用，之後改不會更新。</li>
+<li>README 沒有「從 marketplace 安裝」的那一行（要先有 GitHub repo 的 <code>&lt;owner&gt;/&lt;repo&gt;</code>）。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>userConfig</code></td>
+<td>外掛使用者設定</td>
+<td><code>plugin.json</code> 裡宣告「要問使用者哪些設定」的欄位。</td>
+</tr>
+<tr>
+<td><code>${user_config.KEY}</code></td>
+<td>設定值代換</td>
+<td>在 skill／agent 內容等地方被換成使用者填的值；references 檔實測不會代換。</td>
+</tr>
+<tr>
+<td><code>pluginConfigs</code></td>
+<td>設定值儲存</td>
+<td><code>settings.json</code> 裡存使用者在 plugin 設定畫面填的值，敏感值另存安全儲存。</td>
+</tr>
+<tr>
+<td><code>CLAUDE_PLUGIN_OPTION_&lt;KEY&gt;</code></td>
+<td>hook 的設定值環境變數</td>
+<td>每個選項匯出到 hook 程序的環境變數，<code>KEY</code> 轉大寫。</td>
+</tr>
+<tr>
+<td><code>--plugin-dir</code></td>
+<td>從資料夾載入 plugin</td>
+<td>不安裝、直接把某個資料夾當 plugin 載入，方便開發測試。</td>
+</tr>
+<tr>
+<td><code>claude plugin validate</code></td>
+<td>驗證 plugin</td>
+<td>檢查 manifest、skill 是否合法，附上目錄上架的額外檢查。</td>
+</tr>
+<tr>
+<td>kebab-case</td>
+<td>連字號命名</td>
+<td>小寫單字用 <code>-</code> 連接，plugin 的 <code>name</code> 規定使用。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<ol>
+<li>在 <code>plugin.json</code> 寫 <code>userConfig</code>，每個選項都要有 <code>type</code>、<code>title</code>、<code>description</code>。</li>
+<li>在 <code>SKILL.md</code> 用 <code>${user_config.KEY}</code> 引用，<strong>只寫在這一個檔案</strong>；其他檔案寫「見 SKILL.md」。</li>
+<li>在 SKILL.md 寫明「值是空白或仍帶著 <code>$</code> 與大括號的變數字樣，就當作沒設定」，並給出沒設定時的做法。</li>
+<li><code>claude plugin validate .</code> 檢查。</li>
+<li>用臨時設定檔測試，不動自己的 <code>settings.json</code>：<pre><code class="language-bash"># 臨時設定檔內容：{"pluginConfigs":{"&lt;plugin名&gt;@inline":{"options":{"鍵名":"值"}}}}
+claude -p "提示詞" --plugin-dir . --settings 臨時設定檔.json
+</code></pre>
+（<code>&lt;plugin名&gt;@inline</code> 這個鍵名是實測有效的寫法，官方設定參考頁這次沒查到 <code>pluginConfigs</code> 的格式；補充，非來源內容。）</li>
+</ol>
+<h2>心得與注意事項</h2>
+<ul>
+<li>「代換只發生在 SKILL.md」是實測結論，官方文件只寫「skill 內容」，沒明講 references；若日後版本改變，要重測。</li>
+<li>沒填就留下字面變數，所以<strong>不能假設 <code>default</code> 一定生效</strong>：SKILL.md 要自己寫預設行為。</li>
+<li>產生臨時設定檔時小心反斜線：用 shell 或 Python 字串寫 Windows 路徑，<code>\t</code> 會變成 Tab、<code>\k</code> 會被吃掉。用 raw string（<code>r"…"</code>）或先檢查輸出。</li>
+<li>官方文件說的「正斜線」和實測的「反斜線」不一致，路徑代換的格式以實測為準，且指令中的路徑一律加雙引號。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/%E6%8A%8A%E5%80%8B%E4%BA%BA-skill-%E5%81%9A%E6%88%90%E5%8F%AF%E5%88%86%E4%BA%AB%E7%9A%84-plugin-%E5%81%9A%E6%B3%95%E8%88%87%E6%B8%AC%E8%A9%A6/" rel="noopener">把個人 skill 做成可分享的 plugin：做法與測試</a>：這份規則的實際應用；來自同一個對話</li>
+<li><a href="../../../notes/ai/ChatGPT-Skills-%E4%B8%8A%E5%82%B3%E6%A0%BC%E5%BC%8F-%E5%BE%9E-Claude-skill-%E8%BD%89%E6%8F%9B/" rel="noopener">ChatGPT Skills 上傳格式：從 Claude skill 轉換</a>：ChatGPT 沒有 userConfig，變數要先換掉；來自同一個對話</li>
+<li><a href="../../../notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">Plugin、Hook、Skill 與 Connector 的差別</a>：plugin 是什麼、hook 與 skill 的差別</li>
+<li><a href="../../../notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D/" rel="noopener">Claude Skill 載入與可見範圍</a>：skill 載入的時機與可見範圍</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-14：建立（來源：官方 plugin manifest 參考，以及 Claude 對話（標題未公開）的實測）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Code-plugin-%E7%9A%84-userConfig-%E8%A8%AD%E5%AE%9A%E5%80%BC%E8%88%87%E4%BB%A3%E6%8F%9B%E8%A6%8F%E5%89%87.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>local-mcp-toolbox：本機 MCP 工具箱實作紀錄｜WhoTiger</title>
+<meta name="description" content="在 C:\Projects\&lt;project&gt; 做了一個常駐在 127.0.0.1:&lt;toolbox-port&gt; 的個人 MCP 工具箱，第一個工具是背景下載 YouTube（下載完自動驗證檔案），另有檢查既有影音檔的 verifymedia；登入 Windows 時自動啟動、當掉自動重啟，已註冊到 Claude Co">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#mcp">MCP</a></div>
+<h1>local-mcp-toolbox：本機 MCP 工具箱實作紀錄</h1>
+<div class="meta">MCP・建立 2026-10-25・更新 2026-10-28</div>
+<div class="tags"><span>#mcp</span><span>#python</span><span>#windows</span><span>#yt-dlp</span><span>#ffmpeg</span><span>#工作排程</span><span>#claude-code</span></div>
+<div class="summary">在 <code>C:\Projects\&lt;project&gt;</code> 做了一個常駐在 <code>127.0.0.1:&lt;toolbox-port&gt;</code> 的個人 MCP 工具箱，第一個工具是背景下載 YouTube（下載完自動驗證檔案），另有檢查既有影音檔的 <code>verify_media</code>；登入 Windows 時自動啟動、當掉自動重啟，已註冊到 Claude Code；桌面 App 的 Chat 分頁透過自己寫的轉接程式 <code>toolbox/bridge.py</code> 接上。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 3 段私人 AI 對話作為來源，未公開。</p>
+<p>專案本身：<code>C:\Projects\&lt;project&gt;</code>（git repository，內有 README.md 與 CLAUDE.md）。</p>
+<h2>核心觀念</h2>
+<h3>為什麼選「本機 HTTP、只綁 127.0.0.1」</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>選項</th>
+<th>問題或好處</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>stdio</td>
+<td>每個 App 各跑一份 server、各有各的工作清單；「一次只下載一部」的限制只管得到自己那份</td>
+</tr>
+<tr>
+<td><strong>本機 HTTP，只綁 <code>127.0.0.1</code></strong>（採用）</td>
+<td>只有這台電腦連得到，安全性接近 stdio；所有本機 App 共用同一個佇列與工作紀錄；之後要搬上網路架構不用改</td>
+</tr>
+<tr>
+<td>開放到網路上</td>
+<td>暫緩：要加驗證、要維護。外出改用 <a href="../../../notes/claude/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6/" rel="noopener">Remote Control</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3>架構</h3>
+<pre><code>MCP server（toolbox/server.py：只負責接單、轉接、回報）
+├── download_video → 背景執行 yt-dlp.exe（沿用 %APPDATA%\yt-dlp\config.txt），下載完自動驗證
+├── verify_media   → 檢查電腦上已存在的影音檔或資料夾
+├── check_job      → 查詢狀態、輸出檔案（含驗證結果）或失敗原因
+├── list_jobs      → 找回忘記的工作編號
+└── cancel_job     → 取消排隊中或執行中的工作
+</code></pre>
+<ul>
+<li><strong>五個工具不是五個檔案</strong>，而是 <code>toolbox/server.py</code> 裡的五個函式。函式上方的 <code>@mcp.tool()</code> 就是「把這個函式登記成工具」；函式名稱就是工具名稱，函式底下的說明文字就是 AI 看到的工具說明。</li>
+<li><code>toolbox/youtube.py</code>：組 yt-dlp 指令、讀進度、找輸出檔、取消時結束整個程序樹。</li>
+<li><code>toolbox/media.py</code>：影音檔驗證（ffprobe／ffmpeg），下載工具和 <code>verify_media</code> 共用，見下方。</li>
+<li><code>toolbox/jobs.py</code>：工作佇列。每類工作一條「線道（lane）」，各自排隊與限制同時執行數；<code>youtube</code> 線道一次只跑一個。狀態存在 SQLite（<code>data/jobs.sqlite3</code>），每個工作的完整 log 在 <code>data/logs/</code>。</li>
+<li><code>toolbox/supervisor.py</code>：守護程序，server 結束時自動重新啟動。</li>
+<li><code>toolbox/bridge.py</code>：給桌面 App Chat 分頁用的轉接程式，見下方。</li>
+<li>設計原理見<a href="../../../notes/mcp/MCP-%E9%95%B7%E6%99%82%E9%96%93%E5%B7%A5%E4%BD%9C%E8%A8%AD%E8%A8%88-%E8%83%8C%E6%99%AF%E5%B7%A5%E4%BD%9C%E8%88%87-check_job/" rel="noopener">MCP 長時間工作設計</a>。</li>
+</ul>
+<h3>download_video 的參數</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>參數</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>url</code></td>
+<td>YouTube 網址（watch、youtu.be、shorts、播放清單）</td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td><code>video</code>：一般下載（H.264＋AAC mp4，含字幕、縮圖、章節）；<code>audio</code>：mp3；<code>original</code>：原始畫質（跳過 config）</td>
+</tr>
+<tr>
+<td><code>folder</code></td>
+<td>不填＝預設資料夾；只給名稱＝預設資料夾底下的子資料夾；也可給完整路徑</td>
+</tr>
+<tr>
+<td><code>playlist</code></td>
+<td>網址含 <code>list=</code> 時才有作用；<code>true</code> 整個清單、<code>false</code> 只下載這一支</td>
+</tr>
+</tbody>
+</table></div>
+<h3>下載後自動驗證（<code>toolbox/media.py</code>）</h3>
+<p><code>download_video</code> 下載完，會對每個輸出檔做三項檢查，結果附在 <code>check_job</code> 的檔案清單後面：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>檢查</th>
+<th>怎麼做</th>
+<th>什麼情況算不通過</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>串流</td>
+<td><code>ffprobe</code> 列出串流</td>
+<td>影片沒有影像或聲音、音訊沒有聲音；<strong>內嵌縮圖（attached_pic）不算影像</strong></td>
+</tr>
+<tr>
+<td>長度</td>
+<td>跟 yt-dlp 回報的 YouTube 長度比</td>
+<td>差超過 2 秒，或超過總長的 1%（取大者）</td>
+</tr>
+<tr>
+<td>完整解碼</td>
+<td><code>ffmpeg -v error -i 檔案 -f null -</code></td>
+<td>從頭解碼到尾有任何錯誤輸出</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>通過時顯示例如「驗證通過（h264 320x240、aac、0:19，完整解碼無錯誤）」。</li>
+<li>任一檔沒通過，工作標為<strong>失敗</strong>，原因寫出是哪個檔案、什麼問題。重新下載前要先刪掉壞檔，否則 yt-dlp 會判斷「已經下載過」，又去驗證同一個壞檔。</li>
+<li>找不到 ffprobe／ffmpeg 時標為「未驗證」，不算失敗。</li>
+<li>解碼錯誤寫進該工作的 log（<code>data/logs/&lt;工作編號&gt;.log</code>）。</li>
+<li>YouTube 長度的取得方式：yt-dlp 多印一行 <code>[duration]</code>，緊接在對應的 <code>[file]</code> 前面，程式靠這個順序配對。</li>
+</ul>
+<h3>verify_media：檢查已存在的檔案</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>參數</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>path</code></td>
+<td>檔案的完整路徑；給資料夾則檢查裡面所有影音檔（不含子資料夾）</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td><code>auto</code>：依副檔名判斷（mp3、m4a 等當音訊）；<code>video</code>：要有影像和聲音；<code>audio</code>：只要聲音</td>
+</tr>
+<tr>
+<td><code>expected_seconds</code></td>
+<td>預期長度（秒），只在檢查單一檔案時比對；不知道就不填</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>用的是同一個 <code>media.verify_file()</code>，判斷標準和下載後驗證完全一樣。</li>
+<li>走自己的 <code>media</code> 線道，一次只驗一個工作（完整解碼很吃 CPU），不會卡住 YouTube 下載。</li>
+<li>跟下載不同：<strong>檢查完就算工作完成</strong>，個別檔案沒過只寫在結果裡（「檢查結果：…驗證失敗…」）。路徑不存在才算工作失敗。</li>
+<li>為什麼要多做這個 tool、它和 skill 怎麼分工，見<a href="../../../notes/mcp/Tool-%E8%88%87-Skill-%E7%9A%84%E5%88%86%E5%B7%A5/" rel="noopener">Tool 與 Skill 的分工</a>。</li>
+</ul>
+<h3>回覆裡的查詢間隔提示</h3>
+<p>為了讓沒載入 skill 的對話也知道多久查一次，間隔寫在工具的回覆裡：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>情況</th>
+<th>回覆</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>送出時，輪到自己</td>
+<td>「……請在約 15 秒後用 check_job("job-xxx") 查詢進度……」</td>
+</tr>
+<tr>
+<td>送出時，前面還有工作</td>
+<td>「前面還有 1 個下載尚未完成……請在約 30 秒後……」</td>
+</tr>
+<tr>
+<td>查詢時，執行中</td>
+<td>「進度：27.4% ETA 00:04。建議約 15 秒後再查。」</td>
+</tr>
+<tr>
+<td>查詢時，排隊中</td>
+<td>「前面還有 1 個工作尚未完成，建議約 30 秒後再查。」</td>
+</tr>
+</tbody>
+</table></div>
+<h3>桌面 App Chat 分頁的轉接程式（<code>toolbox/bridge.py</code>）</h3>
+<p>Chat 分頁的設定檔只能啟動 stdio 程式，所以由它啟動 <code>python -m toolbox.bridge</code>，轉接程式再用 MCP SDK 的 <code>mcp.Client</code> 把請求轉給 <code>127.0.0.1:&lt;toolbox-port&gt;</code>（原理見<a href="../../../notes/mcp/MCP-%E5%9F%BA%E7%A4%8E-Server-%E7%94%A8%E6%88%B6%E7%AB%AF%E8%88%87-Connector/" rel="noopener">MCP 基礎</a>）。</p>
+<p><strong>為什麼自己寫，不用現成的 <code>mcp-remote</code></strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th><code>mcp-remote</code>（npm 套件）</th>
+<th>自己寫 <code>bridge.py</code>（採用）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>工作量</td>
+<td>設定檔加幾行</td>
+<td>約 100 行程式加測試</td>
+</tr>
+<tr>
+<td>套件來源</td>
+<td>第一次執行時從 npm 下載第三方套件，之後也可能自動更新</td>
+<td>用工具箱已安裝的 MCP 套件，不多下載任何東西</td>
+</tr>
+<tr>
+<td>可調整性</td>
+<td>照它的行為</td>
+<td>可以加上「server 還沒好就等一下」</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>設計重點</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>情況</th>
+<th>做法</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>查工具清單（<code>tools/list</code>）</td>
+<td>連不上時每 3 秒重試，最多約 45 秒</td>
+<td>開機時桌面 App 可能比工具箱早啟動（工具箱約 25 秒才就緒）</td>
+</tr>
+<tr>
+<td>呼叫工具（<code>tools/call</code>）</td>
+<td><strong>不重試</strong>，連不上就回覆「本機工具箱沒有回應」</td>
+<td>請求可能已經送到 server，重送會重複下載</td>
+</tr>
+<tr>
+<td>每個請求</td>
+<td>開一次新連線</td>
+<td>server 被重啟也不受影響；本機連線成本很低</td>
+</tr>
+<tr>
+<td>server 說明文字</td>
+<td>啟動時向 server 拿；10 秒內拿不到就用備用文字</td>
+<td>不讓桌面 App 等太久</td>
+</tr>
+<tr>
+<td>新增工具</td>
+<td>不用改轉接程式</td>
+<td>工具清單每次都轉問 server</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>實測</strong>（<code>tests/bridge_test.py</code>，模擬桌面 App 從專案資料夾以外啟動）：server 有開時 5 個工具都拿得到、<code>list_jobs</code> 正常；改連沒人監聽的埠模擬 server 沒開，約 47 秒後回覆清楚的中文錯誤。</p>
+<h3>程序結構與自動啟動</h3>
+<pre><code>工作排程「local-mcp-toolbox」（使用者登入時）
+  └ pythonw -m toolbox.supervisor（守護程序，不跳視窗）
+      └ pythonw -m toolbox（MCP server，127.0.0.1:&lt;toolbox-port&gt;）
+          └ yt-dlp.exe → ffmpeg（下載時）
+</code></pre>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>lane</td>
+<td>線道</td>
+<td>工具箱裡每類工作自己的佇列，可各自限制同時執行的數量。</td>
+</tr>
+<tr>
+<td>supervisor</td>
+<td>守護程序</td>
+<td>負責啟動另一個程式、並在它結束時自動重新啟動的程式。</td>
+</tr>
+<tr>
+<td>Task Scheduler</td>
+<td>工作排程器</td>
+<td>Windows 內建的排程工具，可設定登入時自動執行程式。</td>
+</tr>
+<tr>
+<td>pythonw</td>
+<td>無視窗 Python</td>
+<td>執行時不開主控台視窗的 Python，沒有標準輸出可用。</td>
+</tr>
+<tr>
+<td>yt-dlp</td>
+<td>YouTube 下載工具</td>
+<td>開源的影片下載命令列程式，YouTube 改版後常需要更新。</td>
+</tr>
+<tr>
+<td>MCP Python SDK</td>
+<td>MCP 官方 Python 套件</td>
+<td>用 Python 寫 MCP server 和用戶端的官方套件；2.x 版的 server 類別叫 <code>MCPServer</code>。</td>
+</tr>
+<tr>
+<td>ffprobe</td>
+<td>影音檔資訊工具</td>
+<td>FFmpeg 附帶的程式，列出檔案的串流、編碼、解析度、長度。</td>
+</tr>
+<tr>
+<td>ffmpeg</td>
+<td>影音處理工具</td>
+<td>轉檔、合併、解碼影音的命令列程式；解碼到 null 可以檢查檔案是否完整。</td>
+</tr>
+<tr>
+<td>attached_pic</td>
+<td>內嵌封面</td>
+<td>存在影音檔裡的縮圖，ffprobe 會把它列成一個 video 串流，判斷有沒有影像時要排除。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p><strong>安裝與第一次啟動</strong>（在專案資料夾）</p>
+<pre><code class="language-powershell">python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\install-autostart.ps1      # 建立登入時自動啟動的排程並立刻啟動
+</code></pre>
+<p><strong>註冊到 Claude Code</strong>（user scope，所有專案都能用）</p>
+<pre><code class="language-powershell">claude mcp add --transport http --scope user local-toolbox http://127.0.0.1:&lt;toolbox-port&gt;/mcp
+claude mcp get local-toolbox   # 狀態應為 Connected
+</code></pre>
+<p>註冊後要<strong>開新 session</strong> 才會載入工具；第一次呼叫會詢問是否允許。</p>
+<p><strong>接到桌面 App 的 Chat 分頁</strong>：要在 <code>%APPDATA%\Claude\claude_desktop_config.json</code> 加上 <code>mcpServers</code>（內容見<a href="../../../notes/mcp/MCP-%E5%9F%BA%E7%A4%8E-Server-%E7%94%A8%E6%88%B6%E7%AB%AF%E8%88%87-Connector/" rel="noopener">MCP 基礎</a>或專案 README）。<strong>App 開著時手動改會被蓋掉</strong>（見下方踩坑），所以用腳本：在桌面 App 以外的 PowerShell 視窗執行，再完全結束桌面 App（系統匣 → Quit），腳本會等 App 結束後備份、寫入、讀回驗證，再重開 App。</p>
+<pre><code class="language-powershell">powershell -ExecutionPolicy Bypass -File C:\Projects\&lt;project&gt;\install-desktop-chat.ps1
+</code></pre>
+<pre><code class="language-powershell">.\.venv\Scripts\python.exe tests\bridge_test.py          # 模擬桌面 App 透過轉接程式連線
+.\.venv\Scripts\python.exe tests\bridge_test.py --down   # 模擬 server 沒開（約 1 分鐘）
+</code></pre>
+<p><strong>修改程式後套用</strong>：結束監聽 〈toolbox-port〉 埠的程序，守護程序約 10 秒內用新程式重啟。</p>
+<pre><code class="language-powershell">Get-NetTCPConnection -LocalPort &lt;toolbox-port&gt; -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
+</code></pre>
+<p><strong>停用並移除</strong></p>
+<pre><code class="language-powershell">.\uninstall-autostart.ps1
+</code></pre>
+<p><strong>測試</strong>（對已啟動的 server 做真實下載）</p>
+<pre><code class="language-powershell">.\.venv\Scripts\python.exe tests\smoke_test.py "&lt;網址&gt;" video "$PWD\test-output"
+.\.venv\Scripts\python.exe tests\queue_test.py "&lt;網址&gt;" "$PWD\test-output\queue"
+.\.venv\Scripts\python.exe tests\edge_test.py "&lt;長影片網址&gt;" "$PWD\test-output\edge"
+.\.venv\Scripts\python.exe tests\verify_test.py "&lt;檔案或資料夾&gt;" auto [預期秒數]
+</code></pre>
+<p><strong>搭配的 skill</strong>：專案的 <code>skills/youtube-download/</code> 是通用版 skill（三條路線，見<a href="../../../notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95/" rel="noopener">跨平台通用的 Skill 寫法</a>），打包成 <code>dist\youtube-download.zip</code> 後<strong>上傳到 claude.ai 帳號</strong>，不裝在電腦上。</p>
+<ul>
+<li>路線 A（用 <code>download_video</code>）已自動驗證，skill 寫明不必再檢查。</li>
+<li>路線 B 下載完、或要檢查舊檔案時：有 <code>verify_media</code> 就呼叫它，沒有才用 skill 裡的 <code>ffprobe</code>／<code>ffmpeg</code> 指令（保留當退路）。</li>
+<li><strong>改了 skill 要重新上傳 zip</strong>：2026-10-25 比對時發現，帳號上同步下來的版本比專案裡的舊，連路線 A 都沒有。專案裡改好不代表其他對話用到的是新版。</li>
+</ul>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart TD
+  T[工作排程：登入時] --&gt; S[守護程序 supervisor]
+  S --&gt; M[MCP server 127.0.0.1:〈toolbox-port〉]
+  M --&gt;|server 結束| S
+  S --&gt;|約 10 秒後重新啟動| M
+  C1[Claude Code session&lt;br&gt;含 Remote Control] --&gt; M
+  C2[桌面 App Chat 分頁] --&gt;|stdio| BR[轉接程式 bridge.py]
+  BR --&gt;|HTTP| M
+  M --&gt; Q[youtube 線道：一次一個]
+  Q --&gt; Y[yt-dlp.exe → ffmpeg]
+  M --&gt; D[(SQLite 工作紀錄)]
+</code></pre>
+<p><em>圖說：</em> 排程只負責在登入時啟動守護程序；守護程序看著 server，server 一結束就重新叫起。所有 Claude Code session 都連同一個 server、共用同一條 YouTube 佇列與工作紀錄；桌面 App 的 Chat 分頁經由轉接程式連進同一個 server。</p>
+<h2>心得與注意事項</h2>
+<p><strong>Windows 上踩過的坑</strong></p>
+<ul>
+<li><strong>工作排程的「失敗時重新啟動」不處理執行中結束的程式</strong>：只在工作啟動失敗時才觸發。實測把 server 強制結束後，150 秒內都沒有重啟，所以才加了守護程序。加上之後，12 秒就自動重啟。</li>
+<li><strong>venv 的 <code>pythonw.exe</code> 只是轉接器</strong>：它會再啟動真正的 Python 當子程序，所以每一層都多一個程序。<strong>只停止排程會留下真正的守護程序</strong>，它又把 server 叫起來。移除腳本改成依指令列 <code>-m toolbox.supervisor</code> 找出程序，用 <code>taskkill /T</code> 連同整個程序樹一起結束。</li>
+<li><strong>pythonw 沒有主控台</strong>：server 的 logging 在建立時綁到不存在的輸出，log 裡出現一大段錯誤。解法是在載入 server 之前，先把輸出導向 <code>data/server.log</code>。</li>
+<li><strong>PATH 不一定齊全</strong>：server 由排程啟動時，可能找不到 winget 安裝的 yt-dlp、ffmpeg、deno，所以 server 啟動時會從登錄檔重新讀取 PATH。</li>
+<li><strong>取消下載要結束整個程序樹</strong>：yt-dlp 會叫起 ffmpeg，只結束 yt-dlp 會留下 ffmpeg 繼續跑。</li>
+</ul>
+<p><strong>寫轉接程式時踩過的坑</strong></p>
+<ul>
+<li><strong>stdout 是協定專用通道</strong>：stdio 模式下，程式的標準輸出就是傳給桌面 App 的訊息，任何 <code>print</code> 都會弄壞通訊。所有 log 只能寫到 stderr（桌面 App 會收進它自己的 log）。</li>
+<li><strong>中文 log 變亂碼</strong>：Windows 預設用 cp950 輸出 stderr，要在程式開頭 <code>sys.stderr.reconfigure(encoding="utf-8")</code>。</li>
+<li><strong>httpx 每次連線都寫一行 log</strong>：MCP 的用戶端底層用 httpx，INFO 等級會記錄每個請求，太吵；把 <code>httpx</code> 的 logger 調到 WARNING。</li>
+<li><strong>桌面 App 設定檔不能指定工作資料夾</strong>：<code>python -m toolbox.bridge</code> 要找得到 <code>toolbox</code> 套件，所以在設定的 <code>env</code> 加 <code>PYTHONPATH</code> 指向專案資料夾。</li>
+<li><strong>查不到工具清單時的錯誤訊息</strong>：直接丟出例外，桌面 App 只會看到「Internal server error」和一大段錯誤；改成丟出帶中文說明的 <code>MCPError</code>。</li>
+<li><strong>桌面 App 開著時改設定檔會被蓋掉</strong>（2026-10-27 實際發生）：App 會把開機時讀進記憶體的設定整份寫回 <code>claude_desktop_config.json</code>（例如開新對話時），手動加的 <code>mcpServers</code> 就不見了，連一次都沒載入過。要先完全結束 App（系統匣 → Quit，只關視窗不算）再改。判斷 App 有沒有真的重開：看 <code>claude.exe</code>（<code>AnthropicClaude\app-*</code> 底下的）程序的啟動時間。</li>
+<li><strong>Windows PowerShell 5.1 讀沒有 BOM 的 UTF-8 腳本會變亂碼</strong>：5.1 把沒有 BOM 的檔案當成系統預設編碼（中文 Windows 是 cp950），中文字串被拆壞，連引號都對不上，出現 <code>Unexpected token</code> 錯誤。pwsh 7 預設 UTF-8 沒這個問題。會讓人在獨立視窗執行（不確定是哪一版）的腳本，存成「UTF-8 含 BOM」最保險；腳本讀寫 JSON 時也要明確指定 UTF-8，不要靠預設。完整原因與解法見 <a href="../../../notes/powershell/PowerShell-%E7%B7%A8%E7%A2%BC%E9%99%B7%E9%98%B1-%E7%84%A1-BOM-UTF-8-%E8%85%B3%E6%9C%AC%E8%AE%8A%E4%BA%82%E7%A2%BC/" rel="noopener">PowerShell 編碼陷阱</a>。</li>
+<li><strong>MCP SDK 2.3 的低階 server 寫法</strong>：<code>Server("名稱", on_list_tools=…, on_call_tool=…)</code> 用建構參數註冊處理函式，再配合 <code>stdio_server()</code> 執行；網路上很多範例還是 v1 的裝飾器寫法。</li>
+</ul>
+<p><strong>其他</strong></p>
+<ul>
+<li>MCP Python SDK <strong>2.x</strong> 把 v1 的 <code>FastMCP</code> 改名為 <code>MCPServer</code>（<code>from mcp.server.mcpserver import MCPServer</code>），網路上很多範例還是 v1 寫法（補充：2.x 在 import 舊路徑時會直接報錯並指向遷移指南）。</li>
+<li>第一次測試時，第二個下載沒顯示「前面還有 1 個」：計算排隊位置時只算了排隊中、沒算執行中的工作，已修正。</li>
+<li>實測通過：一般下載（H.264＋AAC，縮圖章節有內嵌）、mp3 存進中文資料夾、排隊、排隊中與執行中取消（無殘留程序）、無效網址錯誤訊息、檔案已存在、由排程啟動的 server 下載、當掉自動重啟、移除與重新安裝。</li>
+<li><strong>重開機實測自動啟動（2026-10-27）</strong>：20:24:07 開機 → 20:24:22 排程啟動守護程序 → 20:24:32 server 開始監聽 〈toolbox-port〉，約 25 秒可用。自己確認的方法：<code>Get-NetTCPConnection -LocalPort &lt;toolbox-port&gt; -State Listen</code> 有結果，或看 <code>data/server.log</code> 最後幾行。排程狀態顯示「執行中」、結果碼 267009 是正常的（守護程序一直在背景執行）。</li>
+<li><strong>Chat 分頁實測（2026-10-27）</strong>：用 <code>install-desktop-chat.ps1</code> 寫入設定、重開桌面 App 後，轉接程式隨 App 啟動，在 Chat 分頁能下載。<strong>尚未實測</strong>：開機時「桌面 App 先開、工具箱後就緒」的重試。</li>
+<li>server 沒有任何驗證，<strong>只能綁 <code>127.0.0.1</code></strong>；若要開放給 tailnet 或網際網路，必須先加驗證，並限制可寫入的資料夾（目前 <code>folder</code> 接受任意絕對路徑）。</li>
+<li>驗證功能實測通過：正常 mp4／mp3、故意截斷一半的 mp4（抓到 <code>partial file</code> 解碼錯誤）、長度不符、音訊檔被要求要有影像、資料夾批次檢查、路徑不存在、透過 server 實際下載影片與音訊、重複下載已存在的檔案。</li>
+<li>完整解碼需要時間（大約是影片長度的幾分之一），所以下載工作會比加驗證前晚一點顯示完成。</li>
+<li><strong>webm 驗證誤判：「non monotonically increasing dts」</strong>（2026-10-28 修正）：一支好好的 1080p webm（vp9＋opus）被判定失敗，ffmpeg 印了 70 行這個訊息。
+<ul>
+<li>判斷是誤判的線索：每一行都來自 <code>[null @ …]</code>（ffmpeg 的虛擬輸出），沒有任何一行來自 <code>vp9</code>、<code>opus</code> 解碼器；ffmpeg 結束碼是 0；用 ffprobe 看檔案裡的封包，時間戳記沒有重複。</li>
+<li>原因：webm 的時間戳記只到毫秒，30 fps 每格約 33.33ms，只能存成 33 或 34ms。ffmpeg 預設把每格換算成「第幾格」（時間單位約 1/30 秒）再送進輸出，間隔 33ms 的相鄰兩格四捨五入後可能變成同一格，輸出端就抱怨時間沒有遞增。mp4 的時間單位很細，所以不會遇到。</li>
+<li>解法：解碼指令加 <code>-enc_time_base demux</code>，沿用檔案本身的時間單位，不做換算：<code>ffmpeg -v error -nostdin -i &lt;檔案&gt; -enc_time_base demux -f null -</code>。<code>-fps_mode passthrough</code> 沒有用，因為它只管要不要補格或丟格，不管時間單位。</li>
+<li>改完後確認真正的問題仍然抓得到：截斷的 webm 報「File ended prematurely」，中段塞亂數的 webm 報 13 行容器與 vp9 解碼錯誤；資料夾裡另外 9 個 mp4／webm 照樣通過。</li>
+<li>心得：「<code>-v error</code> 有輸出就算失敗」的規則很簡單，但輸出端（<code>null</code>）的抱怨不代表檔案壞掉。判斷前先看訊息是<strong>哪個元件</strong>印的。</li>
+</ul>
+</li>
+<li>開發方式：在 <code>feat/verify-downloads</code> 分支做好、測試後合併回 <code>main</code>；<code>verify_media</code> 在 <code>feat/verify-media</code> 分支。專案沒有設定遠端，commit 只在這台電腦上。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/mcp/Tool-%E8%88%87-Skill-%E7%9A%84%E5%88%86%E5%B7%A5/" rel="noopener">Tool 與 Skill 的分工</a>：驗證功能為什麼做成內部函式＋<code>verify_media</code> tool，skill 只寫什麼時候用</li>
+<li><a href="../../../notes/mcp/MCP-%E5%9F%BA%E7%A4%8E-Server-%E7%94%A8%E6%88%B6%E7%AB%AF%E8%88%87-Connector/" rel="noopener">MCP 基礎：Server、用戶端與 Connector</a>：為什麼選本機 HTTP、網頁版為什麼連不到；來自同一個對話</li>
+<li><a href="../../../notes/mcp/MCP-%E9%95%B7%E6%99%82%E9%96%93%E5%B7%A5%E4%BD%9C%E8%A8%AD%E8%A8%88-%E8%83%8C%E6%99%AF%E5%B7%A5%E4%BD%9C%E8%88%87-check_job/" rel="noopener">MCP 長時間工作設計：背景工作與 check_job</a>：這個工具箱背後的設計原理；來自同一個對話</li>
+<li><a href="../../../notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95/" rel="noopener">跨平台通用的 Skill 寫法</a>：搭配的 youtube-download skill 怎麼寫；來自同一個對話</li>
+<li><a href="../../../notes/claude/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6/" rel="noopener">Claude Code Remote Control：從外面用家裡電腦</a>：外出時怎麼用到這個工具箱；來自同一個對話</li>
+<li><a href="../../../notes/powershell/PowerShell-%E7%B7%A8%E7%A2%BC%E9%99%B7%E9%98%B1-%E7%84%A1-BOM-UTF-8-%E8%85%B3%E6%9C%AC%E8%AE%8A%E4%BA%82%E7%A2%BC/" rel="noopener">PowerShell 編碼陷阱：無 BOM UTF-8 腳本變亂碼</a>：安裝腳本在 5.1 出錯的完整原因與解法</li>
+<li><a href="../../../notes/ai/Agent-Harness-%E6%A8%A1%E5%9E%8B%E5%A4%96%E9%9D%A2%E9%82%A3%E5%B1%A4%E8%BB%9F%E9%AB%94%E6%9C%83%E4%B8%8D%E6%9C%83%E6%B6%88%E5%A4%B1/" rel="noopener">Agent Harness：模型外面那層軟體會不會消失</a>：用工具箱下載的影片之一，1080p webm 也遇到 dts 誤判</li>
+<li><a href="../../../notes/python/asyncio-%E5%8F%96%E6%B6%88-%E9%87%8D%E8%A4%87-cancel-%E6%9C%83%E6%89%93%E6%96%B7%E6%B8%85%E7%90%86%E6%B5%81%E7%A8%8B/" rel="noopener">asyncio 取消：重複 cancel 會打斷清理流程</a>：同樣是「取消時要確實收乾淨子程序」，從 asyncio 層面看清理被打斷的陷阱</li>
+<li><a href="../../../notes/powershell/%E6%8E%92%E7%A8%8B%E8%B7%B3%E5%87%BA%E9%BB%91%E8%A6%96%E7%AA%97-WindowStyle-Hidden-%E4%BB%8D%E6%9C%83%E9%96%83%E8%88%87-conhost-headless/" rel="noopener">排程跳出黑視窗：-WindowStyle Hidden 仍會閃與 conhost --headless</a></li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-10-25：建立（來源：Claude 對話（標題未公開））</li>
+<li>2026-10-25：加入下載後自動驗證、<code>verify_media</code> 工具、skill 重新上傳的提醒（來源：Claude 對話（標題未公開））</li>
+<li>2026-10-27：加入 Chat 分頁轉接程式的設計、實測與踩坑，重開機自動啟動的實測結果（來源：Claude 對話（標題未公開））</li>
+<li>2026-10-27：加入「App 開著時設定會被蓋掉」與 PowerShell 5.1 BOM 的坑、<code>install-desktop-chat.ps1</code> 用法（來源：Claude 對話（標題未公開））</li>
+<li>2026-10-28：加入 Chat 分頁實測結果、webm 驗證誤判的原因與 <code>-enc_time_base demux</code> 解法（來源：同上）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/mcp/local-mcp-toolbox-%E6%9C%AC%E6%A9%9F-MCP-%E5%B7%A5%E5%85%B7%E7%AE%B1%E5%AF%A6%E4%BD%9C%E7%B4%80%E9%8C%84.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

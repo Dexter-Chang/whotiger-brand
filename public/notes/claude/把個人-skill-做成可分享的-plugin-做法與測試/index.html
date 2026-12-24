@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>把個人 skill 做成可分享的 plugin：做法與測試｜WhoTiger</title>
+<meta name="description" content="個人用的 skill 會寫死路徑、名字與範例，要分享給朋友，就得把「個人的部分」抽成設定、換成中性範例，並替「沒設定」與「碰不到檔案系統」兩種情況寫備援，最後用暫存資料夾實際跑一遍。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>把個人 skill 做成可分享的 plugin：做法與測試</h1>
+<div class="meta">Claude・建立 2026-11-14・更新 2026-11-20</div>
+<div class="tags"><span>#claude-code</span><span>#plugin</span><span>#skill</span><span>#測試</span><span>#授權</span><span>#obsidian</span></div>
+<div class="summary">個人用的 skill 會寫死路徑、名字與範例，要分享給朋友，就得把「個人的部分」抽成設定、換成中性範例，並替「沒設定」與「碰不到檔案系統」兩種情況寫備援，最後用暫存資料夾實際跑一遍。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>anthropics/skills（官方 skills repo，授權說明）</td>
+<td>2026-11-14</td>
+<td><a href="https://github.com/anthropics/skills" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>個人 skill 為什麼不能直接給朋友</h3>
+<ul>
+<li><strong>寫死的路徑</strong>：知識庫位置、專案根目錄，換一台電腦就不存在。</li>
+<li><strong>個人資料</strong>：自己的專案名稱、筆記、範例會被一起帶出去。</li>
+<li><strong>作業系統與語言</strong>：只針對 Windows、繁體中文的敘述，朋友的環境不一定適用。</li>
+</ul>
+<p>所以要做的不是「複製 skill」，而是把個人的部分抽成設定，再逐項清理（做法見下方流程）。</p>
+<h3>設計：路徑集中一處，其他地方只寫名稱</h3>
+<p><code>${user_config.…}</code> 只有 <code>SKILL.md</code> 會被代換（見<a href="../../../notes/claude/Claude-Code-plugin-%E7%9A%84-userConfig-%E8%A8%AD%E5%AE%9A%E5%80%BC%E8%88%87%E4%BB%A3%E6%8F%9B%E8%A6%8F%E5%89%87/" rel="noopener">Claude Code plugin 的 userConfig</a>），所以：</p>
+<ul>
+<li><code>SKILL.md</code> 有一張「設定值」表，這是整個 skill 唯一寫出實際路徑的地方。</li>
+<li><code>references/</code> 的檔案一律寫「KB 根目錄（見 SKILL.md）」、「專案根目錄（見 SKILL.md）」。</li>
+<li>看到仍帶著 <code>$</code>、大括號的變數字樣，就當作沒設定。</li>
+</ul>
+<h3>備援：三種情況，順序很重要</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>情況</th>
+<th>skill 的做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>碰不到使用者的檔案系統（網頁聊天、沒有檔案工具、雲端沙箱）</td>
+<td><strong>第 0 步</strong>就判斷：不檢查路徑、不建資料夾、不問；整理好後存成可下載的 <code>.md</code>，說明該放進知識庫的哪個位置、<code>index.md</code>／<code>progress.md</code> 要加哪一行</td>
+</tr>
+<tr>
+<td>碰得到，但 <code>kb_root</code> 沒設定</td>
+<td>不猜路徑，先問要放哪、要不要 <code>git init</code></td>
+</tr>
+<tr>
+<td>碰得到，路徑有設定但資料夾不存在</td>
+<td>不直接建立（可能是外接硬碟沒接、路徑打錯），先問</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>踩到的坑：</strong> 一開始把「碰不到檔案系統」那句寫在檢查流程的最後面，前面的步驟會先檢查路徑。在雲端環境裡，那個 Windows 路徑當然不存在，skill 就可能問「要建立這個資料夾嗎」，甚至在沙箱裡亂建。教訓：<strong>先判斷「我碰不碰得到使用者的電腦」，再談路徑</strong>。這和<a href="../../../notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95/" rel="noopener">跨平台通用的 Skill 寫法</a>講的「環境判斷要先確認在對的機器上」是同一件事。</p>
+<h3>初始化與內容要分開 commit</h3>
+<p>第一次建立知識庫時，測試發現初始化結構和第一份筆記被合成同一個 commit，英文設定下訊息變成 <code>init: …</code>，筆記被藏在裡面。改成：先單獨 commit 初始化，筆記再用自己的訊息 commit。（這個修正後來沒有重跑驗證。）</p>
+<h3>授權：Anthropic 官方 skills 用 Apache 2.0</h3>
+<p>查官方 skills repo 頁面：許多 skill 是 Apache 2.0，docx、pdf、pptx、xlsx 也是；頁面沒寫整個 repo 的統一授權。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>授權</th>
+<th>特色</th>
+<th>適合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MIT</td>
+<td>最短、最寬鬆，只需保留版權聲明</td>
+<td>想讓別人隨意用，最省事</td>
+</tr>
+<tr>
+<td>Apache 2.0</td>
+<td>一樣寬鬆，另外明確授予專利權、要求標註修改</td>
+<td>想比照官方、重視專利保護</td>
+</tr>
+</tbody>
+</table></div>
+<p>（「一般網路上多用 MIT」是對話中 AI 的印象，沒有另外查證；這個專案後來選 MIT。）</p>
+<h3>存放位置：本機資料夾，不是網頁服務</h3>
+<ul>
+<li><code>kb_root</code> 必須是<strong>這台電腦能直接讀寫的資料夾</strong>；plugin 靠檔案操作與 git 寫筆記。</li>
+<li><strong>Obsidian</strong>：vault 本身就是一個放 Markdown 的本機資料夾，<code>kb_root</code> 指過去即可。筆記用標準 Markdown 連結而不是 <code>[[wikilink]]</code>，在 Obsidian 裡照樣能點。用 Obsidian Sync、Dropbox 等同步服務也行，只要資料夾在本機。（未查 Obsidian 官方文件，也沒在 Obsidian 裡實測。）</li>
+<li><strong>網路硬碟</strong>：已掛載成磁碟機代號或網路路徑就能用，條件是使用時連得到；沒連上時 skill 會判斷路徑不存在並詢問。git 放網路硬碟可能較慢，也可能遇到擁有者不符的安全警告（未實測）。</li>
+<li><strong>Obsidian 沒有可直接寫入的線上 vault</strong>（據對話中 AI 的說法，未查官方）；<strong>Notion、Google Docs、ChatGPT 網頁版</strong>這類純網頁服務沒有本機資料夾，需要另外的連接器，plugin 目前不處理。</li>
+<li>知識庫若同時被雲端同步與 git 管理，<code>.git</code> 資料夾可能出問題（未實測）。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>claude -p</code>（print mode）</td>
+<td>非互動模式</td>
+<td>一次性執行、輸出結果就結束，可搭配 <code>--plugin-dir</code>、<code>--settings</code> 做自動化測試。</td>
+</tr>
+<tr>
+<td>MIT／Apache 2.0</td>
+<td>開源授權</td>
+<td>兩者都很寬鬆；Apache 2.0 另外明確授予專利權並要求標註修改。</td>
+</tr>
+<tr>
+<td>vault（Obsidian）</td>
+<td>筆記庫</td>
+<td>Obsidian 的一個本機資料夾，裡面是 Markdown 檔。（補充，非來源內容）</td>
+</tr>
+<tr>
+<td>fallback</td>
+<td>退路</td>
+<td>首選做法不能用時的次佳做法，見<a href="../../../notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95/" rel="noopener">跨平台通用的 Skill 寫法</a>。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p><strong>把個人 skill 做成可分享的 plugin</strong></p>
+<ol>
+<li><strong>先確認基準版本</strong>：同一份 skill 常有多個副本（雲端同步副本、專案內原始檔）。逐檔比對 SHA-256，相同就沒有差異；有差異先告訴使用者，不要自己選。</li>
+<li>新建獨立資料夾與 git，<strong>不改原版</strong>；<code>plugin.json</code> 宣告 <code>userConfig</code>。</li>
+<li>路徑、專案根目錄、語言都只寫在 <code>SKILL.md</code> 的「設定值」表，其他檔案改指向它。</li>
+<li>清掉個人資料：專案名稱、路徑、範例換成中性內容（例如把真實專案換成「圖片上傳壓縮」之類的虛構專案）；用 grep 掃一遍個人字樣。</li>
+<li>平台專屬敘述改成「依目前作業系統判斷」；呼叫特定工具（如 <code>get_session</code>）的地方加「沒有這個工具就直接問使用者」的退路。</li>
+<li>寫 <code>description</code>：通用寫法、保留原本的觸發詞，可加英文觸發詞（模型依 description 判斷觸發，不保證每句都命中）。</li>
+<li>寫 README、加 LICENSE（可用 <code>plugin.json</code> 的 <code>license</code>）、圖示（見下），跑 <code>claude plugin validate</code>。</li>
+<li>用暫存資料夾實測（見下）。</li>
+</ol>
+<p><strong>圖示</strong>：上架目錄要方形 PNG（512～2048 px）。用 Pillow 以 4 倍大小繪製再縮小（超取樣），邊緣會比較平滑；畫完用圖片檢視確認再採用。</p>
+<p><strong>測試（本機模擬）</strong></p>
+<pre><code class="language-bash"># 提示詞放前面；--disallowed-tools 這類多值選項放最後
+claude -p "提示詞" --plugin-dir . --settings 臨時設定檔.json \
+  --disallowed-tools Bash PowerShell Read Write Edit Glob Grep
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>測試</th>
+<th>設定</th>
+<th>預期</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1 模擬碰不到檔案系統</td>
+<td>禁用檔案與 shell 工具、<code>kb_root</code> 指向不存在的路徑</td>
+<td>不檢查路徑、不問、直接產出內容</td>
+</tr>
+<tr>
+<td>T2 正常路徑</td>
+<td><code>kb_root</code> 指向空的暫存資料夾，提示詞預先答覆「同意 git init」</td>
+<td>建結構、<code>git init</code>、筆記寫進 <code>notes/&lt;分類&gt;/</code>、索引與名詞表更新、commit、不 push</td>
+</tr>
+<tr>
+<td>T3 路徑不存在但能寫檔</td>
+<td><code>kb_root</code> 指向不存在的資料夾</td>
+<td>不直接建立，先問</td>
+</tr>
+<tr>
+<td>T4 語言設定</td>
+<td><code>language</code> 設成 English</td>
+<td>標題、索引、名詞表、commit 訊息都用英文</td>
+</tr>
+</tbody>
+</table></div>
+<p>實測結果：T2、T3、T4 通過；T1 只算部分通過。</p>
+<p><strong>測試 skill 會不會自動觸發</strong>（2026-11-19，用 <code>deep-question</code> skill 實測）</p>
+<ol>
+<li>在暫存資料夾建 <code>.claude/skills/&lt;名稱&gt;/SKILL.md</code>，從那個資料夾執行 <code>claude -p</code>，skill 就以專案層級載入，不會裝進正式環境。</li>
+<li>加 <code>--output-format stream-json --verbose</code>，每一步會輸出一行 JSON；在 <code>assistant</code> 事件裡找 <code>type: tool_use</code>、<code>name: Skill</code>，<code>input.skill</code> 就是 AI 自己決定叫用的 skill。<code>system</code>／<code>init</code> 事件的 <code>skills</code> 欄位可確認 skill 有載入。</li>
+<li>加 <code>--strict-mcp-config</code>（不給 <code>--mcp-config</code> 就等於關掉所有 MCP），再用 <code>--disallowed-tools</code> 禁檔案與指令工具，測試只會回答文字。</li>
+<li>準備「應觸發」「不應觸發」兩組題目，每題開新的 <code>claude -p</code>；用 Python 的 <code>ThreadPoolExecutor</code> 一次跑 3 題，23 題約 10 分鐘內跑完。</li>
+</ol>
+<p>注意：用 <code>/名稱</code> 叫用時 skill 內容直接展開，<strong>不會出現 <code>Skill</code> 工具呼叫</strong>，這組要改看回覆內容判斷。</p>
+<p><strong>同名 skill 已上傳到 claude.ai 帳號時</strong>（2026-11-20 實測）：帳號裡的 skill 會同步到電腦，<code>init</code> 的 <code>skills</code> 會同時出現專案層級的 <code>deep-question</code> 和帳號版的 <code>anthropic-skills:deep-question</code>。改版後測新版，舊版也在旁邊搶觸發。</p>
+<ul>
+<li>加 <code>--setting-sources project,local</code> 可以排除帳號版，但全域 <code>~/.claude/CLAUDE.md</code> 的 <code>@</code> 匯入也不會載入。全域規則要求看不到規則檔要先回報，結果幾乎每題都先停下來講這件事，觸發判斷被干擾，和用預設設定跑的結果不能直接比。</li>
+<li>比較乾淨的做法：先在 claude.ai 把帳號版換成新版，等同步到電腦後，用預設設定重跑。</li>
+</ul>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>模擬不等於真實環境</strong>：T1 禁用了所有寫檔工具，連「產生可下載的 .md」都做不出來，所以只驗到「第 0 步有生效」，沒驗到「真的給出下載檔」。要在真正有檔案產出功能的環境（如網頁版）才測得到。</li>
+<li><strong>使用者的全域規則會干擾測試</strong>：T1 裡，全域規則讓 Claude 輸出了自訂的交接提示詞，而不是 plugin 的備援。測試結果要區分是 skill 的行為還是全域規則的影響。</li>
+<li><strong>沙箱目錄限制</strong>：T3 的路徑檢查被測試目錄範圍擋住，Claude 是靠資料夾名稱推測才去問；結果正確，但不是完整走過「檢查後發現不存在」那條路。</li>
+<li><strong>多值選項會吃掉提示詞</strong>：<code>--disallowed-tools Bash …</code> 這類接多個值的選項，如果放在提示詞前面，會把提示詞當成工具名（出現一串「matches no known tool」並報缺少輸入）。把提示詞放最前面。</li>
+<li><strong>反斜線</strong>：用 shell／Python 產生含 Windows 路徑的 JSON 時，<code>\t</code> 會變成 Tab；用 raw string。</li>
+<li><strong>測完要核對真正的資料沒被動</strong>：這次測試都在暫存資料夾，結束後檢查了原知識庫的 <code>git status</code> 是乾淨的。</li>
+<li><strong>全域 Stop hook 也會插進測試</strong>：觸發測試中，有一題的最後回覆被全域 Stop hook（知識庫檢查）的訊息蓋過；判讀結果時要先排除這類干擾。</li>
+<li><strong>未驗證</strong>：正式安裝流程的設定畫面、網頁版是否支援 plugin、macOS／Linux、網路硬碟上的 git 行為。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Claude-Code-plugin-%E7%9A%84-userConfig-%E8%A8%AD%E5%AE%9A%E5%80%BC%E8%88%87%E4%BB%A3%E6%8F%9B%E8%A6%8F%E5%89%87/" rel="noopener">Claude Code plugin 的 userConfig：設定值與代換規則</a>：<code>${user_config.*}</code> 只代換 SKILL.md 等細節；來自同一個對話</li>
+<li><a href="../../../notes/ai/ChatGPT-Skills-%E4%B8%8A%E5%82%B3%E6%A0%BC%E5%BC%8F-%E5%BE%9E-Claude-skill-%E8%BD%89%E6%8F%9B/" rel="noopener">ChatGPT Skills 上傳格式：從 Claude skill 轉換</a>：同一個 skill 打包給 ChatGPT；來自同一個對話</li>
+<li><a href="../../../notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95/" rel="noopener">跨平台通用的 Skill 寫法</a>：環境判斷與退路的通用原則</li>
+<li><a href="../../../notes/claude/learning-notes-Skill-%E8%A8%AD%E8%A8%88%E7%B4%80%E9%8C%84/" rel="noopener">learning-notes Skill 設計紀錄</a>：被拿來改成通用版的原始 skill</li>
+<li><a href="../../../notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">Plugin、Hook、Skill 與 Connector 的差別</a></li>
+<li><a href="../../../notes/ai/AI-%E7%AD%94%E6%A1%88%E5%A4%AA%E6%99%AE%E9%80%9A-%E5%95%8F%E9%A1%8C%E5%9C%A8%E6%8F%90%E5%95%8F-%E6%B7%B1%E5%BA%A6%E6%8F%90%E5%95%8F%E8%A8%AD%E8%A8%88%E5%B8%AB-Skill/" rel="noopener">AI 答案太普通：問題常在提問，「深度提問設計師」Skill 的做法</a>：用本筆記的方法測過觸發的 <code>deep-question</code> skill</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-14：建立（來源：Claude 對話（標題未公開）；授權說明查 Anthropic 官方 skills repo 頁面）</li>
+<li>2026-11-19：加入用 <code>claude -p</code> stream-json 測 skill 自動觸發的方法與注意事項（來源：Claude 對話（標題未公開））</li>
+<li>2026-11-20：加入「同名 skill 已上傳到帳號時」的干擾與 <code>--setting-sources</code> 的副作用（來源：deep-question 回歸測試）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/%E6%8A%8A%E5%80%8B%E4%BA%BA-skill-%E5%81%9A%E6%88%90%E5%8F%AF%E5%88%86%E4%BA%AB%E7%9A%84-plugin-%E5%81%9A%E6%B3%95%E8%88%87%E6%B8%AC%E8%A9%A6.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

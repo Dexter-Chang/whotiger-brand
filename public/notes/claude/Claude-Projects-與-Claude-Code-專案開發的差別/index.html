@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Projects 與 Claude Code 專案開發的差別：共用背景的工作區 vs 能動手的開發環境｜WhoTiger</title>
+<meta name="description" content="Claude Projects 是「把指示和參考資料綁在一起、讓同一主題的多個對話共用背景」的知識工作區；Claude Code 的專案開發是「AI 直接在 repo 裡讀檔、跑指令、測試、commit」的開發環境。前者解決「每次都要重新交代背景」，後者解決「要 AI 真的動手做」。2026 年新版 Projects（">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>Claude Projects 與 Claude Code 專案開發的差別：共用背景的工作區 vs 能動手的開發環境</h1>
+<div class="meta">Claude・建立 2026-12-07</div>
+<div class="tags"><span>#claude</span><span>#claude-projects</span><span>#claude-code</span><span>#求職</span><span>#面試</span></div>
+<div class="summary">Claude Projects 是「把指示和參考資料綁在一起、讓同一主題的多個對話共用背景」的知識工作區；Claude Code 的專案開發是「AI 直接在 repo 裡讀檔、跑指令、測試、commit」的開發環境。前者解決「每次都要重新交代背景」，後者解決「要 AI 真的動手做」。2026 年新版 Projects（beta）開始把兩者接起來。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>What are projects?（Claude Help Center）</td>
+<td>2026-12-07</td>
+<td><a href="https://support.claude.com/en/articles/9517075-what-are-projects" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Let Claude coordinate ongoing work with Projects（Claude Code Docs）</td>
+<td>2026-12-07</td>
+<td><a href="https://code.claude.com/docs/en/claude-projects" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Use Claude Cowork on web, desktop, and mobile（Claude Help Center）</td>
+<td>2026-12-07</td>
+<td><a href="https://support.claude.com/en/articles/15520349-use-claude-cowork-on-web-desktop-and-mobile" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Desktop application（Claude Code Docs）</td>
+<td>2026-12-07</td>
+<td><a href="https://code.claude.com/docs/en/desktop" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>第二個網頁全文約 69k 字元，只逐字讀了前約 40k，後段（部分限制數字）依摘要整理，面試前若要引用數字請自己點連結確認。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>一張表看懂</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Claude Projects（claude.ai，經典版）</th>
+<th>Claude Code 個別專案開發（我平常的做法）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本質</td>
+<td>一個「資料夾式工作區」：指示＋知識檔＋多個對話</td>
+<td>一個「開發環境」：AI 進到 repo 裡工作</td>
+</tr>
+<tr>
+<td>背景從哪來</td>
+<td>手動上傳的文件、文字、程式碼（<strong>快照</strong>，改了要重傳）</td>
+<td>repo 本身的檔案＋<code>CLAUDE.md</code>／規則檔（<strong>永遠是最新版</strong>）</td>
+</tr>
+<tr>
+<td>固定指示</td>
+<td>專案指示（project instructions），只套用在這個 Project 的對話</td>
+<td><code>CLAUDE.md</code>（全域、專案、子資料夾分層）</td>
+</tr>
+<tr>
+<td>對話之間</td>
+<td>共用指示與知識；<strong>對話內容本身不互通</strong>，要放進知識庫才共用</td>
+<td>每個 session 各自獨立；靠 <code>CLAUDE.md</code>、auto memory、交接檔接續</td>
+</tr>
+<tr>
+<td>資料量大時</td>
+<td>付費方案接近上限時自動啟用 RAG（官方說容量最多擴到約 10 倍）</td>
+<td>依需要用工具搜尋、讀檔，不需要整包塞進 context</td>
+</tr>
+<tr>
+<td>能做的事</td>
+<td>讀資料、回答、寫作、分析（不能在你的電腦上跑程式）</td>
+<td>改檔、跑測試、執行指令、git commit、開 PR</td>
+</tr>
+<tr>
+<td>風險與管控</td>
+<td>低，頂多答案不好</td>
+<td>高，需要 allow／ask／deny 權限與 hook 把關</td>
+</tr>
+<tr>
+<td>團隊協作</td>
+<td>Team／Enterprise 可分享給同事（可檢視／可編輯）</td>
+<td>透過 git repo 與 PR 協作</td>
+</tr>
+<tr>
+<td>適合</td>
+<td>固定主題的知識工作：求職文件、客服 SOP、提案、研究資料</td>
+<td>真的要產出程式、設定、自動化的工作</td>
+</tr>
+</tbody>
+</table></div>
+<h3>為什麼要分兩種</h3>
+<ul>
+<li><strong>Projects 解決的是「重複交代背景」</strong>：同一件事會開很多次對話（例如每次寫求職信），把履歷、職缺偏好、寫作風格放進 Project，每個新對話一開始就知道。這和 RAG 知識庫的想法一樣：先把資料放好，回答時才取用。</li>
+<li><strong>Claude Code 解決的是「要 AI 真的動手」</strong>：它的背景就是 repo 本身，所以不用上傳；代價是能改檔、能推送，必須設權限和 hook。</li>
+<li><strong>共同點</strong>：兩者都在處理「怎麼讓 AI 每次開始都帶著正確背景」。Projects 用「上傳的知識＋專案指示」，Code 用「<code>CLAUDE.md</code>＋檔案記憶」。概念可以對照：專案指示 ≈ <code>CLAUDE.md</code>；專案知識 ≈ repo 裡的文件。</li>
+</ul>
+<pre><code class="language-mermaid">flowchart LR
+  subgraph P[Claude Projects 經典版]
+    PI[專案指示] --&gt; C1[對話 1]
+    PK[專案知識&lt;br/&gt;上傳的檔案] --&gt; C1
+    PI --&gt; C2[對話 2]
+    PK --&gt; C2
+  end
+  subgraph K[Claude Code 個別專案]
+    CM[CLAUDE.md&lt;br/&gt;規則檔] --&gt; S1[session]
+    R[repo 檔案] &lt;--&gt;|讀、改、測、commit| S1
+  end
+</code></pre>
+<p><em>圖說：</em> 左邊的 Projects 是「同一包背景餵給多個對話」，資料單向流入、對話只能讀；右邊的 Claude Code 是 session 和 repo 雙向互動，AI 讀完還會改回去。</p>
+<h3>各自跑在哪裡：模型、資料、工具分開看</h3>
+<p>「雲端還是本機」要拆成三件事看，因為<strong>模型本身一律在 Anthropic 的雲端推論</strong>，連本機的 Claude Code 也一樣；真正的差別在資料存哪裡、工具在哪裡執行。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>模型</th>
+<th>資料（指示、知識、對話）</th>
+<th>工具在哪裡執行</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>經典版 Projects</td>
+<td>雲端</td>
+<td>存在 Anthropic（知識檔是上傳上去的）</td>
+<td>雲端；沒有直接碰你電腦的能力</td>
+</tr>
+<tr>
+<td>新版 Projects（beta）</td>
+<td>雲端</td>
+<td>存在 Anthropic（專案記憶、檔案）</td>
+<td>thread 預設是雲端 session（雲端 VM clone repo）；也可透過 Remote Control 在自己電腦上跑</td>
+</tr>
+<tr>
+<td>本機 Claude Code</td>
+<td>雲端</td>
+<td>主要在你的電腦（repo、<code>CLAUDE.md</code>、記憶檔）</td>
+<td>你的電腦：讀檔、執行指令都在本機</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Project 裡能不能用本機 MCP 工具（2026-12-07 查證）</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>情境</th>
+<th>本機 MCP（桌面 App 設定、<code>claude_desktop_config.json</code>）</th>
+<th>claude.ai 帳號的連接器（例如 Gmail）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>經典版 Project 的對話（桌面 App）</td>
+<td><strong>官方文件沒寫</strong>（未查證）；要實測</td>
+<td>一般可用（帳號層連接器）</td>
+</tr>
+<tr>
+<td>新版 Project 的雲端 thread</td>
+<td><strong>不能</strong>：官方說雲端 thread 不會帶入你電腦上的 Claude Code 設定（2026-12-07 實測確認，見下方）</td>
+<td><strong>可以</strong>：用帳號上已連線、且環境網路權限允許的連接器（實測有 Gmail）</td>
+</tr>
+<tr>
+<td>新版 Project 在自己電腦上跑的 thread（Remote Control）</td>
+<td>官方說會用「那台電腦上的檔案、工具、MCP server 與 Claude Code 設定」；但有沒有讀 <code>claude_desktop_config.json</code> 沒寫（未查證）</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>官方 Cowork 說明只講到：含本機 MCP 的本機連接器與 plugin <strong>只能透過桌面 App</strong> 運作；網頁、手機用不到。</li>
+<li>桌面 App 文件寫的是 <code>claude_desktop_config.json</code> 的 server 會載入「本機 Code 分頁 session」，沒有提到 Project。</li>
+<li><strong>實測（2026-12-07）</strong>：在桌面 App 打開某個雲端專案（新版 Project），對協調者送唯讀測試提示詞。結果：
+<ul>
+<li>沒有任何名稱含 <code>local-toolbox</code> 的工具；它自己說工具在「Linux 雲端工作階段」執行，不是由桌面 App 呼叫。</li>
+<li>可用的是內建工具（Bash、Read、Write 等，跑在雲端 Linux）與帳號層／平台提供的 MCP：<code>hearthbot</code>（專案協調：開討論串、讀專案聊天、<code>list_devices</code>、<code>remote_control_status</code> 等）、<code>memory</code>（專案記憶）、<code>Gmail</code>、<code>claude-code-remote</code>（排程觸發、session、環境）、<code>claude-artifacts</code>、<code>Claude_Docs</code>。</li>
+<li>對照同一天的「影片下載」：桌面 App 一般對話叫得到 <code>local-toolbox</code>。所以同一個 App 裡，<strong>一般對話的工具由桌面 App 在本機呼叫，新版 Project 的協調者在雲端執行</strong>，即使是從桌面 App 打開也一樣。</li>
+<li>經典版 Project（Chat 分頁）還沒測。</li>
+</ul>
+</li>
+<li>實例：某個雲端專案的雲端 thread 碰不到電腦，所以本機 104 收集結果是改用私有 git repo（〈私人 repo〉）當信箱送過去，由雲端 <code>git fetch</code> 讀取並核對 SHA-256，而不是用本機 MCP。</li>
+</ul>
+<h3>2026 新版 Projects（beta）：把兩者接起來</h3>
+<p>官方在 Claude Code 文件裡描述了新版 Projects，目前是公開 beta、逐步開放：</p>
+<ul>
+<li><strong>一個 Project ＝ 一個「協調者」對話（Project coordinator）</strong>，由它開出多個 <strong>thread</strong>；每個 thread 是一個 Claude Code 雲端 session（也可以透過 Remote Control 在自己電腦上跑），可以平行進行，關掉筆電也會繼續跑。</li>
+<li><strong>接 repo</strong>：每個雲端 thread 會 clone 專案設定的 repo、在自己的分支工作、可以開 PR；開始時會帶入專案指示、專案記憶、檔案，以及 repo 裡的 <code>CLAUDE.md</code>。</li>
+<li><strong>總覽頁</strong>把 thread 分成待審、等你回覆、進行中、已解決等狀態。</li>
+<li><strong>專案記憶</strong>是一組以 <code>MEMORY.md</code> 為索引的檔案，和 repo 的 <code>CLAUDE.md</code> 分開：repo 專屬規則（例如建置指令）放 <code>CLAUDE.md</code>，跨 repo 的專案筆記放專案記憶。</li>
+<li><strong>可用平台</strong>：claude.ai/code、桌面 App 的 Code 分頁、iOS／Android；<strong>終端機 CLI 和 VS Code、JetBrains 不支援</strong>。</li>
+<li><strong>方案</strong>：Pro、Max、Ultra、Team、Enterprise；新版 Project 屬於單一使用者，<strong>不能分享</strong>（和經典版 Team 可分享不同）。</li>
+<li><strong>注意</strong>：雲端 thread 會讀 repo 的 <code>CLAUDE.md</code> 與 <code>.claude/rules/</code>，但<strong>不會套用</strong> repo 的 <code>.claude/settings.json</code> 權限、hook、環境變數與 <code>.mcp.json</code>。也就是說，本機靠 hook 做的硬性把關，在雲端 thread 裡不存在。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Projects</td>
+<td>Claude 專案（claude.ai）</td>
+<td>把專案指示、專案知識與多個對話綁在一起的工作區；Team／Enterprise 可分享。</td>
+</tr>
+<tr>
+<td>project knowledge</td>
+<td>專案知識</td>
+<td>上傳到 Project 的文件、文字、程式碼，該 Project 每個對話都會用；付費方案量大時自動改用 RAG。</td>
+</tr>
+<tr>
+<td>project instructions</td>
+<td>專案指示</td>
+<td>只套用在該 Project 對話的固定指示，角色接近 Claude Code 的 <code>CLAUDE.md</code>。</td>
+</tr>
+<tr>
+<td>Project coordinator</td>
+<td>專案協調者</td>
+<td>新版 Projects 裡負責拆工作、開 thread 的那個對話。</td>
+</tr>
+<tr>
+<td>thread（新版 Projects）</td>
+<td>工作串</td>
+<td>協調者開出的子工作，每個是一個 Claude Code 雲端 session，可平行執行。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>面試說法：本機 MCP 對照實測（補充，非來源內容）</h2>
+<p>順序：問題 → 怎麼驗證 → 結果 → 結論怎麼影響設計。面試官要聽的是怎麼判斷邊界、怎麼驗證、驗證完怎麼用，不是工具清單。</p>
+<h3>30 秒版（接在「用過 Claude Project 嗎」之後）</h3>
+<blockquote>
+<p>「我用 Project 做求職自動化的時候，想確認一件事：雲端的 Project 到底能不能叫我電腦上自己寫的 MCP 工具箱？官方文件只寫了一部分，所以我自己做了對照測試。</p>
+<p>同樣從桌面 App 打開，一般對話可以叫到我的本機工具箱，因為 App 會在我電腦上替模型呼叫工具。但新版 Project 實際是在雲端的 Linux 環境執行，只拿得到雲端那一側的工具，例如 Gmail 連接器和專案記憶，碰不到我的電腦。</p>
+<p>所以決定能不能用本機工具的，不是用哪個 App 打開，而是對話實際在哪裡執行。我的設計也照這個結論走：雲端排程負責整理和推播，本機收集的資料透過私有 git repo 傳過去，雲端讀取時再核對雜湊值。」</p>
+</blockquote>
+<h3>被追問時</h3>
+<ul>
+<li><strong>怎麼測的？</strong> 給唯讀的測試提示詞：照實列出可用工具、有沒有我的工具箱、有的話只呼叫一個讀取類工具、沒有就直接說沒有，<strong>不准改用執行指令之類的方式繞過</strong>。最後一條很重要，不然它可能自己找別的路完成，測試結果就不準。</li>
+<li><strong>為什麼要特別測？</strong> 這關係到資料會不會離開我的電腦、雲端能不能動到本機。我有資安背景，會先確認邊界再決定架構，不假設它「應該可以」。</li>
+<li><strong>要讓雲端用本機工具怎麼辦？</strong> 新版 Project 有 Remote Control 可以讓工作在自己電腦上跑，但我刻意沒開，不想讓雲端排程遠端操作我的電腦；用 repo 交換資料，邊界清楚、留得下紀錄。</li>
+</ul>
+<h3>講的時候注意</h3>
+<ul>
+<li><strong>只講實際測過的</strong>：經典版 Project（Chat 分頁）還沒測，被問到就說「那個還沒測，我推測可以，但會先驗證再下結論」。</li>
+<li><strong>不背工具名稱</strong>：講「Gmail 連接器、專案記憶」這種一聽就懂的，<code>hearthbot</code> 這類內部名稱不用提。</li>
+<li><strong>只能記一句就記這句</strong>：「不是看用哪個 App 打開，而是看實際在哪裡執行。」</li>
+</ul>
+<h3>延伸：為什麼不把本機 MCP 公開給雲端（2026-12-07 決定維持現狀）</h3>
+<p>接在上一段後面，或被問「那為什麼不讓雲端直接連你的工具箱」時講：</p>
+<blockquote>
+<p>「技術上做得到：把工具箱用 HTTPS 公開到網際網路、加上 OAuth，再加成 claude.ai 的自訂連接器，雲端就叫得到。我評估過，最後決定不做，原因有三個。</p>
+<p>第一是效益小：工具箱是下載影片到我的電腦，雲端就算叫得到，也只拿到工作編號，讀不到檔案；我真的需要從外面叫家裡電腦，已經有 Remote Control。</p>
+<p>第二是風險大：工具箱沒有設計成對外服務，一公開就得另外補驗證與權限限制。要補 OAuth、限制工具、持續維護，成本不低。</p>
+<p>第三是邊界：我的原則是雲端不能觸發本機的動作，所以雲端需要的資料，我改用私有 git repo 傳過去。等真的出現雲端排程非觸發本機不可的需求，我會用 Tailscale Funnel 加 OAuth，而且只開必要的工具。」</p>
+</blockquote>
+<p>被追問時：</p>
+<ul>
+<li><strong>為什麼不用路由器轉埠？</strong> 會暴露家裡 IP，還要自己處理憑證和動態 DNS；Funnel 自動給 HTTPS 網址，不必動路由器。</li>
+<li><strong>企業版有更好的做法嗎？</strong> 有，官方的 MCP tunnels 由內往外連到 Anthropic，不必對外開埠，但只有 Enterprise 方案能用。</li>
+</ul>
+<p>重點句：「<strong>技術做得到，不等於值得做；我會先算效益、風險和維護成本，再決定要不要開。</strong>」</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>我其實用過 Projects，而且是新版</strong>：我的一個雲端專案就是新版 Project：協調者（Opus）開討論串（Sonnet）、專案記憶、Environment 接私有 repo、網路存取設為受限並逐一列允許網域、LINE Token 放網路密鑰、兩個雲端排程每天固定時間 產生職缺日報並推 LINE、讀 Gmail 日報，並透過 〈私人 repo〉 repo 接收本機 104 收集結果。。</li>
+<li><strong>選用判斷</strong>：要產出的是「文字、判斷、文件」→ Projects；要產出的是「程式、設定、會被執行的東西」→ Claude Code。兩者都需要時，先在 Project 討論定案，再交給 Code 實作（和 <a href="../../../notes/claude/Claude-%E5%B0%8D%E8%A9%B1%E8%88%87-Code-%E7%9A%84%E5%88%86%E5%B7%A5-%E8%A8%98%E6%86%B6%E8%88%87%E6%AC%8A%E9%99%90%E4%B8%8D%E5%85%B1%E7%94%A8/" rel="noopener">Claude 對話與 Code 的分工</a> 的結論一致）。</li>
+<li><strong>經典版知識是快照</strong>：上傳後原檔改了，Project 裡不會跟著變，要記得重傳；Code 直接讀 repo 就沒有這個問題。</li>
+<li><strong>快取省額度</strong>（依官方「Usage limit best practices」頁的搜尋摘要，未逐字讀原文）：Project 內容會被快取，重複使用時較省用量；閒置一段時間後快取失效，回來的第一則訊息會重新完整計算。</li>
+<li><strong>新版 beta 還在變</strong>：可用平台、方案、限制都可能更動，面試時講觀念與自己的實際用法，不要背數字。（2026-12-07 更正：原本寫「目前沒用過新版」是錯的，某個雲端專案就是新版。）</li>
+<li>2026-12-01 筆記 <a href="../../../notes/claude/Claude-%E6%A1%8C%E9%9D%A2%E7%89%88-11-%E9%A0%85%E6%9B%B4%E6%96%B0-session-%E7%AE%A1%E7%90%86-Artifacts-%E8%88%87-Mods/" rel="noopener">Claude 桌面版 11 項更新</a> 裡依影片寫「僅 Pro、Max」，官方文件目前列的是 Pro、Max、Ultra、Team、Enterprise，以官方為準。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Claude-%E5%B0%8D%E8%A9%B1%E8%88%87-Code-%E7%9A%84%E5%88%86%E5%B7%A5-%E8%A8%98%E6%86%B6%E8%88%87%E6%AC%8A%E9%99%90%E4%B8%8D%E5%85%B1%E7%94%A8/" rel="noopener">Claude 對話與 Code 的分工：記憶與權限為什麼不共用</a>：Chat 與 Code 的整體分工，本篇是其中「Projects」這一塊的展開</li>
+<li><a href="../../../notes/claude/Claude-%E6%A1%8C%E9%9D%A2%E7%89%88-11-%E9%A0%85%E6%9B%B4%E6%96%B0-session-%E7%AE%A1%E7%90%86-Artifacts-%E8%88%87-Mods/" rel="noopener">Claude 桌面版 11 項更新：session 管理、Artifacts 與 Mods</a>：最早從影片看到新版 Projects 的地方</li>
+<li><a href="../../../notes/claude/CLAUDE-md-%E7%9A%84-path-%E5%8C%AF%E5%85%A5-%E8%BC%89%E5%85%A5%E6%A9%9F%E5%88%B6%E8%88%87%E9%99%90%E5%88%B6/" rel="noopener">CLAUDE.md 的 @path 匯入：載入機制與限制</a>：Code 這邊「固定指示」的機制</li>
+<li><a href="../../../notes/ai/AI-%E7%9F%A5%E8%AD%98%E5%BA%AB%E5%89%8D%E8%99%95%E7%90%86-%E8%BD%89-Markdown-%E6%AE%B5%E8%90%BD%E6%91%98%E8%A6%81%E8%88%87%E5%9C%96%E8%A1%A8%E8%BD%89%E6%96%87%E5%AD%97/" rel="noopener">AI 知識庫前處理：轉 Markdown、段落摘要與圖表轉文字</a>：要把文件放進 Project 知識庫前，怎麼處理才讀得好</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-07：建立（來源：Claude 對話，對照 Claude Help Center 與 Claude Code Docs 官方說明）</li>
+<li>2026-12-07：補「各自跑在哪裡」：模型一律雲端，差別在資料與工具執行位置（來源：同一對話追問）</li>
+<li>2026-12-07：補「Project 裡能不能用本機 MCP 工具」查證結果；更正「沒用過新版」，補某個雲端專案實例（來源：同一對話、Claude Code Docs、Cowork 說明頁、知識庫紀錄）</li>
+<li>2026-12-07：補某個雲端專案叫不到 local-toolbox 的實測結果與可用工具清單（來源：使用者在桌面 App 測試的截圖）</li>
+<li>2026-12-07：新增「面試說法：本機 MCP 對照實測」（30 秒版、追問回答、注意事項）（來源：同一對話）</li>
+<li>2026-12-07：新增「延伸：為什麼不把本機 MCP 公開給雲端」面試說法；使用者決定維持現狀、不公開（來源：同一對話）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Projects-%E8%88%87-Claude-Code-%E5%B0%88%E6%A1%88%E9%96%8B%E7%99%BC%E7%9A%84%E5%B7%AE%E5%88%A5.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

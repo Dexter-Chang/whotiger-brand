@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Skill 載入與可見範圍｜WhoTiger</title>
+<meta name="description" content="新增的 skill 某個對話看不看得到，取決於 skill 存在哪裡，以及那個對話需不需要重新啟動；舊對話不會永久看不到。要網頁版、手機也看得到，就要上傳到 claude.ai 帳號，裝在電腦上的網頁版永遠看不到。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>Claude Skill 載入與可見範圍</h1>
+<div class="meta">Claude・建立 2026-10-25・更新 2026-12-07</div>
+<div class="tags"><span>#claude</span><span>#skill</span><span>#claude-code</span><span>#桌面App</span><span>#網頁版</span></div>
+<div class="summary">新增的 skill 某個對話看不看得到，取決於 skill <strong>存在哪裡</strong>，以及那個對話<strong>需不需要重新啟動</strong>；舊對話不會永久看不到。要網頁版、手機也看得到，就要上傳到 <strong>claude.ai 帳號</strong>，裝在電腦上的網頁版永遠看不到。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
+<p><strong>AI 引用的資料：</strong> <a href="https://support.claude.com/en/articles/12512180-using-skills-in-claude" rel="noopener">Using skills in Claude（Claude Help Center）</a></p>
+<h2>核心觀念</h2>
+<h3>skill 是什麼</h3>
+<p>skill 是一個資料夾，核心是一份說明書 <code>SKILL.md</code>，有時再加上腳本或參考檔。Claude 讀了說明書就照著做，所以它本質上是「寫好的工作流程」，不是安裝進去的程式。</p>
+<h3>對話什麼時候讀到 skill 清單</h3>
+<p>每個對話背後有一個執行程序。<strong>skill 清單是在這個程序啟動時讀進來的。</strong>之後清單會不會自動更新，要看 skill 存在哪裡：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>skill 存在哪裡</th>
+<th>正在進行的對話</th>
+<th>重新開啟／新對話</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>~/.claude/skills/</code>（使用者層級，所有對話共用）</td>
+<td>通常<strong>下一則訊息</strong>就看得到（自動重新載入）</td>
+<td>看得到</td>
+</tr>
+<tr>
+<td>某專案的 <code>.claude/skills/</code>（專案層級）</td>
+<td>只有在<strong>那個專案資料夾</strong>裡的對話看得到</td>
+<td>只有該專案的對話看得到</td>
+</tr>
+<tr>
+<td>上傳到 claude.ai 帳號</td>
+<td><strong>可能看不到</strong>，要重新開啟</td>
+<td>看得到</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>上傳到 claude.ai 的 skill，桌面 App 會同步到本機，Code 分頁的對話就是從同步位置載入。<strong>位置會隨 App 版本改變</strong>：
+<ul>
+<li>2026-12-07 觀察：自己上傳的 skill 改放在 <code>%APPDATA%\Claude\rpm\&lt;帳號 id&gt;\&lt;id&gt;\plugin_&lt;plugin id&gt;\skills\&lt;skill 名稱&gt;\</code>，每個 skill 包成一個 plugin（<code>convertedSkill</code>），同一層的 <code>manifest.json</code> 列出名稱與 <code>updatedAt</code>（「My Uploads」）。skill 清單顯示為 <code>&lt;skill 名稱&gt;:&lt;skill 名稱&gt;</code>，例如 <code>learning-notes:learning-notes</code>。</li>
+<li>這時 <code>local-agent-mode-sessions\skills-plugin\…\skills\</code> 只剩 Anthropic 內建的 skill（清單顯示 <code>anthropic-skills:</code> 開頭）。</li>
+<li>2026-10-26 實測時，自己上傳的 skill 也放在 <code>skills-plugin</code> 底下，顯示為 <code>anthropic-skills:</code> 開頭。</li>
+<li>找不到時，用 <code>find "%APPDATA%\Claude" -path "*skills/&lt;skill 名稱&gt;/SKILL.md"</code> 找出實際位置，以對話開頭顯示的 skill 基底資料夾為準。</li>
+<li><strong>同步不一定自動跟上</strong>（2026-12-07 實測）：claude.ai 上已經是 v5，App 在上傳後 5 分鐘、20 分鐘重抓 <code>manifest.json</code>，<code>updatedAt</code> 都還是舊版；完整結束 App（系統匣「結束」）再開，2 分鐘內就同步成新版，5 個檔與原始檔逐字相同。上傳後比對不到新版時，先重開 App，不要手動複製檔案。</li>
+</ul>
+</li>
+<li>電腦上另外還有一個 <code>~/.claude/skills/synced/</code> 資料夾，裡面也有帳號 skill 的副本，但<strong>它不一定會跟著更新</strong>（實測上傳新版後它還停在前一天的版本），不能拿來判斷電腦上用的是哪一版。</li>
+<li>「已經開著的對話要重新開啟」的意思：讓那個對話的執行程序結束、再重新啟動。<strong>對話內容會保留</strong>，只是換一個新程序接著聊，啟動時會重讀最新的 skill 清單。</li>
+<li>更新只在使用者傳下一則訊息時發生，Claude 不會在沒有訊息時自己察覺變化。</li>
+<li>加入後只是「從此能用」，舊對話之前的回覆不會因此改變。</li>
+</ul>
+<h3>舊對話臨時要用新 skill</h3>
+<p>不必等它正式載入：把 skill 的<strong>資料夾路徑</strong>（或 zip 檔）交給舊對話，明確叫它「讀這份 <code>SKILL.md</code> 照著做」。效果接近正式的 skill，差別是：</p>
+<ul>
+<li>輸入 <code>/</code> 不會出現，也不會自動判斷該不該用，每次都要明講。</li>
+<li>對話很長、前面內容被壓縮後，可能要再提醒一次。</li>
+</ul>
+<h3>跨平台：網頁版、手機、電腦各看得到哪些 skill</h3>
+<p>上面的表格講的是「電腦上的對話什麼時候讀到 skill」。如果還要考慮網頁版和手機，關鍵是：<strong>skill 跟著帳號走，還是只存在這台電腦上。</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>安裝在哪裡</th>
+<th>怎麼裝</th>
+<th>網頁版／手機</th>
+<th>桌面 App 的 Chat</th>
+<th>電腦上的 Code session</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>claude.ai 帳號</strong></td>
+<td>設定頁上傳 zip（網頁版或桌面 App 都可以）</td>
+<td>看得到</td>
+<td>看得到</td>
+<td>看得到（顯示為 <code>anthropic-skills:</code> 開頭）</td>
+</tr>
+<tr>
+<td><strong>電腦上的 <code>~/.claude/skills/</code></strong></td>
+<td>在 Code 分頁「安裝」、或自己放檔案</td>
+<td><strong>看不到</strong></td>
+<td>看不到</td>
+<td>看得到</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>就算 skill 只是一套固定步驟、完全不碰電腦裡的東西，<strong>裝在電腦上的網頁版一樣看不到</strong>，因為網頁版不會去讀你電腦上的檔案。</li>
+<li>從網頁版上傳和從桌面 App 一般對話上傳，<strong>效果完全一樣</strong>，都是存進帳號。唯一不算的是 Code 分頁：在那裡「安裝」只是放進本機資料夾。</li>
+<li>所以想要一份到處都能用：<strong>寫好後不要裝在本機，打包成 zip 上傳到帳號。</strong>同時裝兩份同名的，觸發時容易混淆，改版也要改兩份。</li>
+</ul>
+<h3>看得到 ≠ 能執行</h3>
+<p>同一份帳號裡的 skill，在不同地方<strong>執行的位置不同</strong>：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>在哪裡用</th>
+<th>實際執行的地方</th>
+<th>能碰你的電腦嗎</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁版、手機、桌面 App 的 Chat</td>
+<td>Anthropic 的<strong>雲端沙箱</strong>（Linux 容器，需要開啟「程式碼執行」功能）</td>
+<td>不能</td>
+</tr>
+<tr>
+<td>桌面 App 的 Code 分頁（含用 Remote Control 從外面連回來的 session）</td>
+<td>你的電腦</td>
+<td>能</td>
+</tr>
+</tbody>
+</table></div>
+<p>所以會用到電腦上程式的 skill（例如用 yt-dlp 下載影片），在網頁版看得到，但跑起來會失敗。要讓同一份 skill 在兩邊都不壞，寫法見<a href="../../../notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95/" rel="noopener">跨平台通用的 Skill 寫法</a>。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Skill</td>
+<td>技能</td>
+<td>一個含 <code>SKILL.md</code> 的資料夾，教 Claude 用固定流程完成某類工作。</td>
+</tr>
+<tr>
+<td>SKILL.md</td>
+<td>skill 說明書</td>
+<td>skill 的主檔，開頭寫名稱與觸發時機，下面寫步驟。</td>
+</tr>
+<tr>
+<td>session</td>
+<td>對話（執行程序）</td>
+<td>每個對話背後執行的程式；skill 清單在它啟動時讀入。</td>
+</tr>
+<tr>
+<td>hot reload</td>
+<td>自動重新載入</td>
+<td>檔案改了不用重開程式就生效。使用者層級的 skill 支援。</td>
+</tr>
+<tr>
+<td>user-level skill</td>
+<td>使用者層級 skill</td>
+<td>放在 <code>~/.claude/skills/</code>，這台電腦上所有對話都看得到。</td>
+</tr>
+<tr>
+<td>project-level skill</td>
+<td>專案層級 skill</td>
+<td>放在某專案的 <code>.claude/skills/</code>，只有該專案的對話看得到。</td>
+</tr>
+<tr>
+<td>synced skills</td>
+<td>同步的 skill</td>
+<td>claude.ai 帳號裡的 skill，由桌面 App 同步到本機，Code 分頁從這裡載入；位置會隨 App 版本改變（2026-12-07 在 <code>%APPDATA%\Claude\rpm\</code> 底下）。</td>
+</tr>
+<tr>
+<td>slash command</td>
+<td>斜線指令</td>
+<td>在對話框輸入 <code>/</code> 會跳出的清單，可以直接叫出 skill。</td>
+</tr>
+<tr>
+<td>context compaction</td>
+<td>對話壓縮</td>
+<td>對話太長時，前段內容被自動濃縮成摘要，細節可能流失。</td>
+</tr>
+<tr>
+<td>code execution sandbox</td>
+<td>雲端沙箱（程式碼執行環境）</td>
+<td>網頁版、手機對話執行 skill 的 Linux 容器，碰不到使用者的電腦，每次對話都是新的。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p><strong>確認某個對話有沒有載入 skill</strong></p>
+<ol>
+<li>在對話框輸入 <code>/</code>，看清單裡有沒有那個 skill 的名稱。</li>
+<li>或直接問：「目前有哪些 skill 可以用？」</li>
+</ol>
+<p><strong>讓對話重新載入 skill</strong></p>
+<ul>
+<li>終端機版（CLI）：輸入 <code>/exit</code> 離開，再接續最近一次對話：<pre><code class="language-bash">claude --continue
+</code></pre>
+或用 <code>claude --resume</code> 從清單挑一個舊對話。</li>
+<li>桌面 App：切到別的對話再切回來，程序通常還在跑，不一定會重新載入。<strong>最可靠的是開新對話。</strong></li>
+</ul>
+<p><strong>在舊對話裡臨時使用新 skill</strong></p>
+<ol>
+<li>確認 skill 檔案存在<strong>不會被刪的位置</strong>（不要放在臨時資料夾）。</li>
+<li>對舊對話說：
+<blockquote>
+<p>請讀 <code>C:\路徑\skill名稱\SKILL.md</code>，照裡面的步驟幫我做 ○○。</p>
+</blockquote>
+</li>
+<li>如果 skill 附有腳本，要給<strong>整個資料夾</strong>的路徑，不能只給 <code>SKILL.md</code>。</li>
+</ol>
+<p><strong>把 skill 上傳到帳號（網頁版、手機都看得到）</strong></p>
+<ol>
+<li>把 skill 資料夾打包成 zip，<strong>資料夾要在 zip 的最外層</strong>（例如 <code>youtube-download/SKILL.md</code>）。<code>name</code> 用小寫英文、數字和連字號。</li>
+<li>用網頁版或桌面 App 打開 claude.ai，左下角帳號 → <strong>Customize（自訂）→ Skills</strong>。不同時期的介面可能放在 Settings → Capabilities 或 Features 底下。</li>
+<li>如果已經有同名的舊版，<strong>先刪掉</strong>：官方文件沒說明同名上傳是覆蓋還是變成兩份。</li>
+<li>點 <strong>Upload skill</strong>，選 zip，確認開關是開啟的。</li>
+<li>驗證：開新對話問「你看得到 ○○ skill 嗎？它的描述是什麼？」，描述是新版的就成功了。</li>
+<li>想確認<strong>電腦上</strong>用的是不是新版，請 Claude 找出同步位置（見上方「核心觀念」，2026-12-07 起在 <code>%APPDATA%\Claude\rpm\…\skills\&lt;skill 名稱&gt;\</code>），和你手上的原始檔逐檔比對，並看同層 <code>manifest.json</code> 的 <code>updatedAt</code>。不要看 <code>~/.claude/skills/synced/</code>，那裡可能是舊的。</li>
+</ol>
+<p>需要 Pro 以上方案並開啟「程式碼執行」功能。</p>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart TD
+  A[新增了一個 skill] --&gt; B{存在哪裡？}
+  B --&gt;|~/.claude/skills/| C[正在進行的對話：下一則訊息就看得到]
+  B --&gt;|某專案 .claude/skills/| D[只有該專案資料夾裡的對話看得到]
+  B --&gt;|上傳到 claude.ai 帳號| E{對話是新開的嗎？}
+  E --&gt;|是| F[看得到，可用 / 叫出]
+  E --&gt;|否| G[重新開啟對話或開新對話]
+  G --&gt; F
+  E --&gt;|只是臨時要用| H[給它 SKILL.md 路徑，明確叫它照做]
+</code></pre>
+<p><em>圖說：</em> 先看 skill 存放位置。使用者層級的會自動生效；專案層級的只限該專案；claude.ai 帳號裡的要新對話或重開才載入，等不及就把說明書路徑直接交給對話。</p>
+<pre><code class="language-mermaid">flowchart LR
+  A[claude.ai 帳號裡的 skill] --&gt; W[網頁版／手機／桌面 Chat&lt;br&gt;在雲端沙箱執行]
+  A --&gt; C[電腦上的 Code session&lt;br&gt;在你的電腦執行]
+  L[電腦上 ~/.claude/skills/ 的 skill] --&gt; C
+  L -. 看不到 .-&gt; W
+</code></pre>
+<p><em>圖說：</em> 帳號裡的 skill 每個地方都看得到，但網頁版、手機是在雲端執行，碰不到電腦；裝在電腦上的 skill 只有電腦上的 Code session 看得到。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>不要自己再複製一份到 <code>~/.claude/skills/</code></strong> 想讓它馬上生效：之後會跟帳號同步下來的同名版本衝突，改一份另一份不會跟著變。</li>
+<li><strong>不要手動改 App 同步下來的資料夾</strong>（<code>skills-plugin</code> 和 <code>~/.claude/skills/synced/</code> 都是）：那是 App 管理的，下次同步可能被覆蓋。只讀不改。</li>
+<li><strong>同步位置是實測找到的</strong>（2026-10-26）：網頁版上傳新版後，<code>skills-plugin</code> 裡的那份幾分鐘內就更新，而且和原始檔逐字相同；正在進行的對話不用重開，skill 清單就顯示新版說明。同一時間，<code>~/.claude/skills/synced/</code> 還停在前一天的版本。一開始只查 <code>synced</code>，誤判成「還沒同步」。</li>
+<li>桌面 App 裡沒選資料夾就開始的對話，檔案存在 App 的<strong>臨時資料夾</strong>，刪掉對話時會一起刪掉。要長期使用的 skill 或檔案，存到固定位置（例如 <code>C:\Projects\&lt;project&gt;</code>）。</li>
+<li>「正在進行的對話自動看到使用者層級 skill」是依 Claude Code 的設計推論，這次對話中<strong>尚未實際測試</strong>；若要求證，可在另一個對話新增 skill 後回來問。</li>
+<li>「帳號裡的 skill 會同步到電腦上的 Code session」<strong>已實際確認</strong>：在 Code session 的 skill 清單裡，看得到在網頁版上傳的 <code>anthropic-skills:youtube-download</code> 等 skill。</li>
+<li>上傳頁面的位置、方案限制來自 Claude Help Center，介面可能改版；找不到時以帳號設定頁實際看到的為準。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/learning-notes-Skill-%E8%A8%AD%E8%A8%88%E7%B4%80%E9%8C%84/" rel="noopener">learning-notes Skill 設計紀錄</a>：來自同一個對話，後半段討論的主題</li>
+<li><a href="../../../notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95/" rel="noopener">跨平台通用的 Skill 寫法</a>：一份 skill 在網頁版和電腦上都能跑的寫法</li>
+<li><a href="../../../notes/claude/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6/" rel="noopener">Claude Code Remote Control：從外面用家裡電腦</a>：在外面也能用到「在電腦上執行」的那一欄</li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%8E%92%E7%A8%8B%E4%BB%BB%E5%8B%99-%E6%8C%87%E5%AE%9A%E6%A8%A1%E5%9E%8B%E8%88%87%E5%BC%B7%E5%BA%A6/" rel="noopener">Claude Code 排程任務：指定模型與強度</a>：排程任務借用 SKILL.md 格式，但不會被當成一般 skill 載入</li>
+<li><a href="../../../notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">Plugin、Hook、Skill 與 Connector 的差別</a>：skill、plugin、hook、connector 各是什麼，怎麼分辨</li>
+<li><a href="../../../notes/claude/Claude-%E6%A1%8C%E9%9D%A2%E7%89%88-11-%E9%A0%85%E6%9B%B4%E6%96%B0-session-%E7%AE%A1%E7%90%86-Artifacts-%E8%88%87-Mods/" rel="noopener">Claude 桌面版 11 項更新：session 管理、Artifacts 與 Mods</a>：<code>/skill-doctor</code>、context 卡片與 session 管理更新</li>
+<li><a href="../../../notes/claude/Claude-%E5%B0%8D%E8%A9%B1%E8%88%87-Code-%E7%9A%84%E5%88%86%E5%B7%A5-%E8%A8%98%E6%86%B6%E8%88%87%E6%AC%8A%E9%99%90%E4%B8%8D%E5%85%B1%E7%94%A8/" rel="noopener">Claude 對話與 Code 的分工：記憶與權限為什麼不共用</a>：記憶同樣分帳號層與資料夾層，和 skill 的可見範圍是同一類摩擦</li>
+<li><a href="../../../notes/claude/Claude-Code-plugin-%E7%9A%84-userConfig-%E8%A8%AD%E5%AE%9A%E5%80%BC%E8%88%87%E4%BB%A3%E6%8F%9B%E8%A6%8F%E5%89%87/" rel="noopener">Claude Code plugin 的 userConfig：設定值與代換規則</a></li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%96%9C%E7%B7%9A%E6%8C%87%E4%BB%A4%E7%9A%84%E5%8F%83%E6%95%B8-%E6%80%8E%E9%BA%BC%E6%9F%A5-doctor-prompt-audit/" rel="noopener">Claude Code 斜線指令的參數：怎麼查（以 /doctor prompt-audit 為例）</a></li>
+<li><a href="../../../notes/claude/Claude-Code-skill-%E5%81%9C%E7%94%A8%E8%88%87%E9%9A%B1%E8%97%8F-skillOverrides-%E8%88%87-disable-model-invocation/" rel="noopener">Claude Code skill 停用與隱藏：skillOverrides 與 disable-model-invocation</a>：想讓某個 skill（含帳號同步下來的）不載入或不自動使用時怎麼設定</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-10-25：建立（來源：Claude 對話（標題未公開））</li>
+<li>2026-10-25：加入網頁版／手機／電腦的可見範圍、看得到不等於能執行、上傳到帳號的步驟（來源：Claude 對話（標題未公開））</li>
+<li>2026-10-27：修正帳號 skill 在電腦上的同步位置（實際是 <code>skills-plugin</code>，不是 <code>~/.claude/skills/synced/</code>），加入確認電腦上版本的方法（來源：Claude 對話（標題未公開））</li>
+<li>2026-11-06：在相關筆記加上「Claude 對話與 Code 的分工」的連結（記憶與 skill 的可見範圍是同一類摩擦）</li>
+<li>2026-11-23：在相關筆記加上「skill 停用與隱藏」的連結（同步 skill 可用 <code>skillOverrides</code> 停用，已實測）</li>
+<li>2026-12-07：更新同步位置：自己上傳的 skill 改放 <code>%APPDATA%\Claude\rpm\…\plugin_&lt;id&gt;\skills\</code>，<code>skills-plugin</code> 只剩內建 skill；上傳後沒自動同步、重開 App 才同步（來源：Claude Code 對話（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

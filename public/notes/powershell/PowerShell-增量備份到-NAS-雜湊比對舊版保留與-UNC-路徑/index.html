@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PowerShell 增量備份到 NAS：雜湊比對、舊版保留與 UNC 路徑｜WhoTiger</title>
+<meta name="description" content="小量的 JSON 資料不必每次打包整份 zip：用 SHA-256 比對只複製有變的檔，被改的舊版移到 history\&lt;時間&gt;\ 保留，目的地一律寫 UNC 路徑，連不到就停下來；再用工作排程每天自動跑，錯誤寫進本機 log。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#powershell">PowerShell</a></div>
+<h1>PowerShell 增量備份到 NAS：雜湊比對、舊版保留與 UNC 路徑</h1>
+<div class="meta">PowerShell・建立 2026-12-01・更新 2026-12-09</div>
+<div class="tags"><span>#powershell</span><span>#備份</span><span>#NAS</span><span>#SMB</span><span>#UNC</span><span>#sha256</span></div>
+<div class="summary">小量的 JSON 資料不必每次打包整份 zip：用 SHA-256 比對只複製有變的檔，被改的舊版移到 <code>history\&lt;時間&gt;\</code> 保留，目的地一律寫 UNC 路徑，連不到就停下來；再用工作排程每天自動跑，錯誤寫進本機 log。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>例子是 <code>C:\Projects\&lt;project&gt;\backup-data.ps1</code>，把 <code>data\</code> 底下的資料檔備份到 NAS <code>\\&lt;nas&gt;\&lt;share&gt;\&lt;backup-dir&gt;</code>。在 Windows PowerShell 5.1 與 PowerShell 7 都測過。</p>
+<h2>核心觀念</h2>
+<h3>增量備份：只複製有變的</h3>
+<p>完整備份（full backup）每次複製全部；增量備份（incremental backup）只複製上次之後新增或變動的。資料是「每天一個檔」時，舊的日子幾乎不會再變，每次通常只複製一兩個檔。</p>
+<p>判斷「有沒有變」用<strong>內容的雜湊</strong>，不用修改時間：</p>
+<ul>
+<li>檔案經 SMB 複製到 NAS 後，修改時間可能被改寫或精度不同，比時間容易誤判。</li>
+<li>檔案小（每個幾 KB），每次都算 SHA-256 也只要一瞬間。</li>
+</ul>
+<h3>舊版不要直接蓋掉</h3>
+<p>只保留「最新一份」的鏡像備份有個洞：來源檔被改壞（或被誤刪內容），下一次備份就把好的那份蓋掉了。做法：</p>
+<ol>
+<li><code>current\</code> 放最新一份，路徑結構和來源一樣。</li>
+<li>某個檔有變時，先把 <code>current\</code> 裡的舊版<strong>移到</strong> <code>history\&lt;執行時間&gt;\&lt;同樣的相對路徑&gt;</code>，再放新版。</li>
+<li>備份端永遠不刪檔；來源已經沒有、備份還在的檔案只計數回報。</li>
+</ol>
+<p>這樣每個版本都還在，而且 <code>history\</code> 只放「有變過的檔」，佔用很小。</p>
+<h3>寫入：先寫暫存檔、核對後再改名</h3>
+<p>新版先複製成 <code>檔名.partial</code>，算一次雜湊確認和來源相同，再改名成正式檔名。複製到一半斷線時，<code>current\</code> 裡不會出現寫一半的檔。</p>
+<h3>目的地寫 UNC，不寫磁碟代號</h3>
+<p>網路磁碟機代號（例如 <code>P:</code> 對應 <code>\\&lt;nas&gt;\&lt;share&gt;</code>）可能顯示 Unavailable：<code>Get-SmbMapping</code> 或 <code>net use</code> 看得到它，但 <code>Test-Path P:\</code> 是 <code>False</code>；同一時間 <code>Test-Path \\&lt;nas&gt;\&lt;share&gt;</code> 卻是 <code>True</code>，直接讀得到。腳本一律寫 UNC 路徑（<code>\\主機\分享\…</code>）就不受影響。</p>
+<p>連線檢查用 <code>[System.IO.Path]::GetPathRoot($Destination)</code> 取出分享根目錄（UNC 是 <code>\\主機\分享</code>、本機是 <code>C:\</code>），連不到就 <code>Write-Error</code> 停下，<strong>不要改寫到別的地方</strong>，否則會以為有備份、其實沒有。</p>
+<h2>操作流程</h2>
+<ol>
+<li>檢查 NAS（不需要掛磁碟代號）：<pre><code class="language-powershell">Test-NetConnection &lt;nas-ip&gt; -Port 445 -InformationLevel Quiet
+Test-Path \\&lt;nas&gt;\&lt;share&gt;
+</code></pre>
+</li>
+<li>手動備份：<pre><code class="language-powershell">cd C:\Projects\&lt;project&gt;
+.\backup-data.ps1
+</code></pre>
+最後一行是摘要，例如「新增 0、更新 1（舊版在 history\20261201-090000）、未變 45、只在備份 0」，同時追加到目的地的 <code>backup.log</code>。</li>
+<li>先在暫存資料夾測過再對真資料跑：<code>-Destination</code> 指到暫存資料夾，依序試「首次」「沒變化」「改一個檔＋新增一個檔」「目的地連不到」。</li>
+<li>改成每天自動執行（<code>install-backup.ps1</code> 的重點）：<pre><code class="language-powershell">$action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\conhost.exe" `
+    -Argument "--headless powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$Script`""
+$trigger = New-ScheduledTaskTrigger -Daily -At "03:00"
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -MultipleInstances IgnoreNew
+$principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
+</code></pre>
+註冊後用 <code>Start-ScheduledTask</code> 手動觸發一次，再看 <code>Get-ScheduledTaskInfo</code> 的 <code>LastTaskResult</code>（0 是成功）和本機 log。</li>
+</ol>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart TD
+  A[來源檔] --&gt; B{current 裡有同名檔?}
+  B -- 沒有 --&gt; N[新增]
+  B -- 有 --&gt; C{SHA-256 相同?}
+  C -- 相同 --&gt; S[跳過]
+  C -- 不同 --&gt; H[舊版移到 history/時間/]
+  H --&gt; N
+  N --&gt; P[複製成 .partial 並核對雜湊]
+  P --&gt; R[改名成正式檔]
+</code></pre>
+<p><em>圖說：</em> 每個來源檔的處理流程。只有「新增」與「有變」兩種情況會寫入 NAS，有變的會先把舊版保留下來。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>incremental backup</td>
+<td>增量備份</td>
+<td>只複製上次之後新增或變動的檔案。</td>
+</tr>
+<tr>
+<td>full backup</td>
+<td>完整備份</td>
+<td>每次複製全部資料。</td>
+</tr>
+<tr>
+<td>UNC path</td>
+<td>通用命名慣例路徑</td>
+<td><code>\\主機\分享\路徑</code> 形式的網路路徑，不靠磁碟代號。</td>
+</tr>
+<tr>
+<td>SMB</td>
+<td>網路檔案分享協定</td>
+<td>Windows 分享資料夾用的協定，使用 445 埠。</td>
+</tr>
+<tr>
+<td><code>Get-FileHash</code></td>
+<td>檔案雜湊 cmdlet</td>
+<td>PowerShell 計算檔案雜湊值，預設 SHA-256。</td>
+</tr>
+<tr>
+<td><code>GetPathRoot</code></td>
+<td>取路徑根目錄</td>
+<td>.NET 方法，回傳 <code>C:\</code> 或 <code>\\主機\分享</code>。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong><code>Join-Path</code> 遇到不存在的磁碟代號會直接丟錯</strong>（「找不到磁碟機」），連線檢查要放在所有 <code>Join-Path</code> 之前，使用者才看得到自己寫的友善訊息。</li>
+<li><strong><code>try</code>／<code>catch</code> 只接得到「中止錯誤」</strong>：cmdlet 讀不到檔時預設是非中止錯誤，會印出紅字後繼續往下，<code>catch</code> 不會執行。這份腳本開頭設了 <code>$ErrorActionPreference = "Stop"</code>，另外在 <code>Get-FileHash</code> 加 <code>-ErrorAction Stop</code> 當保險，這段搬到別的腳本也會被 <code>catch</code> 接到。用在「server 正在用替換方式寫檔，讀取剛好撞上」時重試 5 次，最後一次再 <code>throw</code>。（重試路徑本身沒有實際觸發過，只測了正常與連不到的情境。）</li>
+<li>腳本有中文就存成 UTF-8 含 BOM，Windows PowerShell 5.1 才不會讀成亂碼（見相關筆記）。</li>
+<li><code>Add-Content -Encoding UTF8</code> 在 5.1 建新檔會加 BOM、7 不會，記錄檔兩種版本都讀得了。</li>
+<li>備份放 NAS 只防硬碟壞掉與誤刪，房子出事時 NAS 也在同一處；要異地保存再另外考慮（雲端要先判斷資料敏感度，例如記帳含卡號末 4 碼）。</li>
+<li><strong>排程執行時看不到畫面，錯誤要寫進本機檔案</strong>：NAS 連不到時，NAS 上的 <code>backup.log</code> 也寫不進去。腳本開頭放 <code>trap { … }</code>：任何中止錯誤都會進來，把時間與 <code>$_.Exception.Message</code> 追加到本機 <code>data\backup.log</code>，再 <code>exit 1</code>，排程的「上次執行結果」就會是 1。</li>
+<li><strong>排程身分用 Interactive（使用者登入時才跑）</strong>：這樣執行時帶著使用者的網路憑證，連得到 NAS 分享（實測手動觸發可以寫入 NAS）。代價是使用者沒登入時不會跑；加了 <code>StartWhenAvailable</code>，錯過的那次預期會在之後補跑，但「沒登入時錯過、登入後是否補跑」沒有實測。</li>
+<li>不閃黑視窗沿用 <code>conhost.exe --headless</code> 的做法（見相關筆記「排程跳出黑視窗」）；這個排程本身有沒有閃視窗沒有另外監看驗證。</li>
+<li>排程要經過使用者核准才建立（2026-12-01 使用者選每天固定時間）。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/powershell/PowerShell-%E7%B7%A8%E7%A2%BC%E9%99%B7%E9%98%B1-%E7%84%A1-BOM-UTF-8-%E8%85%B3%E6%9C%AC%E8%AE%8A%E4%BA%82%E7%A2%BC/" rel="noopener">PowerShell 編碼陷阱：無 BOM UTF-8 腳本變亂碼</a>：備份腳本存成 UTF-8 含 BOM 的原因</li>
+<li><a href="../../../notes/powershell/%E6%8E%92%E7%A8%8B%E8%B7%B3%E5%87%BA%E9%BB%91%E8%A6%96%E7%AA%97-WindowStyle-Hidden-%E4%BB%8D%E6%9C%83%E9%96%83%E8%88%87-conhost-headless/" rel="noopener">排程跳出黑視窗：-WindowStyle Hidden 仍會閃與 conhost --headless</a>：備份排程沿用的不閃視窗做法</li>
+<li><a href="../../../notes/engineering/%E9%9B%A2%E7%B7%9A%E5%90%8C%E6%AD%A5%E8%88%87%E9%87%8D%E8%A9%A6-%E8%BC%83%E6%96%B0%E8%80%85%E7%82%BA%E6%BA%96-%E5%88%AA%E9%99%A4%E6%A8%99%E8%A8%98%E8%88%87%E5%86%AA%E7%AD%89/" rel="noopener">離線同步與重試：較新者為準、刪除標記與冪等</a>：同一個專案的資料設計；「先寫暫存檔再替換」在 server 端也這樣用</li>
+<li>QNAP NAS 驗證碼登入失敗與備援信箱：另一份 NAS 相關筆記（登入驗證與校時）</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-01：建立（來源：Claude Code（標題未公開））</li>
+<li>2026-12-01：加入改成每天固定時間排程的做法、<code>trap</code> 寫本機 log、排程身分與未實測項目（來源：同一個對話的追問）</li>
+<li>2026-12-09：加相關筆記連結（QNAP 驗證碼登入失敗）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/powershell/PowerShell-%E5%A2%9E%E9%87%8F%E5%82%99%E4%BB%BD%E5%88%B0-NAS-%E9%9B%9C%E6%B9%8A%E6%AF%94%E5%B0%8D%E8%88%8A%E7%89%88%E4%BF%9D%E7%95%99%E8%88%87-UNC-%E8%B7%AF%E5%BE%91.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

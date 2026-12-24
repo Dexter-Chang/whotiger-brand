@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PowerShell 指令歷史會留下密鑰：PSReadLine 歷史檔與過濾規則｜WhoTiger</title>
+<meta name="description" content="在 PowerShell 命令列直接打的指令，整行都會存進 PSReadLine 的歷史檔；內建過濾只認幾個關鍵字，像 Authorization: Bearer … 這種寫法不會被擋，token 就以明文留在檔案裡。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#powershell">PowerShell</a></div>
+<h1>PowerShell 指令歷史會留下密鑰：PSReadLine 歷史檔與過濾規則</h1>
+<div class="meta">PowerShell・建立 2026-12-08</div>
+<div class="tags"><span>#powershell</span><span>#psreadline</span><span>#資安</span><span>#token</span><span>#指令歷史</span></div>
+<div class="summary">在 PowerShell 命令列直接打的指令，整行都會存進 PSReadLine 的歷史檔；內建過濾只認幾個關鍵字，像 <code>Authorization: Bearer …</code> 這種寫法不會被擋，token 就以明文留在檔案裡。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>about_PSReadLine（Microsoft Learn）</td>
+<td>2026-12-08</td>
+<td><a href="https://learn.microsoft.com/en-us/powershell/module/psreadline/about/about_psreadline" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Set-PSReadLineOption（Microsoft Learn）</td>
+<td>2026-12-08</td>
+<td><a href="https://learn.microsoft.com/en-us/powershell/module/psreadline/set-psreadlineoption" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>起因</h3>
+<p>在終端機用 <code>claude mcp add ... --header "Authorization: Bearer &lt;token&gt;"</code> 登記遠端 MCP server。Claude Code 的輸出把 header 顯示成 <code>[REDACTED]</code>，但那只是<strong>畫面遮蔽</strong>；指令本身是你打的，PowerShell 在執行前就把整行記進歷史了。</p>
+<h3>歷史存在哪裡</h3>
+<p>PowerShell 7 與 Windows PowerShell 5.1 的命令列編輯功能都由 <strong>PSReadLine</strong> 模組負責，按上箭頭、<code>Ctrl+R</code> 搜尋舊指令都靠它。它會把指令寫進一個純文字檔：</p>
+<ul>
+<li>Windows 預設路徑：<code>$Env:APPDATA\Microsoft\Windows\PowerShell\PSReadLine\$($Host.Name)_history.txt</code></li>
+<li>一般終端機的 <code>$Host.Name</code> 是 <code>ConsoleHost</code>，所以本機實際是 <code>C:\Users\&lt;user&gt;\AppData\Roaming\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt</code>（2026-12-08 用 <code>(Get-PSReadLineOption).HistorySavePath</code> 確認）。</li>
+<li>預設存法 <code>SaveIncrementally</code>：<strong>每執行一條指令就寫一次</strong>，而且多個 PowerShell 視窗共用同一個檔。另外兩種是 <code>SaveAtExit</code>（關閉時才寫）與 <code>SaveNothing</code>（不寫檔）。</li>
+</ul>
+<p>這個檔<strong>不會自動清</strong>，關掉視窗、重開機都還在。</p>
+<h3>內建過濾：只認關鍵字</h3>
+<p>官方說明：只要指令列含有下面任何一個字串，就<strong>不寫進歷史檔</strong>：</p>
+<p><code>password</code>、<code>asplaintext</code>、<code>token</code>、<code>apikey</code>、<code>secret</code></p>
+<ul>
+<li>2.2.0 起改用語法分析（AST）判斷，並放行 <code>Get-Secret</code> 等 SecretManagement 指令；2.3.4 起部分 <code>az</code>、<code>gcloud</code>、<code>kubectl</code> 取 token 的指令也可能被寫入。</li>
+<li>本機 PowerShell 7.6.10 帶的 PSReadLine 是 <strong>2.4.5</strong>。</li>
+</ul>
+<p><strong>這次的漏洞</strong>：<code>--header "Authorization: Bearer [已遮蔽]"</code> 裡沒有上面任何一個字。<code>Bearer</code>、<code>Authorization</code>、<code>--header</code> 都不在清單上，JWT 本身是一串亂碼，所以整行照樣寫進檔案。</p>
+<h3>會留在哪些地方</h3>
+<p>一次在命令列打出 token，可能留在：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>位置</th>
+<th>會留多久</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PSReadLine 歷史檔</td>
+<td>永久，直到手動刪</td>
+<td>這份筆記的重點</td>
+</tr>
+<tr>
+<td>終端機畫面捲動紀錄</td>
+<td>到視窗關閉</td>
+<td>截圖、分享畫面時會露出</td>
+</tr>
+<tr>
+<td>程式自己的設定檔</td>
+<td>依程式而定</td>
+<td>例如 <code>claude mcp add</code> 寫進 <code>~/.claude.json</code>，見 <a href="../../../notes/mcp/MCP-%E5%9F%BA%E7%A4%8E-Server-%E7%94%A8%E6%88%B6%E7%AB%AF%E8%88%87-Connector/" rel="noopener">MCP 基礎</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PSReadLine</td>
+<td>PowerShell 命令列編輯模組</td>
+<td>負責上下鍵翻歷史、語法著色、<code>Ctrl+R</code> 搜尋，並把指令寫進歷史檔。</td>
+</tr>
+<tr>
+<td>HistorySavePath</td>
+<td>歷史檔路徑</td>
+<td>PSReadLine 歷史檔的位置，用 <code>Get-PSReadLineOption</code> 查。</td>
+</tr>
+<tr>
+<td>HistorySaveStyle</td>
+<td>歷史存檔方式</td>
+<td><code>SaveIncrementally</code>（預設，每條都存）、<code>SaveAtExit</code>、<code>SaveNothing</code>。</td>
+</tr>
+<tr>
+<td>AddToHistoryHandler</td>
+<td>歷史過濾函式</td>
+<td>自訂哪些指令要記、只記在本次視窗或完全不記。</td>
+</tr>
+<tr>
+<td>Bearer token</td>
+<td>持有者權杖</td>
+<td>放在 <code>Authorization</code> header 的通行證，誰拿到誰就能用。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<ol>
+<li><strong>只數行數、不印內容</strong>，確認歷史檔裡有沒有含密鑰的指令（把關鍵字換成你要找的）：<pre><code class="language-powershell">$p = (Get-PSReadLineOption).HistorySavePath
+(Select-String -LiteralPath $p -SimpleMatch 'Bearer' | Measure-Object).Count
+</code></pre>
+用 <code>Measure-Object</code> 只回傳數字，不會把 token 再印到畫面上一次。</li>
+<li><strong>刪掉那一行</strong>：用記事本打開上面的檔案，找到那行刪除、存檔。刪之前先關掉其他 PowerShell 視窗，因為多個視窗共用同一個檔（補充，非來源內容；關掉其他視窗是保守做法，未查證是否必要）。</li>
+<li><strong>token 若可能外流，到服務端重新產生一組</strong>，讓舊的失效。刪檔只能防之後被看到，擋不住已經被複製走的。</li>
+</ol>
+<h2>下次怎麼避免（補充，非來源內容）</h2>
+<ul>
+<li><strong>用變數接 token，指令裡只出現變數名稱</strong>。歷史檔記下的是 <code>$t</code>，不是 token 本身：<pre><code class="language-powershell">$t = Read-Host 'Token' -MaskInput
+claude mcp add --scope user --transport http &lt;名稱&gt; &lt;網址&gt; --header "Authorization: Bearer $t"
+Remove-Variable t
+</code></pre>
+<code>-MaskInput</code> 是 PowerShell 7.1 起才有的參數（未查證版本）。</li>
+<li><strong>自訂過濾規則</strong>：用 <code>Set-PSReadLineOption -AddToHistoryHandler</code> 把含 <code>Bearer</code>、<code>Authorization</code> 的行設成不寫檔。官方範例用的是同一種寫法：判斷 <code>$Line</code> 後回傳 <code>SkipAdding</code> 或 <code>MemoryAndFile</code>。要長期有效得寫進 <code>$PROFILE</code>。</li>
+<li><code>Clear-History</code> 只清 PowerShell 本身的工作階段歷史，<strong>不會</strong>清 PSReadLine 的歷史檔（未查證）。</li>
+</ul>
+<h2>心得與注意事項</h2>
+<ul>
+<li>「畫面上顯示 <code>[REDACTED]</code>」不代表沒留下紀錄。遮蔽的是那支程式的<strong>輸出</strong>，你打的<strong>輸入</strong>早就被 shell 記下了。</li>
+<li>內建過濾是比對關鍵字，不是真的看得懂哪些是密鑰。不要因為「PowerShell 會過濾敏感資料」就放心把 token 打在命令列上。</li>
+<li>要查歷史檔裡有沒有敏感資料時，只數行數或印出行號，不要把內容整行印出來。印出來就等於又多一個地方看得到。</li>
+<li><strong>AI 說法更正</strong>：對話中第一次提到 PSReadLine 歷史時，沒有提到內建過濾。實際上有過濾，只是這次的寫法剛好沒被擋到，結論不變。</li>
+</ul>
+<h2>原文對照</h2>
+<blockquote>
+<p>"PSReadLine attempts to filter out sensitive information."
+PSReadLine 會嘗試過濾掉敏感資訊。（about_PSReadLine）</p>
+</blockquote>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/mcp/MCP-%E5%9F%BA%E7%A4%8E-Server-%E7%94%A8%E6%88%B6%E7%AB%AF%E8%88%87-Connector/" rel="noopener">MCP 基礎：Server、用戶端與 Connector</a>：這次登記 MCP server 時，token 另外存進 <code>~/.claude.json</code>；來自同一個對話</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-08：建立（來源：Claude 對話（標題未公開）、Microsoft Learn 的 PSReadLine 文件與本機實測）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/powershell/PowerShell-%E6%8C%87%E4%BB%A4%E6%AD%B7%E5%8F%B2%E6%9C%83%E7%95%99%E4%B8%8B%E5%AF%86%E9%91%B0-PSReadLine-%E6%AD%B7%E5%8F%B2%E6%AA%94%E8%88%87%E9%81%8E%E6%BF%BE%E8%A6%8F%E5%89%87.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>無人排程任務的權限：指令比對與包成腳本｜WhoTiger</title>
+<meta name="description" content="無人模式的排程沒有人可以按「核准」，凡是權限清單沒有逐字涵蓋、或 hook 回傳「詢問」的指令都會被擋；排程的 AI 如果把固定指令合併成一條（用變數、&amp;&amp;），就會踩到。把多個步驟包成一支腳本，是比「叮嚀 AI 逐字照抄」更穩的做法。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>無人排程任務的權限：指令比對與包成腳本</h1>
+<div class="meta">Claude・建立 2026-11-19</div>
+<div class="tags"><span>#claude-code</span><span>#排程任務</span><span>#權限</span><span>#push-gate</span><span>#無人模式</span></div>
+<div class="summary">無人模式的排程沒有人可以按「核准」，凡是權限清單沒有逐字涵蓋、或 hook 回傳「詢問」的指令都會被擋；排程的 AI 如果把固定指令合併成一條（用變數、<code>&amp;&amp;</code>），就會踩到。把多個步驟包成一支腳本，是比「叮嚀 AI 逐字照抄」更穩的做法。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<ul>
+<li><strong>權限清單是比對指令文字</strong>：<code>Bash(git -C … add -- inbox latest.json)</code> 這種規則只認一模一樣的寫法。AI 把三條合併成 <code>M=…; git -C $M add … &amp;&amp; git commit … &amp;&amp; git push …</code> 就對不上。</li>
+<li><strong>hook 也會看指令</strong>：<code>push-gate</code> 會解析 <code>git -C &lt;路徑&gt;</code>，路徑是 <code>$M</code> 這種變數它解析不了，就回傳「詢問」。有人在場時按核准就好；無人模式沒人按，直接被擋。</li>
+<li><strong>「提示詞寫了要逐字照抄」不夠</strong>：AI 偶爾會自己合併步驟。這次同一份提示詞，11/18 兩次成功、11/19 兩次失敗，手動觸發那次又成功。</li>
+<li><strong>做法：把步驟包成一支腳本</strong>，權限清單只放一條 <code>python -I scripts/…</code>，提示詞只要求單獨呼叫它。好處是步驟與限制寫死在程式裡、結果寫成固定格式的檔案、可以寫離線測試、出問題時在終端機重現。</li>
+<li><strong>代價：</strong> 腳本裡用 Python 呼叫 git，<code>push-gate</code> 這類 hook 看不到。要把 hook 原本的判斷（路徑、分支、push 允許清單、不 force）寫進腳本並加測試，不能因此變成繞過把關。</li>
+</ul>
+<h2>怎麼查「無人排程為什麼被擋」</h2>
+<ol>
+<li>看排程 session 的摘要與狀態檔，知道停在哪一步。</li>
+<li>匯出那次排程的對話紀錄（zip 內的 jsonl），找到實際執行的指令和 hook 的 <code>permissionDecision</code> 回應。對話顯示的摘要看不到完整指令。</li>
+<li>手動觸發同一個排程任務對照：成功就代表設定沒壞，問題在那次 AI 的寫法。</li>
+</ol>
+<h2>心得與注意事項</h2>
+<ul>
+<li>一開始我推測是 Claude Code 更新改了比對方式，證據推翻了它：先看實際指令再下結論。</li>
+<li>腳本也會有 bug：這次 <code>git status --porcelain</code> 被 strip 掉開頭空白，第二次以後的外送誤判。測試要涵蓋「第二次以後」的狀態，不只第一次。</li>
+<li>匯出的對話 zip 內有那次排程的完整內容，用完要記得清掉。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Claude-Code-%E6%AC%8A%E9%99%90%E8%A6%8F%E5%89%87-deny-ask-%E8%88%87%E8%87%AA%E5%8B%95%E6%A8%A1%E5%BC%8F/" rel="noopener">Claude Code 權限規則：deny、ask 與自動模式</a>：deny、ask、allow 的優先順序</li>
+<li><a href="../../../notes/claude/Claude-Code-hook-%E7%B5%90%E6%9D%9F%E7%A2%BC%E8%88%87-Stop-hook-%E5%AF%A6%E6%B8%AC/" rel="noopener">Claude Code hook 結束碼與 Stop hook 實測</a>：hook 如何回傳「詢問」</li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%8E%92%E7%A8%8B%E4%BB%BB%E5%8B%99-%E6%8C%87%E5%AE%9A%E6%A8%A1%E5%9E%8B%E8%88%87%E5%BC%B7%E5%BA%A6/" rel="noopener">Claude Code 排程任務：指定模型與強度</a>：排程任務的 SKILL.md</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-19：建立（來源：資料收集排程被擋的排查）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/%E7%84%A1%E4%BA%BA%E6%8E%92%E7%A8%8B%E4%BB%BB%E5%8B%99%E7%9A%84%E6%AC%8A%E9%99%90-%E6%8C%87%E4%BB%A4%E6%AF%94%E5%B0%8D%E8%88%87%E5%8C%85%E6%88%90%E8%85%B3%E6%9C%AC.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

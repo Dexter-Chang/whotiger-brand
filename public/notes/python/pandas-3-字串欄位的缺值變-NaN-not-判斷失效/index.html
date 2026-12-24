@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pandas 3 字串欄位的缺值變 NaN：not 判斷失效｜WhoTiger</title>
+<meta name="description" content="pandas 3.0 起文字欄位預設是新的 str 型別，None 會被存成 NaN；NaN 在 Python 裡是「真」，所以 if not value 判斷不出缺值，要改用 pd.isna()。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#python">Python</a></div>
+<h1>pandas 3 字串欄位的缺值變 NaN：not 判斷失效</h1>
+<div class="meta">Python・建立 2026-12-09・更新 2026-12-10</div>
+<div class="tags"><span>#python</span><span>#pandas</span><span>#dtype</span><span>#缺值</span><span>#版本升級</span></div>
+<div class="summary">pandas 3.0 起文字欄位預設是新的 <code>str</code> 型別，<code>None</code> 會被存成 <code>NaN</code>；<code>NaN</code> 在 Python 裡是「真」，所以 <code>if not value</code> 判斷不出缺值，要改用 <code>pd.isna()</code>。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁（官方）</td>
+<td>pandas 遷移指南：新的字串資料型別</td>
+<td>2026-12-09</td>
+<td><a href="https://pandas.pydata.org/docs/user_guide/migration.html#the-new-string-data-type" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁（官方）</td>
+<td>pandas 3.0.0 版本說明：預設啟用字串型別</td>
+<td>2026-12-09</td>
+<td><a href="https://pandas.pydata.org/docs/whatsnew/v3.0.0.html#dedicated-string-data-type-by-default" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>pandas 3.0 改了什麼</h3>
+<ul>
+<li>pandas <strong>3.0.0（2026-01-21 發布）</strong> 起，文字資料預設用新的字串型別（dtype），印出來顯示 <code>dtype: str</code>，不再是以前的 <code>object</code>。</li>
+<li>這個型別的缺值<strong>一律用 <code>NaN</code></strong> 表示：把 <code>None</code> 放進去，會被轉成 <code>NaN</code>。</li>
+<li>有安裝 PyArrow 就用 PyArrow 存，沒有就退回 NumPy 的 object 陣列（使用者感覺不到差別）。</li>
+<li>想保留舊行為（<code>None</code> 維持 <code>None</code>），官方建議明確指定 <code>dtype=object</code>。</li>
+</ul>
+<h3>為什麼 <code>not value</code> 會出錯</h3>
+<p><code>NaN</code> 是浮點數，Python 把所有非 0 的數字都當成「真」：</p>
+<pre><code class="language-python">import pandas as pd
+s = pd.Series(["a", None])        # pandas 3：dtype 是 str
+r = s.apply(lambda v: v)          # 回傳 None 也會被存成 NaN
+bool(r[1])                        # True，所以 `not r[1]` 是 False
+</code></pre>
+<p>舊寫法 <code>if not row.get("email")</code> 在 pandas 2（object 型別、存 <code>None</code>）能抓到缺值，升到 pandas 3 就靜靜失效，<strong>不會報錯，只是結果變錯</strong>。</p>
+<h3>正確判斷缺值</h3>
+<ul>
+<li>官方建議：用 <code>pd.isna()</code> 檢查缺值，這是最可靠的方法；用在 <code>if</code> 判斷時只傳單一值（scalar）。</li>
+<li>實務上常把「空字串」也當缺值，所以包一個小函式：<code>None</code> → 缺；字串去掉空白後是空的 → 缺；其他交給 <code>pd.isna()</code>。</li>
+<li>判斷型別也不能再寫 <code>ser.dtype == "object"</code>；要同時支援 2.x 和 3.x，用 <code>pd.api.types.is_string_dtype(ser.dtype)</code>。</li>
+</ul>
+<h2>實測紀錄：python-file-web-automation-demo</h2>
+<ul>
+<li><strong>症狀</strong>：<code>tests/test_cleaner.py</code> 有 2 個測試失敗。
+<ul>
+<li>必填欄位檢查：預期有效列 1 筆，實際 2 筆（缺 email 的列被當成有效）。</li>
+<li>金額清洗：預期 <code>None</code>，實際得到 <code>nan</code>。</li>
+</ul>
+</li>
+<li><strong>原因</strong>：<code>requirements.txt</code> 只寫 <code>pandas&gt;=2.2.0</code>，本機與 Railway 都裝到 pandas 3.x。</li>
+<li><strong>對照</strong>：同一份程式在 pandas 2.2.3 容器裡 5 個測試全過，確認是升版造成的。</li>
+<li><strong>修法（commit <code>8b36334</code>）</strong>：
+<ul>
+<li>清洗結果改用 <code>pd.Series([...], dtype=object)</code> 存回欄位，保留 <code>None</code>。</li>
+<li>必填判斷改用自訂的 <code>_is_missing()</code>（<code>None</code>、空字串、<code>pd.isna()</code>）。</li>
+<li>修完在 pandas 3.1.2 與 2.2.3 兩種環境都是 12 個測試全過。</li>
+</ul>
+</li>
+<li><strong>線上影響</strong>：舊版線上 demo 跑範例資料是「清洗後 5 筆、無效 0 筆」（缺值資料全被當有效），修正部署後變成「3 筆、無效 2 筆」。<strong>這種錯不會讓程式當掉，只有測試抓得到</strong>。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>dtype（data type）</td>
+<td>資料型別</td>
+<td>pandas 記錄欄位存的是什麼資料的方式，例如 <code>int64</code>、<code>str</code>、<code>object</code>。</td>
+</tr>
+<tr>
+<td>NaN（Not a Number）</td>
+<td>非數值</td>
+<td>浮點數的特殊值，pandas 用它表示缺值；在 Python 判斷中算「真」。</td>
+</tr>
+<tr>
+<td>object dtype</td>
+<td>物件型別</td>
+<td>欄位可以放任何 Python 物件，<code>None</code> 會原樣保留；pandas 2 以前文字欄位的預設型別。</td>
+</tr>
+<tr>
+<td><code>pd.isna()</code></td>
+<td>缺值檢查</td>
+<td>判斷值是不是缺值（<code>None</code>、<code>NaN</code>、<code>NaT</code> 等），官方建議的缺值檢查方式。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>版本範圍只寫下限很危險</strong>：<code>pandas&gt;=2.2.0</code> 讓部署時自動升到大版本 3，行為改了也不會通知你。重要專案可考慮加上限（<code>&lt;3</code>），或像這次一樣改成兩版都正確，並用測試把關。</li>
+<li><strong>測試失敗不要當成「本來就壞」而略過</strong>：這次 2 個測試一開始被當成「修改前就失敗」，其實正反映線上資料品質的錯誤。</li>
+<li><strong>在兩個版本各跑一次測試</strong>最能確認是版本造成的：用 <code>python:3.12-slim</code> 容器指定 <code>pandas==2.2.3</code> 跑，不會動到本機環境。</li>
+<li>同一次還發現本機 venv 因專案資料夾改名而失效（<code>pip.exe</code> 寫死舊路徑），做法見<a href="../../../notes/powershell/%E6%90%AC%E7%A7%BB%E5%B0%88%E6%A1%88%E8%B3%87%E6%96%99%E5%A4%BE-venv-git-worktree-%E8%88%87%E9%9B%9C%E6%B9%8A%E9%A9%97%E8%AD%89/" rel="noopener">搬移專案資料夾</a>：重建 venv 再重裝套件。</li>
+</ul>
+<h2>原文對照</h2>
+<blockquote>
+<p>"Missing values with the new string dtype are always represented as NaN (np.nan)."
+新的字串型別一律用 NaN 表示缺值。</p>
+</blockquote>
+<blockquote>
+<p>"with the new string dtype, any missing value like None is coerced to NaN."
+在新的字串型別中，像 None 這樣的缺值都會被轉成 NaN。</p>
+</blockquote>
+<blockquote>
+<p>"If you want to keep the previous behaviour, you can explicitly specify dtype=object."
+想保留以前的行為，可以明確指定 dtype=object。</p>
+</blockquote>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/powershell/%E6%90%AC%E7%A7%BB%E5%B0%88%E6%A1%88%E8%B3%87%E6%96%99%E5%A4%BE-venv-git-worktree-%E8%88%87%E9%9B%9C%E6%B9%8A%E9%A9%97%E8%AD%89/" rel="noopener">搬移專案資料夾：venv、git worktree 與雜湊驗證</a>：同一次除錯遇到的 venv 路徑失效</li>
+<li><a href="../../../notes/deploy/Railway-%E9%83%A8%E7%BD%B2-GitHub-%E8%87%AA%E5%8B%95%E9%83%A8%E7%BD%B2-Dockerfile-%E8%88%87%E8%87%AA%E8%A8%82%E7%B6%B2%E5%9F%9F/" rel="noopener">Railway 部署：GitHub 自動部署、Dockerfile 與自訂網域</a>：這個 demo 部署在 Railway，Railway 只做 CD、不會先跑測試</li>
+<li><a href="../../../notes/deploy/Streamlit-%E6%94%B9%E6%88%90%E9%9D%9C%E6%85%8B%E7%B6%B2%E7%AB%99-%E5%88%86%E4%BA%AB%E9%A0%90%E8%A6%BD%E6%A8%99%E7%B1%A4-Caddy-%E8%88%87%E5%85%A9%E9%9A%8E%E6%AE%B5%E5%BB%BA%E7%BD%AE/" rel="noopener">Streamlit 改成靜態網站：分享預覽標籤、Caddy 與兩階段建置</a>：建置用套件固定版本</li>
+<li><a href="../../../notes/python/FastAPI-%E6%8E%A5%E7%B6%A0%E7%95%8C%E4%BB%98%E6%AC%BE%E9%80%9A%E7%9F%A5-%E4%B8%AD%E6%96%87%E8%AE%8A%E4%BA%82%E7%A2%BC%E5%B0%8E%E8%87%B4%E9%A9%97%E8%AD%89%E7%A2%BC%E4%B8%8D%E7%AC%A6/" rel="noopener">FastAPI 接綠界付款通知：中文變亂碼導致驗證碼不符</a>：同樣是沒當掉但結果錯的例子</li>
+<li><a href="../../../notes/engineering/SQLite-%E5%86%AA%E7%AD%89%E8%BC%89%E5%85%A5%E8%88%87-SQL-%E9%A9%97%E8%AD%89%E6%9F%A5%E8%A9%A2-%E5%90%8C%E4%B8%80%E6%89%B9%E8%B3%87%E6%96%99%E9%87%8D%E8%B7%91%E4%B8%8D%E9%87%8D%E8%A4%87/" rel="noopener">SQLite 冪等載入與 SQL 驗證查詢：同一批資料重跑不重複</a>：同一個 demo 的下一步，缺值寫入資料庫前要統一成 None</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-09：建立（來源：pandas 官方遷移指南、3.0.0 版本說明，與修 demo 失敗測試的 Claude 對話）</li>
+<li>2026-12-09：加入相關筆記「Streamlit 改成靜態網站：分享預覽標籤、Caddy 與兩階段建置」</li>
+<li>2026-12-09：加入相關筆記「FastAPI 接綠界付款通知：中文變亂碼導致驗證碼不符」</li>
+<li>2026-12-10：加入相關筆記「SQLite 冪等載入與 SQL 驗證查詢」</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/python/pandas-3-%E5%AD%97%E4%B8%B2%E6%AC%84%E4%BD%8D%E7%9A%84%E7%BC%BA%E5%80%BC%E8%AE%8A-NaN-not-%E5%88%A4%E6%96%B7%E5%A4%B1%E6%95%88.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows 套件管理：scoop、winget、uv 的更新與盤點｜WhoTiger</title>
+<meta name="description" content="更新「管理器本身」「套件清單」「已安裝軟體」是三件事；要記得自己裝過什麼，就用一份清單加上定期和電腦實況對帳。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#powershell">PowerShell</a></div>
+<h1>Windows 套件管理：scoop、winget、uv 的更新與盤點</h1>
+<div class="meta">PowerShell・建立 2026-12-01</div>
+<div class="tags"><span>#windows</span><span>#scoop</span><span>#winget</span><span>#uv</span><span>#套件管理</span><span>#powershell</span></div>
+<div class="summary">更新「管理器本身」「套件清單」「已安裝軟體」是三件事；要記得自己裝過什麼，就用一份清單加上定期和電腦實況對帳。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>更新分三層</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>要更新什麼</th>
+<th>指令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>winget 本身（App Installer）</td>
+<td><code>winget upgrade --id Microsoft.AppInstaller --exact</code></td>
+</tr>
+<tr>
+<td>Scoop 本體與套件清單（bucket）</td>
+<td><code>scoop update</code></td>
+</tr>
+<tr>
+<td>單一已安裝軟體</td>
+<td><code>winget upgrade --id &lt;套件&gt; --exact</code>、<code>scoop update &lt;套件&gt;</code>、<code>uv tool upgrade &lt;套件&gt;</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>scoop update</code> <strong>不會升級已安裝的軟體</strong>；更新後用 <code>scoop status</code> 看哪些有新版。</li>
+<li>bucket 是本機的一份套件清單。清單很舊時，<code>scoop install</code> 裝到的也是舊版。這次清單停了約 8 個月，裡面的 Trivy 還是 0.69.3。</li>
+</ul>
+<h3>誰裝的就用誰更新</h3>
+<p><code>uv</code> 這次是 winget 裝的，所以用 winget 更新。Scoop 清單裡也有 <code>uv</code>，但再裝一份會變成同一個指令兩份。</p>
+<h3>清單加對帳</h3>
+<p>只在安裝時記錄，哪天直接打安裝指令就漏掉了。做法是清單保存電腦查不到的「用途」，另外用比對指令找出「裝了但沒記」「記了但不見」。查詢某個管理器失敗時要標成「狀態未知」，不能當成套件不見了。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>winget</td>
+<td>Windows 套件管理器</td>
+<td>微軟的指令列安裝工具，本體包含在 App Installer 套件裡。</td>
+</tr>
+<tr>
+<td>Scoop</td>
+<td>Windows 套件管理器</td>
+<td>把軟體裝在使用者資料夾的指令列工具。</td>
+</tr>
+<tr>
+<td>ARP（Add/Remove Programs）</td>
+<td>已安裝程式清單</td>
+<td>Windows「應用程式」清單背後的解除安裝登記；winget 用 <code>ARP\</code> 標示。</td>
+</tr>
+<tr>
+<td>Authenticode</td>
+<td>Windows 程式簽章</td>
+<td>Windows 用來標示執行檔由誰簽署、簽署後有沒有被改過的機制。</td>
+</tr>
+<tr>
+<td>bucket</td>
+<td>套件清單庫</td>
+<td>Scoop 的套件說明檔集合，是一個 git repo。</td>
+</tr>
+<tr>
+<td><code>uv tool</code></td>
+<td>獨立環境安裝指令工具</td>
+<td>把 Python 寫的指令工具各自裝在獨立虛擬環境。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p>盤點各管理器裝了什麼：</p>
+<pre><code class="language-powershell">scoop export
+</code></pre>
+<pre><code class="language-powershell">winget export --output winget.json --source winget --include-versions
+</code></pre>
+<pre><code class="language-powershell">uv tool list
+</code></pre>
+<pre><code class="language-powershell">npm ls -g --depth=0
+</code></pre>
+<h2>抓出對不上 winget 來源的軟體</h2>
+<p><code>winget list</code> 裡識別碼以 <code>ARP\</code> 開頭的是傳統安裝程式登記的軟體，以 <code>MSIX\</code> 開頭的是應用程式套件。</p>
+<pre><code class="language-powershell">winget list --details
+</code></pre>
+<ul>
+<li><code>--details</code> 每筆有一行 <code>(序號/總數) 名稱 [識別碼]</code>，不受欄寬截斷，用總數核對有沒有漏。</li>
+<li><strong>識別碼要穩定</strong>：傳統安裝程式的識別碼常是隨版本改變的 GUID，改用去掉版本號的名稱；<code>MSIX</code> 用套件名稱，少數套件把版本寫進名稱（<code>.v26-1130-1169-0</code>）也要去掉。</li>
+<li><strong>編碼</strong>：主控台是 cp950 時，PowerShell 讀 winget 的中文輸出會變亂碼；呼叫前把 <code>[Console]::OutputEncoding</code> 設成 UTF-8，呼叫後還原。</li>
+<li>免安裝版（解壓縮即用）沒有登記，掃不到。</li>
+</ul>
+<h2>辨認不認得的已安裝軟體</h2>
+<p>清單裡看到想不起來的軟體時，用唯讀指令查。</p>
+<p>查發行者、安裝日期、安裝位置（把 <code>軟體名稱</code> 換成關鍵字）：</p>
+<pre><code class="language-powershell">Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object DisplayName -Match '軟體名稱' | Format-List DisplayName, Publisher, InstallDate, InstallLocation
+</code></pre>
+<p>查它有沒有常駐服務、用什麼身分執行：</p>
+<pre><code class="language-powershell">Get-CimInstance Win32_Service | Where-Object PathName -Match '軟體名稱' | Format-List Name, State, StartMode, StartName, PathName
+</code></pre>
+<p>查執行檔是誰簽的：</p>
+<pre><code class="language-powershell">Get-AuthenticodeSignature 'C:\完整路徑\程式.exe' | Format-List Status, SignerCertificate
+</code></pre>
+<ul>
+<li>同一個地方要查三組登錄路徑：64 位元、32 位元（<code>WOW6432Node</code>）、目前使用者（<code>HKCU</code>）。</li>
+<li>版本號可能夾在顯示名稱中間（例如 <code>... Hotspot 17.0.17+10 (x64)</code>），用開頭比對會找不到，改用關鍵字。</li>
+<li>欄位常有空白（沒有安裝日期或發行者），空白不代表有問題。</li>
+<li>簽章 <code>Status</code> 不是 <code>Valid</code>，例如自簽憑證，要再看簽署者名稱判斷來源；單看這一項不能認定是惡意程式。</li>
+</ul>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>版本號可能對不起來。</strong> 更新前 <code>winget --version</code> 顯示 v1.29.380，但 App Installer 套件版本是 1.29.379.0；跑一次更新後套件版本才變 1.29.380.0。更新完要開新的程序再查。</li>
+<li><strong><code>winget export</code> 不是全部軟體。</strong> 對不上 winget 來源的軟體只會印出訊息、不進 JSON；要另外用 <code>winget list --details</code> 補（見下一節）。</li>
+<li><strong>要解析就用 JSON 輸出</strong>（<code>scoop export</code>、<code>winget export</code>），畫面表格的欄寬和中英文標題會變。</li>
+<li><strong>不要只看結束碼。</strong> 腳本裡安裝或移除後，重新掃描一次確認結果（設計上的取捨）。</li>
+<li><strong><code>npm ls -g</code> 在從沒裝過全域套件時會報 <code>ENOENT</code></strong>，因為 <code>npm prefix -g</code> 指的資料夾不存在。</li>
+<li><strong>寫 PowerShell 腳本呼叫 <code>scoop</code>、<code>npm</code> 時</strong>，它們本身是 PowerShell 腳本，會繼承呼叫端的 <code>Set-StrictMode</code>；呼叫前在函式內 <code>Set-StrictMode -Off</code>（預防做法，未實測不關會怎樣）。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/powershell/%E5%90%8C%E4%B8%80%E5%80%8B%E6%8C%87%E4%BB%A4%E8%A3%9D%E4%BA%86%E5%A4%9A%E4%BB%BD-PATH-%E9%A0%86%E5%BA%8F%E8%88%87-fnm-%E6%9A%AB%E6%99%82%E8%B7%AF%E5%BE%91/" rel="noopener">同一個指令裝了多份：PATH 順序與 fnm 暫時路徑</a></li>
+<li><a href="../../../notes/security/%E5%AE%89%E5%85%A8%E6%8E%83%E6%8F%8F%E5%9B%9B%E5%B7%A5%E5%85%B7-%E5%AE%89%E8%A3%9D%E8%88%87%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%BD%BF%E7%94%A8%E6%B3%A8%E6%84%8F/" rel="noopener">安全掃描四工具：安裝與第一次使用注意</a></li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-01：建立（來源：Claude 對話（標題未公開））</li>
+<li>2026-12-01：加上用 <code>winget list --details</code> 抓出對不上來源的軟體、穩定識別碼與 cp950 問題（同一個對話）</li>
+<li>2026-12-01：加上「辨認不認得的已安裝軟體」：登錄檔、服務、簽章三種查法（來源：Claude 對話（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/powershell/Windows-%E5%A5%97%E4%BB%B6%E7%AE%A1%E7%90%86-scoop-winget-uv-%E7%9A%84%E6%9B%B4%E6%96%B0%E8%88%87%E7%9B%A4%E9%BB%9E.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

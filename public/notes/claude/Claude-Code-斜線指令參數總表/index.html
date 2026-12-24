@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code 斜線指令參數總表（v2.1.309 時點）｜WhoTiger</title>
+<meta name="description" content="依官方 Commands 頁整理「哪些斜線指令可以加參數、加了會怎樣」；&lt;arg&gt; 是必填、[arg] 是可省略，a|b 是擇一。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>Claude Code 斜線指令參數總表（v2.1.309 時點）</h1>
+<div class="meta">Claude・建立 2026-11-17・更新 2026-11-18</div>
+<div class="tags"><span>#claude-code</span><span>#斜線指令</span><span>#參數</span><span>#指令總表</span></div>
+<div class="summary">依官方 Commands 頁整理「哪些斜線指令可以加參數、加了會怎樣」；<code>&lt;arg&gt;</code> 是必填、<code>[arg]</code> 是可省略，<code>a|b</code> 是擇一。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Claude Code Commands</td>
+<td>2026-11-17</td>
+<td><a href="https://code.claude.com/docs/en/commands" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>先看這裡：這份表的範圍</h2>
+<ul>
+<li>內容是<strong>官方文件列出的全部指令</strong>，不是「你畫面上一定看得到」的清單。官方說指令會依平台、方案、環境出現或隱藏（例如 Bedrock 專用的 <code>/setup-bedrock</code>）。</li>
+<li>使用者的環境：Claude Code <strong>2.1.309</strong>、Windows、主要在<strong>桌面 App 的 Code 分頁</strong>。桌面 App 裡有些終端機對話框（例如 <code>/permissions</code>、<code>/config</code> 的設定面板、<code>/hooks</code>）打不開，帶參數的形式（如 <code>/config key=value</code>）是否可用要實際試。</li>
+<li>官方標示「已移除」的（<code>/pr-comments</code>、<code>/vim</code>、<code>/ultraplan</code>）不列入。</li>
+<li>最準的查法：在你自己的輸入框打 <code>/</code> 看實際清單，再對照本表。</li>
+</ul>
+<h2>一、有參數的內建指令</h2>
+<h3>對話與工作階段</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>指令</th>
+<th>不加參數</th>
+<th>參數與作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/clear [name]</code></td>
+<td>清空對話、重新開始</td>
+<td><code>name</code>：幫舊對話取名，之後在 <code>/resume</code> 清單好找。別名 <code>/reset</code>、<code>/new</code></td>
+</tr>
+<tr>
+<td><code>/compact [instructions]</code></td>
+<td>把目前對話摘要化，騰出 context</td>
+<td><code>instructions</code>：指定摘要要特別保留什麼，例如 <code>/compact 保留所有檔案路徑</code></td>
+</tr>
+<tr>
+<td><code>/resume [session]</code></td>
+<td>開對話清單挑一個接續</td>
+<td><code>session</code>：直接填對話 ID 或名稱。別名 <code>/continue</code></td>
+</tr>
+<tr>
+<td><code>/rename [name]</code></td>
+<td>依對話內容自動取名</td>
+<td><code>name</code>：自己指定名稱（最多 200 字）</td>
+</tr>
+<tr>
+<td><code>/branch [name]</code></td>
+<td>從這裡分岔出新對話並切過去</td>
+<td><code>name</code>：分岔的名稱</td>
+</tr>
+<tr>
+<td><code>/fork [prompt]</code></td>
+<td>複製對話成背景工作階段，等你下指令</td>
+<td><code>prompt</code>：複製後立刻開始做這件事</td>
+</tr>
+<tr>
+<td><code>/subtask &lt;task&gt;</code></td>
+<td>（必填）</td>
+<td>開一個繼承完整對話的背景子代理做 <code>task</code>，結果回到這個對話</td>
+</tr>
+<tr>
+<td><code>/background [prompt]</code></td>
+<td>把目前工作階段轉到背景跑</td>
+<td><code>prompt</code>：轉背景前再交代一句。別名 <code>/bg</code></td>
+</tr>
+<tr>
+<td><code>/btw [question]</code></td>
+<td>顯示最近一次「順便問」的答案</td>
+<td><code>question</code>：問個旁支問題，不會加進主對話</td>
+</tr>
+<tr>
+<td><code>/export [filename]</code></td>
+<td>開對話框選複製或存檔</td>
+<td><code>filename</code>：直接存成這個檔</td>
+</tr>
+<tr>
+<td><code>/copy [N]</code></td>
+<td>複製最後一則回覆</td>
+<td><code>N</code>：複製倒數第 N 則，例如 <code>/copy 2</code></td>
+</tr>
+<tr>
+<td><code>/goal [condition|clear]</code></td>
+<td>顯示目前目標</td>
+<td><code>condition</code>：設定目標，Claude 會跨回合做到達成為止；<code>clear</code>（或 <code>stop</code>、<code>off</code>、<code>cancel</code> 等）提前取消</td>
+</tr>
+<tr>
+<td><code>/plan [description]</code></td>
+<td>進入計畫模式</td>
+<td><code>description</code>：進入計畫模式並立刻開始規劃這件事</td>
+</tr>
+</tbody>
+</table></div>
+<h3>模型、強度與畫面</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>指令</th>
+<th>不加參數</th>
+<th>參數與作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/model [model]</code></td>
+<td>開模型選單（存成預設）</td>
+<td><code>model</code>：直接切換，例如 <code>/model claude-opus-5-5</code></td>
+</tr>
+<tr>
+<td><code>/effort [level|auto|status|ultracode [on|off]]</code></td>
+<td>調整推理強度</td>
+<td><code>low</code>～<code>xhigh</code>、<code>max</code>（只在本次）、<code>auto</code>；<code>status</code> 顯示目前值；<code>ultracode on/off</code> 開關 ultracode</td>
+</tr>
+<tr>
+<td><code>/fast [on|off]</code></td>
+<td>切換快速模式</td>
+<td><code>on</code>／<code>off</code> 直接指定</td>
+</tr>
+<tr>
+<td><code>/advisor [model|off]</code></td>
+<td>開選單</td>
+<td>指定顧問模型（<code>fable</code>、<code>opus</code>、<code>sonnet</code> 或完整 ID）讓它在關鍵時刻給建議；<code>off</code> 關閉</td>
+</tr>
+<tr>
+<td><code>/autocompact [auto|&lt;tokens&gt;]</code></td>
+<td>顯示目前自動壓縮門檻</td>
+<td><code>&lt;tokens&gt;</code> 如 <code>500k</code>：context 用到多少就自動壓縮；<code>auto</code> 回到預設</td>
+</tr>
+<tr>
+<td><code>/output-style [style]</code></td>
+<td>列出輸出風格</td>
+<td><code>style</code>：直接切換，例如 <code>/output-style concise</code></td>
+</tr>
+<tr>
+<td><code>/color [color|default]</code></td>
+<td>隨機換提示列顏色</td>
+<td><code>red</code>、<code>blue</code>、<code>green</code>… 指定顏色；<code>default</code> 還原</td>
+</tr>
+<tr>
+<td><code>/tui [default|fullscreen]</code></td>
+<td>顯示目前畫面模式</td>
+<td>切換終端機畫面模式並重新開啟</td>
+</tr>
+<tr>
+<td><code>/voice [hold|tap|off]</code></td>
+<td>開關語音輸入</td>
+<td><code>hold</code> 按住說話、<code>tap</code> 點一下開始、<code>off</code> 關閉</td>
+</tr>
+<tr>
+<td><code>/context [all]</code></td>
+<td>用色塊顯示 context 用量</td>
+<td><code>all</code>：展開每一項的明細</td>
+</tr>
+</tbody>
+</table></div>
+<h3>設定、擴充與連線</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>指令</th>
+<th>不加參數</th>
+<th>參數與作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/config [key=value ...]</code></td>
+<td>開設定面板</td>
+<td><code>key=value</code>：直接改設定，例如 <code>/config theme=dark</code>；<code>/config --help</code> 列出可用的 key。別名 <code>/settings</code></td>
+</tr>
+<tr>
+<td><code>/mcp [reconnect|enable|disable ...]</code></td>
+<td>開 MCP 伺服器清單</td>
+<td><code>reconnect &lt;server&gt;|all</code> 重連；<code>enable</code>／<code>disable &lt;server&gt;|all</code> 開關，不必開清單</td>
+</tr>
+<tr>
+<td><code>/plugin [subcommand]</code></td>
+<td>開 plugin 選單</td>
+<td><code>list</code>、<code>install</code>、<code>enable</code>、<code>disable</code> 等子指令直接操作</td>
+</tr>
+<tr>
+<td><code>/reload-plugins [--force]</code></td>
+<td>重新載入 plugin</td>
+<td><code>--force</code>：即使會讓提示詞快取失效也照樣重載</td>
+</tr>
+<tr>
+<td><code>/import [codex|gemini|cursor] [--dry-run] [--yes]</code></td>
+<td>從其他 AI 工具匯入設定</td>
+<td>指定來源；<code>--dry-run</code> 只預覽不寫入；<code>--yes</code> 跳過勾選畫面</td>
+</tr>
+<tr>
+<td><code>/add-dir &lt;path&gt;</code></td>
+<td>（必填）</td>
+<td>加一個可讀寫的工作資料夾（打部分路徑可按 Tab 補全）</td>
+</tr>
+<tr>
+<td><code>/cd &lt;path&gt;</code></td>
+<td>（必填）</td>
+<td>把工作階段搬到另一個資料夾，對話保留</td>
+</tr>
+<tr>
+<td><code>/update-config [request]</code></td>
+<td>載入設定修改說明</td>
+<td><code>request</code>：用一句話描述要改的設定，Claude 幫你改 <code>settings.json</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3>檢查、除錯與回饋</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>指令</th>
+<th>不加參數</th>
+<th>參數與作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/doctor [prompt-audit [path]]</code></td>
+<td>檢查安裝、設定、<code>CLAUDE.md</code>，確認後才修。別名 <code>/checkup</code></td>
+<td><code>prompt-audit</code>：改成檢查指示是否過時或衝突；<code>path</code>：只檢查某個位置（官方說明不詳；2026-11-18 實測 <code>prompt-audit</code> 預設只出報告與建議 diff、不自己改檔，細節見<a href="../../../notes/claude/Claude-Code-%E6%96%9C%E7%B7%9A%E6%8C%87%E4%BB%A4%E7%9A%84%E5%8F%83%E6%95%B8-%E6%80%8E%E9%BA%BC%E6%9F%A5-doctor-prompt-audit/" rel="noopener">另一份筆記</a>）</td>
+</tr>
+<tr>
+<td><code>/debug [description]</code></td>
+<td>開啟除錯紀錄並分析</td>
+<td><code>description</code>：描述問題，讓分析聚焦</td>
+</tr>
+<tr>
+<td><code>/bug [report]</code></td>
+<td>開回報畫面。別名 <code>/share</code></td>
+<td><code>report</code>：直接帶入回報內容</td>
+</tr>
+<tr>
+<td><code>/feedback [report]</code></td>
+<td>開草稿佇列或回饋畫面</td>
+<td><code>report</code>：直接開回饋畫面並帶入內容</td>
+</tr>
+</tbody>
+</table></div>
+<h3>程式審查與自動化</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>指令</th>
+<th>不加參數</th>
+<th>參數與作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/code-review [等級] [--fix] [--comment] [--max-findings n|all|default] [目標]</code></td>
+<td>審查目前的 diff 找 bug。別名 <code>/review</code></td>
+<td>等級 <code>low</code>～<code>max</code>（越高找得越多）、<code>ultra</code>（雲端多代理深度審查，會計費）；<code>--fix</code> 直接套用修正；<code>--comment</code> 貼到 PR；<code>--max-findings</code> 限制件數；目標可填 PR 編號、分支或路徑</td>
+</tr>
+<tr>
+<td><code>/ultrareview [PR or branch]</code></td>
+<td>雲端深度審查（<code>/code-review ultra</code> 的別名）</td>
+<td>指定 PR 或比較基準</td>
+</tr>
+<tr>
+<td><code>/simplify [target]</code></td>
+<td>找可精簡、重用的地方並修改</td>
+<td><code>target</code>：指定路徑或 PR</td>
+</tr>
+<tr>
+<td><code>/batch &lt;instruction&gt;</code></td>
+<td>（必填）</td>
+<td>把大型修改拆成 5～30 份平行處理，例如 <code>/batch 把 src/ 改成 TypeScript</code></td>
+</tr>
+<tr>
+<td><code>/loop [interval] [prompt]</code></td>
+<td>自己決定間隔、跑內建維護提示</td>
+<td><code>interval</code> 如 <code>5m</code>；<code>prompt</code> 要重複做的事。例：<code>/loop 5m 檢查部署好了沒</code></td>
+</tr>
+<tr>
+<td><code>/schedule [description]</code></td>
+<td>引導建立雲端排程</td>
+<td><code>description</code>：直接描述排程內容</td>
+</tr>
+<tr>
+<td><code>/autofix-pr [prompt]</code></td>
+<td>雲端盯 PR，CI 失敗就自動修</td>
+<td><code>prompt</code>：改變修的範圍，例如「只修 lint」</td>
+</tr>
+</tbody>
+</table></div>
+<h3>研究、設計與其他 skill 型指令</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>指令</th>
+<th>不加參數</th>
+<th>參數與作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/deep-research &lt;question&gt;</code></td>
+<td>（必填）</td>
+<td>多方搜尋、交叉查證後寫出附來源的報告</td>
+</tr>
+<tr>
+<td><code>/claude-api [子指令]</code></td>
+<td>載入 Claude API 參考資料</td>
+<td><code>migrate</code>、<code>upgrade</code>、<code>prompt-audit</code>、<code>cost-optimize</code>、<code>latency-optimize</code>、<code>build-eval</code> 等，各自做專門的事（細節見官方 Skills 頁）</td>
+</tr>
+<tr>
+<td><code>/design [brief]</code>、<code>/slides [brief]</code></td>
+<td>開始設計稿／簡報</td>
+<td><code>brief</code>：描述要做什麼。<code>/design consent</code>、<code>/design revoke</code> 是授權與撤銷</td>
+</tr>
+<tr>
+<td><code>/design-sync [hint]</code></td>
+<td>上傳設計系統到 Claude Design</td>
+<td><code>hint</code>：設計系統名稱</td>
+</tr>
+<tr>
+<td><code>/dataviz [request]</code></td>
+<td>載入圖表設計指引</td>
+<td><code>request</code>：要做的圖表</td>
+</tr>
+<tr>
+<td><code>/claude-in-chrome [task]</code></td>
+<td>透過 Chrome 外掛操作瀏覽器</td>
+<td><code>task</code>：要做的事</td>
+</tr>
+</tbody>
+</table></div>
+<h2>二、本機自訂指令（plugin／skill）</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>指令</th>
+<th>參數</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/hookify [behavior]</code></td>
+<td>選填文字（<code>argument-hint: Optional specific behavior to address</code>）</td>
+<td>有填：針對你描述的行為寫 hook 規則；沒填：分析這次對話找出該擋的行為</td>
+</tr>
+<tr>
+<td><code>/learning-notes</code>、<code>/youtube-download</code>、<code>/my-skill</code> 等</td>
+<td>沒有宣告 <code>argument-hint</code></td>
+<td>指令後面的文字會整段當成補充說明交給 skill，沒有固定格式</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>查法：在 <code>~/.claude</code> 與 plugin 目錄搜尋 <code>argument-hint:</code> 與 <code>$ARGUMENTS</code>，2026-11-17 只找到 hookify 有宣告。</p>
+</blockquote>
+<h2>三、沒有參數的常用指令（打了就執行）</h2>
+<p><code>/help</code>、<code>/status</code>、<code>/usage</code>（別名 <code>/cost</code>、<code>/stats</code>）、<code>/diff</code>、<code>/rewind</code>、<code>/memory</code>、<code>/permissions</code>、<code>/hooks</code>、<code>/skills</code>、<code>/skill-doctor</code>、<code>/reload-skills</code>、<code>/agents</code>、<code>/tasks</code>、<code>/init</code>、<code>/insights</code>、<code>/recap</code>、<code>/release-notes</code>、<code>/login</code>、<code>/logout</code>、<code>/theme</code>、<code>/statusline</code>、<code>/keybindings</code>、<code>/security-review</code>、<code>/run</code>、<code>/verify</code>、<code>/fewer-permission-prompts</code>、<code>/remote-control</code>、<code>/exit</code> 等。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>alias</td>
+<td>別名</td>
+<td>同一個指令的另一個名字，例如 <code>/review</code> 等於 <code>/code-review</code>。</td>
+</tr>
+<tr>
+<td>subcommand</td>
+<td>子指令</td>
+<td>接在主指令後、決定做哪件事的固定字，例如 <code>/mcp reconnect</code>。</td>
+</tr>
+<tr>
+<td>flag</td>
+<td>旗標</td>
+<td>以 <code>--</code> 開頭的開關型參數，例如 <code>--fix</code>、<code>--dry-run</code>。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li>最常用到參數的：<code>/model</code>、<code>/effort</code>、<code>/compact</code>、<code>/clear</code>、<code>/resume</code>、<code>/context all</code>、<code>/code-review</code>、<code>/loop</code>。</li>
+<li>會花錢或動到外部的參數要小心：<code>/code-review ultra</code>（雲端計費）、<code>--comment</code>（貼到 GitHub）、<code>--fix</code>（直接改檔）。依授權規則，貼 PR 留言、改檔前仍要自己確認。</li>
+<li>官方文件更新很快（表中有很多「需要 v2.1.xxx 以上」），版本更新後用 <code>/release-notes</code> 看新增了什麼。</li>
+<li>本表是 2026-11-17 從官方頁整理，參數說明是精簡改寫，細節以官方頁為準。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Claude-Code-%E6%96%9C%E7%B7%9A%E6%8C%87%E4%BB%A4%E7%9A%84%E5%8F%83%E6%95%B8-%E6%80%8E%E9%BA%BC%E6%9F%A5-doctor-prompt-audit/" rel="noopener">Claude Code 斜線指令的參數：怎麼查（以 /doctor prompt-audit 為例）</a>：怎麼查參數、<code>/doctor</code> 的細節</li>
+<li><a href="../../../notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">Plugin、Hook、Skill 與 Connector 的差別</a>：skill 型指令與 plugin 指令的來源</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-17：建立（來源：官方 Commands 頁、本機 skill／plugin 掃描）</li>
+<li>2026-11-18：<code>/doctor</code> 列補上 prompt-audit 實測結論</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Code-%E6%96%9C%E7%B7%9A%E6%8C%87%E4%BB%A4%E5%8F%83%E6%95%B8%E7%B8%BD%E8%A1%A8.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

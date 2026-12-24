@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本機 server 只綁 127.0.0.1 還不夠：瀏覽器簡單請求與 DNS rebinding｜WhoTiger</title>
+<meta name="description" content="只綁 127.0.0.1 擋得住別台電腦，擋不住「這台電腦上的瀏覽器」：你打開的任何網頁都能叫瀏覽器對本機 server 送請求。沒有帳號密碼的本機服務，至少要檢查 Content-Type 和 Host。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#security">資安</a></div>
+<h1>本機 server 只綁 127.0.0.1 還不夠：瀏覽器簡單請求與 DNS rebinding</h1>
+<div class="meta">資安・建立 2026-11-17・更新 2026-12-07</div>
+<div class="tags"><span>#本機服務</span><span>#CORS</span><span>#CSRF</span><span>#DNS-rebinding</span><span>#Host-標頭</span><span>#瀏覽器</span></div>
+<div class="summary">只綁 <code>127.0.0.1</code> 擋得住別台電腦，擋不住「這台電腦上的瀏覽器」：你打開的任何網頁都能叫瀏覽器對本機 server 送請求。沒有帳號密碼的本機服務，至少要檢查 <code>Content-Type</code> 和 <code>Host</code>。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>跨來源資源共享（CORS）（MDN）</td>
+<td>2026-11-17</td>
+<td><a href="https://developer.mozilla.org/zh-TW/docs/Web/HTTP/Guides/CORS" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>DNS重新綁定攻擊（維基百科，非官方規格）</td>
+<td>2026-11-17</td>
+<td><a href="https://zh.wikipedia.org/zh-tw/DNS%E9%87%8D%E6%96%B0%E7%BB%91%E5%AE%9A%E6%94%BB%E5%87%BB" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
+<p>例子來自 <code>C:\Projects\&lt;project&gt;</code> 的 <code>server.py</code>（每日紀錄與記帳，綁 <code>127.0.0.1:&lt;app-port&gt;</code>，沒有任何驗證，對外只透過 <code>tailscale serve</code>）。這是 2026-11-17 掃描時發現的缺口（報告 B4），<strong>2026-12-01 已實作</strong>下面「修法」的兩個檢查，實作與實測見「2026-12-01 實作」一節。</p>
+<h2>核心觀念</h2>
+<h3>綁 127.0.0.1 擋的是「誰連得進來」，不是「誰能叫瀏覽器幫忙送」</h3>
+<p><code>127.0.0.1</code> 只有這台電腦自己連得到，所以別台電腦無法直接連。但瀏覽器就跑在這台電腦上：你打開任何一個網頁，那個網頁的 JavaScript 都可以叫瀏覽器對 <code>http://127.0.0.1:&lt;app-port&gt;/…</code> 送請求。對 server 來說，這個請求和你自己開頁面送的看起來一樣，都是從本機來的。</p>
+<p>瀏覽器有同源政策（same-origin policy）管這件事，但它管的主要是<strong>能不能讀回應</strong>，不是<strong>請求能不能送出去</strong>。</p>
+<h3>簡單請求（simple request）：不先問、直接送</h3>
+<p>跨來源的請求分兩種（依 MDN）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>種類</th>
+<th>條件</th>
+<th>瀏覽器怎麼做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>簡單請求</td>
+<td>方法是 <code>GET</code>、<code>HEAD</code>、<code>POST</code>，而且 <code>Content-Type</code> 只能是 <code>application/x-www-form-urlencoded</code>、<code>multipart/form-data</code>、<code>text/plain</code> 其中之一</td>
+<td><strong>直接送出</strong>；server 沒有回允許的標頭時，網頁讀不到回應，但請求已經被處理了</td>
+</tr>
+<tr>
+<td>需要預檢的請求</td>
+<td>其他情況，例如 <code>PUT</code>、<code>DELETE</code>，或 <code>Content-Type: application/json</code></td>
+<td>先送一個 <code>OPTIONS</code> 預檢（preflight），server 說可以才送真正的請求</td>
+</tr>
+</tbody>
+</table></div>
+<p>「簡單請求會送達、只是回應不給網頁讀」這一句，MDN 頁面沒有逐字寫出，是從它對簡單請求與回應共享的描述整理出來的；下面的實測可以佐證請求確實被處理。</p>
+<p>所以對一個「收到 POST 就寫資料、又不看 <code>Content-Type</code>」的本機 server，惡意網頁可以用 <code>text/plain</code> 送一個 POST，內容放 JSON 文字。瀏覽器不會預檢，server 照樣解析並寫入。對方看不到回應，但資料已經寫進去了。這種「借使用者的瀏覽器送出使用者不知情的請求」就是 CSRF（跨站請求偽造）。</p>
+<h3>2026-11-17 實測</h3>
+<p>在暫存資料夾啟動專案的 <code>server.Handler</code>，用 Python 模擬瀏覽器會送的請求：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>請求</th>
+<th>結果</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /api/items</code>，<code>Content-Type: text/plain</code>，<code>Host: evil.example</code></td>
+<td>200，寫入一筆記帳</td>
+<td>簡單請求會成功寫入</td>
+</tr>
+<tr>
+<td><code>OPTIONS /api/items/abc</code>（模擬 PUT 的預檢）</td>
+<td>501</td>
+<td>server 沒有實作 OPTIONS，所以瀏覽器不會送出跨來源的 PUT、DELETE</td>
+</tr>
+<tr>
+<td><code>GET /api/items?…</code>，<code>Host: evil.example</code></td>
+<td>200，回傳資料</td>
+<td>server 不檢查 <code>Host</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>結論：PUT 和 DELETE 剛好被「沒實作 OPTIONS」擋住，POST 沒有被擋。這個保護是碰巧得到的，不是設計出來的；哪天為了別的理由加上 OPTIONS 的處理，保護就消失。</p>
+<p>限制：這是用 Python 直接送請求，確認的是 server 的反應；沒有用真的瀏覽器和惡意網頁測一次。</p>
+<h3>DNS rebinding：讓瀏覽器以為在跟同一個網站講話</h3>
+<p>上面的攻擊只能寫、不能讀。DNS rebinding（DNS 重新綁定）可以連讀都做到（依維基百科條目）：</p>
+<ol>
+<li>攻擊者控制一個網域和它的 DNS，把回應的有效時間設得很短。</li>
+<li>你打開那個網域的網頁，第一次查到的是攻擊者的伺服器，拿到惡意程式碼。</li>
+<li>程式碼再對<strong>同一個網域</strong>送請求。這時再查一次 DNS，攻擊者改回 <code>127.0.0.1</code>。</li>
+<li>瀏覽器認為還是同一個來源，所以允許讀回應，但請求實際上送到你的本機 server。</li>
+</ol>
+<p>這時請求的 <code>Host</code> 標頭是攻擊者的網域，不是 <code>127.0.0.1:&lt;app-port&gt;</code>。所以 server 只要<strong>拒絕 <code>Host</code> 不在自己清單裡的請求</strong>，就擋得住。這也是維基百科條目列出的防護之一（頁面只有一句，沒有展開）。</p>
+<h3>修法：兩個便宜的檢查</h3>
+<ol>
+<li><strong>寫入類請求要求 <code>Content-Type: application/json</code></strong>，不符合就回 415。網頁要送這個類型就一定會先預檢，而 server 不回應預檢，請求就送不出來。自己的用戶端（網頁的 <code>fetch</code>、截圖監看程式）都要確認有帶這個標頭。</li>
+<li><strong>所有請求檢查 <code>Host</code> 是否在允許清單</strong>。以這個專案來說是 <code>127.0.0.1:&lt;app-port&gt;</code>、<code>localhost:&lt;app-port&gt;</code>，加上 <code>tailscale serve</code> 轉進來時的名稱。</li>
+</ol>
+<p>不建議為此加帳號密碼：對只有自己裝置連得到的個人服務，是多餘的負擔；上面兩個檢查就補上了瀏覽器這一面的缺口。</p>
+<h3>2026-12-01 實作（〈某個自己的專案〉）</h3>
+<ul>
+<li><strong>實測 <code>Host</code>：</strong> 暫時在 server log 印出 <code>Host</code>，用手機開一次網頁。<code>tailscale serve</code> <strong>原樣轉送</strong>手機的 <code>Host</code>，是 <code>mypc.tailnet-example.ts.net:&lt;serve-port&gt;</code>（對外名稱加對外埠號，不是 <code>127.0.0.1:&lt;app-port&gt;</code>）；本機的截圖監看程式是 <code>127.0.0.1:&lt;app-port&gt;</code>。允許清單就是這三個：<code>127.0.0.1:&lt;app-port&gt;</code>、<code>localhost:&lt;app-port&gt;</code>、<code>mypc.tailnet-example.ts.net:&lt;serve-port&gt;</code>，比對前轉小寫。</li>
+<li><strong>檢查範圍：</strong> <code>Host</code> 檢查套用在所有請求（含網頁檔案、HEAD），不符回 403；POST、PUT、DELETE 的 <code>Content-Type</code> 要以 <code>application/json</code> 開頭（允許後面接 <code>; charset=utf-8</code>），不符回 415。PUT、DELETE 本來就一定會預檢，也一起檢查，就不再依賴「server 剛好沒實作 OPTIONS」。</li>
+<li><strong>呼叫端要先補：</strong> 網頁的 DELETE 原本沒帶 <code>Content-Type</code>；Python 的 <code>urllib.request.Request</code> 帶了 <code>data</code> 卻沒指定類型時，會<strong>自動補上 <code>application/x-www-form-urlencoded</code></strong>，也就是簡單請求允許的類型，server 一開始檢查就會被擋。</li>
+<li><strong>被拒的請求也要把內容讀掉：</strong> Python 的 <code>http.server</code> 回應後就關連線；Windows 上連線裡還有沒讀的資料就關閉時，會送 RST（強制中斷），對方可能只看到「連線被重設」、收不到 403／415。回錯誤前先依 <code>Content-Length</code> 把內容讀掉。</li>
+<li><strong>測試：</strong> 測試的 server 開在隨機埠，<code>setUp</code> 把允許清單換成那個埠，另寫一個測試釘住正式清單內容；JS 測試的假 <code>fetch</code> 記下 headers，確認每個寫入都有帶。</li>
+</ul>
+<h3>上線順序的坑：常駐程式要先換新版</h3>
+<p>截圖監看程式是排程啟動的常駐程式，程式碼只在啟動時載入，改了檔案不重啟就還是舊版。如果先讓 server 開始檢查，舊版監看程式送的表單格式會被回 415，它會把這當成「這張圖處理失敗」，三次後把截圖移到 <code>_處理失敗</code>。正確順序：</p>
+<ol>
+<li>先改呼叫端（監看程式、網頁），確認新版對舊 server 也相容。</li>
+<li>重啟常駐的呼叫端，讓它用上新版。</li>
+<li>最後才重啟 server 啟用檢查，並用 curl 與手機實際操作驗證。</li>
+</ol>
+<p>網頁那一端也有類似的小縫：手機若在新版上線前就離線開著舊頁面，恢復連線後才同步刪除，那筆會因為沒帶標頭被拒。上線後在手機重新整理一次，讓 Service Worker 換成新版即可。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>same-origin policy</td>
+<td>同源政策</td>
+<td>瀏覽器的規則：網頁只能讀「協定、主機、連接埠都相同」的來源的回應。</td>
+</tr>
+<tr>
+<td>CORS</td>
+<td>跨來源資源共享</td>
+<td>server 用回應標頭告訴瀏覽器「允許哪些來源讀我的回應」的機制。</td>
+</tr>
+<tr>
+<td>simple request</td>
+<td>簡單請求</td>
+<td>符合特定方法與 <code>Content-Type</code> 的跨來源請求，瀏覽器不預檢、直接送。</td>
+</tr>
+<tr>
+<td>preflight</td>
+<td>預檢請求</td>
+<td>瀏覽器在送真正的請求前，先用 <code>OPTIONS</code> 問 server 允不允許。</td>
+</tr>
+<tr>
+<td>CSRF</td>
+<td>跨站請求偽造</td>
+<td>惡意網頁借使用者的瀏覽器，對另一個網站送出使用者不知情的請求。</td>
+</tr>
+<tr>
+<td>DNS rebinding</td>
+<td>DNS 重新綁定</td>
+<td>攻擊者中途把自己網域的 DNS 改指向內部位址，讓瀏覽器把內部服務當成同一個來源。</td>
+</tr>
+<tr>
+<td><code>Host</code> 標頭</td>
+<td>主機標頭</td>
+<td>請求裡寫明「我要找哪個主機名稱」的欄位；server 可以用它拒絕不認得的名稱。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p>檢查自己寫的本機 server 有沒有這個缺口：</p>
+<ol>
+<li>找出所有會寫入資料的路徑，看程式有沒有檢查 <code>Content-Type</code>。</li>
+<li>用 curl 模擬簡單請求（把埠號和路徑換成自己的）：<pre><code class="language-bash">curl -i -X POST -H "Content-Type: text/plain" -d '{"test":1}' http://127.0.0.1:&lt;app-port&gt;/api/items
+</code></pre>
+回 2xx 或是因為欄位不對才回 400，都代表 server 有在解析內容，缺口存在；回 415 才是擋住了。（補充，非來源內容：實測時用的是 Python 的 <code>urllib</code>，這個 curl 指令是等效寫法，沒有另外跑過。）</li>
+<li>模擬假的 <code>Host</code>：<pre><code class="language-bash">curl -i -H "Host: evil.example" "http://127.0.0.1:&lt;app-port&gt;/api/health"
+</code></pre>
+回 200 代表沒有檢查 <code>Host</code>。</li>
+<li>加上檢查前，<strong>先確認正常流量的 <code>Host</code> 實際長什麼樣</strong>。經過 <code>tailscale serve</code> 之類的轉送時，<code>Host</code> 可能是對外的名稱，也可能被改寫，要印出來看一次再寫允許清單，否則會把自己的手機擋掉。這個專案 2026-12-01 實測：<code>tailscale serve</code> 原樣轉送，值是 <code>mypc.tailnet-example.ts.net:&lt;serve-port&gt;</code>。</li>
+<li>加上檢查後，再跑一次第 2、3 步：<code>text/plain</code> 的 POST 要回 415、假的 <code>Host</code> 要回 403；正常請求與手機實際操作要照常。〈某個自己的專案〉 2026-12-01 用 curl 驗過這四種情況。</li>
+</ol>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant W as 惡意網頁（在你的瀏覽器裡）
+  participant B as 瀏覽器
+  participant S as 本機 server 127.0.0.1
+  W-&gt;&gt;B: fetch POST，Content-Type text/plain
+  Note over B: 簡單請求，不預檢
+  B-&gt;&gt;S: POST /api/items
+  S--&gt;&gt;B: 200，資料已寫入
+  Note over B: 沒有允許標頭，回應不給網頁讀
+  W-&gt;&gt;B: fetch PUT，Content-Type application/json
+  B-&gt;&gt;S: OPTIONS 預檢
+  S--&gt;&gt;B: 501
+  Note over B: 預檢沒過，PUT 不會送出
+</code></pre>
+<p><em>圖說：</em> 上半是簡單請求，瀏覽器直接送出，server 已經寫入，網頁只是讀不到回應。下半是需要預檢的請求，server 不回應預檢，真正的請求就不會送出。圖中的狀態碼是 2026-11-17 對 〈某個自己的專案〉 的實測結果。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>「只有本機連得到」容易讓人以為不用再想安全</strong>。真正的邊界要把瀏覽器算進去：瀏覽器是一個會替任何網頁送請求的本機程式。</li>
+<li><strong>碰巧的保護不算保護</strong>：PUT、DELETE 被擋，只是因為 Python 的 <code>http.server</code> 沒有實作 <code>OPTIONS</code>。要把它變成明確的檢查並寫測試，之後改程式才不會不小心拿掉。</li>
+<li>實際風險不高（要在這台電腦的瀏覽器打開惡意網頁，對方還要知道埠號和 API 格式），但修法很便宜。</li>
+<li>允許清單綁死了埠號和 tailnet 名稱：之後改 <code>tailscale serve</code> 的埠或換 tailnet，要一起改清單，否則手機會被擋（回 403）。</li>
+<li>這份筆記的說法有三個層次，重要的事可以點來源查證：MDN 的 CORS 頁面（簡單請求的條件、預檢）是瀏覽器廠商維護的文件；DNS rebinding 只查了維基百科，不是官方規格；「簡單請求會被 server 處理」是實測加上對 MDN 的整理。</li>
+<li>現代瀏覽器正在逐步限制公開網站對內部網路的請求（補充，非來源內容；各瀏覽器目前做到哪裡沒有查證），不要依賴它，server 自己檢查才可靠。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/engineering/%E9%9B%A2%E7%B7%9A%E5%90%8C%E6%AD%A5%E8%88%87%E9%87%8D%E8%A9%A6-%E8%BC%83%E6%96%B0%E8%80%85%E7%82%BA%E6%BA%96-%E5%88%AA%E9%99%A4%E6%A8%99%E8%A8%98%E8%88%87%E5%86%AA%E7%AD%89/" rel="noopener">離線同步與重試：較新者為準、刪除標記與冪等</a>：同一次掃描、同一個 server，講資料同步與檔案讀寫這一面</li>
+<li><a href="../../../notes/security/CSP-%E5%BC%B1%E9%BB%9E-%E7%BC%BA%E5%B0%91%E6%A8%99%E9%A0%AD%E8%88%87%E4%BD%BF%E7%94%A8%E4%B8%8D%E5%AE%89%E5%85%A8%E9%97%9C%E9%8D%B5%E5%AD%97%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">CSP 弱點：缺少標頭與使用不安全關鍵字的差別</a>：同樣是瀏覽器端的安全機制，CSP 管網頁能載入什麼，這份講網頁能對別人送什麼</li>
+<li><a href="../../../notes/network/Tailscale-%E8%A8%AD%E5%AE%9A%E7%B8%BD%E8%A6%BD-%E9%9B%BB%E8%85%A6%E8%88%87%E6%89%8B%E6%A9%9F/" rel="noopener">Tailscale 設定總覽：電腦與手機</a>：這個 server 對外的唯一通道 <code>tailscale serve</code></li>
+<li><a href="../../../notes/automation/n8n-%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%B8%8A%E6%89%8B-Docker-%E6%9C%AC%E6%A9%9F%E6%9E%B6%E8%A8%AD%E8%88%87-AI-%E5%AF%AB%E7%9A%84%E6%B5%81%E7%A8%8B%E6%AA%94%E9%99%A4%E9%8C%AF/" rel="noopener">n8n 第一次上手：Docker 本機架設與 AI 寫的流程檔除錯</a>：本機 n8n 容器也只綁 127.0.0.1，同樣適用這份講的限制</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-17：建立（來源：Claude Code（標題未公開），並對照 MDN 與維基百科）</li>
+<li>2026-12-01：B4 已實作：補上實測到的 <code>Host</code> 值、檢查範圍、<code>urllib</code> 自動補表單類型、Windows 未讀內容送 RST、上線順序的坑與驗證步驟（來源：Claude Code（標題未公開））</li>
+<li>2026-12-07：相關筆記加上 n8n 本機架設筆記</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/security/%E6%9C%AC%E6%A9%9F-server-%E5%8F%AA%E7%B6%81-127.0.0.1-%E9%82%84%E4%B8%8D%E5%A4%A0-%E7%B0%A1%E5%96%AE%E8%AB%8B%E6%B1%82%E8%88%87-DNS-rebinding.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

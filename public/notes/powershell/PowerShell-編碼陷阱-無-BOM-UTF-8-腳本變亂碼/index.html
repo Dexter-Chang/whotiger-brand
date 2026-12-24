@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PowerShell 編碼陷阱：無 BOM UTF-8 腳本變亂碼｜WhoTiger</title>
+<meta name="description" content="Windows PowerShell 5.1 看到沒有 BOM 的檔案，就用系統的 ANSI 字碼頁（繁中 Windows 是 Big5）解讀，UTF-8 中文被切錯位而變亂碼，嚴重時連引號、大括號都被吃掉而報語法錯誤；把 .ps1 存成「UTF-8 含 BOM」最簡單可靠。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#powershell">PowerShell</a></div>
+<h1>PowerShell 編碼陷阱：無 BOM UTF-8 腳本變亂碼</h1>
+<div class="meta">PowerShell・建立 2026-10-27・更新 2026-12-01</div>
+<div class="tags"><span>#powershell</span><span>#windows</span><span>#編碼</span><span>#utf-8</span><span>#bom</span><span>#big5</span></div>
+<div class="summary">Windows PowerShell 5.1 看到沒有 BOM 的檔案，就用系統的 ANSI 字碼頁（繁中 Windows 是 Big5）解讀，UTF-8 中文被切錯位而變亂碼，嚴重時連引號、大括號都被吃掉而報語法錯誤；把 .ps1 存成「UTF-8 含 BOM」最簡單可靠。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>這份筆記的來源是網頁版對話交過來的重點摘要，不是完整原文。標「（補充，非來源內容）」的部分是在電腦上整理時另外加的，其中語法錯誤的部分已在這台電腦上實測。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>兩個 PowerShell，預設編碼不同</h3>
+<p>Windows 上其實有兩個 PowerShell：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Windows PowerShell 5.1</th>
+<th>PowerShell 7</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>執行檔</td>
+<td><code>powershell.exe</code></td>
+<td><code>pwsh.exe</code></td>
+</tr>
+<tr>
+<td>來歷</td>
+<td>Windows 內建，不再加新功能</td>
+<td>另外安裝，跨平台</td>
+</tr>
+<tr>
+<td>讀沒有 BOM 的腳本</td>
+<td>當成<strong>系統 ANSI 字碼頁</strong>（繁中 Windows＝CP950／Big5）</td>
+<td>當成 <strong>UTF-8</strong></td>
+</tr>
+<tr>
+<td>這個問題</td>
+<td><strong>會發生</strong></td>
+<td>不會發生</td>
+</tr>
+</tbody>
+</table></div>
+<p>容易忽略的是：<strong>Windows 工作排程器、<code>.cmd</code> 批次檔裡寫的 <code>powershell.exe</code>，跑的都是 5.1</strong>。自己在 pwsh 7 裡測試正常，丟給排程就壞掉，通常就是這個原因。</p>
+<p>想知道目前是哪一版（補充，非來源內容）：</p>
+<pre><code class="language-powershell">$PSVersionTable.PSVersion
+</code></pre>
+<h3>BOM 是什麼、「存成含 BOM」是什麼意思</h3>
+<p>（補充，非來源內容：使用者在 Code 分頁追問後的說明）</p>
+<p>電腦存檔時，存的不是「字」，而是一串數字（位元組，byte）。同一個「中」字，用 UTF-8 存是 <code>E4 B8 AD</code>，用 Big5 存是 <code>A4 A4</code>。打開檔案的程式必須<strong>猜</strong>這串數字當初是用哪種編碼存的，猜錯就是亂碼。</p>
+<p><strong>BOM</strong> 就是在檔案最前面多放幾個固定的位元組，當作標籤，直接告訴讀檔的程式「我用的是哪種編碼」，不用猜。UTF-8 的 BOM 固定是 <code>EF BB BF</code> 三個位元組。</p>
+<ul>
+<li><strong>UTF-8 含 BOM</strong>（UTF-8 with BOM）：檔案開頭有 <code>EF BB BF</code>，後面才是內容。</li>
+<li><strong>UTF-8 不含 BOM</strong>（UTF-8，或寫成 UTF-8 without BOM）：直接從內容開始，沒有標籤。</li>
+</ul>
+<p>兩者的文字內容完全一樣，差別只在開頭有沒有這 3 個位元組。BOM 在一般編輯器裡<strong>看不到</strong>，只有用十六進位檢視（例如 <code>Format-Hex</code>）才看得到；編輯器通常把它顯示在狀態列，例如 VS Code 右下角寫「UTF-8 with BOM」。</p>
+<p><strong>怎麼存成含 BOM</strong>：</p>
+<ul>
+<li>VS Code：點右下角的編碼 →「以編碼儲存」→ 選「UTF-8 with BOM」。</li>
+<li>Windows 記事本：「另存新檔」對話框下方的「編碼」選有標示 BOM 的那個 UTF-8 選項（只寫「UTF-8」的是不含 BOM）。</li>
+</ul>
+<p><strong>名字的由來</strong>：BOM 全名 Byte Order Mark（位元組順序標記），原本是給 UTF-16 用的。UTF-16 每個單位 2 個位元組，有「大的在前」和「小的在前」兩種排法，BOM（<code>FE FF</code> 或 <code>FF FE</code>）用來標明是哪一種。UTF-8 沒有排列順序的問題，它的 BOM 只剩「標示這是 UTF-8」的作用，所以名稱有點名不副實。</p>
+<p><strong>BOM 不是越多越好</strong>：有些程式不認得 BOM，會把那 3 個位元組當成內容，反而出錯。例如 Python 的 <code>json.loads</code> 遇到含 BOM 的字串會報錯，Linux 的 <code>#!</code> 開頭腳本也會壞掉。所以原則是：<strong>給 Windows PowerShell 5.1 執行的 <code>.ps1</code> 存成含 BOM；JSON、設定檔、給其他程式讀的檔案用不含 BOM</strong>。</p>
+<p><strong>各類檔案要不要 BOM</strong>（判斷依據是「讀這個檔的程式沒標籤時會怎麼猜」，不是「在不在 Windows 上」）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>檔案</th>
+<th>建議</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.ps1</code>、<code>.psm1</code>、<code>.psd1</code>，含中文</td>
+<td>含 BOM</td>
+<td>5.1 沒標籤就當 Big5 讀；pwsh 7 也認得 BOM，加了沒壞處</td>
+</tr>
+<tr>
+<td><code>.ps1</code> 只有英文、數字</td>
+<td>都可以</td>
+<td>ASCII 在 UTF-8 和 Big5 裡長得一樣，不會被讀錯</td>
+</tr>
+<tr>
+<td><code>.py</code></td>
+<td>不含 BOM</td>
+<td>Python 3 預設就用 UTF-8 讀程式碼，不用標籤（實測有 BOM 也能跑，只是多餘）</td>
+</tr>
+<tr>
+<td><code>.bat</code>、<code>.cmd</code></td>
+<td>不含 BOM（保險起見）</td>
+<td>舊版 Windows 的 cmd.exe 會把 BOM 當成第一行指令的一部分而出錯；這台 Windows 11（26200）實測含 BOM 也能正常跑，但給別台電腦用時不保證</td>
+</tr>
+<tr>
+<td>JSON、YAML、設定檔</td>
+<td>不含 BOM</td>
+<td>很多讀取程式不預期 BOM，可能報錯</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>別把「程式碼檔案的編碼」和「程式讀寫資料的編碼」混在一起</strong>：<code>.py</code> 本身不用 BOM，但 Python 程式在 Windows 上用 <code>open()</code> 讀寫檔案時，沒指定編碼可能會用系統的 Big5，所以讀寫中文檔要寫 <code>encoding="utf-8"</code>。這跟 PowerShell 5.1 的 <code>Get-Content</code> 預設 ANSI 是同一類陷阱。</p>
+<h3>為什麼會變亂碼</h3>
+<p>檔案只是一串位元組（byte），程式要知道用哪種<strong>編碼（encoding）</strong>才能還原成文字。BOM 是檔案最前面的幾個標記位元組（UTF-8 的 BOM 是 <code>EF BB BF</code>），等於在檔頭寫明「我是 UTF-8」。</p>
+<p>5.1 載入腳本時：有 BOM 就照 BOM 解讀；<strong>沒有 BOM 就用系統 ANSI 字碼頁</strong>。問題在於兩種編碼切中文字的方式不同：</p>
+<ul>
+<li>UTF-8：一個中文字通常 <strong>3 bytes</strong>。</li>
+<li>Big5（CP950）：一個中文字 <strong>2 bytes</strong>。</li>
+</ul>
+<p>用 Big5 去讀 UTF-8，每 2 bytes 湊一個字，切點跟原本對不上，就變成一串不相干的字或 <code>?</code>。例如 <code>完成</code> 會變成類似 <code>摰����</code> 的東西。</p>
+<h3>為什麼還會報語法錯誤</h3>
+<p>錯位時，中文的最後一個位元組可能落單，Big5 解碼器就把<strong>下一個字元</strong>一起湊成一個字，那個字元就「被吃掉」了。如果被吃掉的剛好是 <code>"</code>、<code>'</code>、<code>}</code>，PowerShell 就看不到字串或區塊的結尾，報出：</p>
+<ul>
+<li>「字串遺漏結束字元」（The string is missing the terminator）</li>
+<li>「陳述式區塊遺漏右大括號」（Missing closing '}'）</li>
+</ul>
+<p>所以看到<strong>中文附近莫名其妙的語法錯誤</strong>，先懷疑編碼，不要急著改程式邏輯。</p>
+<h3>解法（依推薦順序）</h3>
+<ol>
+<li><strong>存成 UTF-8 含 BOM（推薦）</strong>：5.1 和 7 都能正確讀，不必改執行方式。VS Code 可以只針對 PowerShell 檔案設定：<pre><code class="language-json">"[powershell]": { "files.encoding": "utf8bom" }
+</code></pre>
+已經存好的檔案，也可以點 VS Code 右下角的編碼（顯示 <code>UTF-8</code>）→「以編碼儲存」→ 選「UTF-8 with BOM」。（補充，非來源內容）</li>
+<li><strong>改用 <code>pwsh.exe</code> 執行</strong>：排程、<code>.cmd</code> 裡把 <code>powershell.exe</code> 換成 <code>pwsh.exe</code>。前提是電腦有裝 PowerShell 7，換到別台電腦時要注意。</li>
+<li><strong>腳本只用 ASCII</strong>：註解、訊息全用英文，就不會有編碼問題，但中文訊息就不能用了。</li>
+<li><strong>不建議</strong>：Windows 設定裡的「Beta：使用 Unicode UTF-8 提供全球語言支援」會把整台電腦的 ANSI 字碼頁改成 65001（UTF-8）。這會影響所有依賴 Big5 的舊程式，副作用大。</li>
+</ol>
+<h3>5.1 其他編碼陷阱</h3>
+<p>讀腳本只是其中一個，5.1 的檔案讀寫指令預設編碼也很亂：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>指令</th>
+<th>5.1 預設</th>
+<th>注意</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Get-Content</code></td>
+<td>ANSI（Big5）</td>
+<td>讀沒有 BOM 的 UTF-8 要加 <code>-Encoding UTF8</code>；有 BOM 的檔案會自動認出（補充，非來源內容）</td>
+</tr>
+<tr>
+<td><code>Set-Content</code>、<code>Add-Content</code></td>
+<td>ANSI（Big5）</td>
+<td>寫中文要指定編碼（<code>Add-Content</code> 為補充，非來源內容）</td>
+</tr>
+<tr>
+<td><code>Out-File</code>、<code>&gt;</code>、<code>&gt;&gt;</code></td>
+<td>UTF-16 LE</td>
+<td>其他程式讀起來可能每個字中間夾著空字元（<code>&gt;&gt;</code> 為補充，非來源內容）</td>
+</tr>
+<tr>
+<td>任何指令加 <code>-Encoding UTF8</code></td>
+<td>UTF-8 <strong>含 BOM</strong></td>
+<td>5.1 沒有「UTF-8 不含 BOM」選項；pwsh 7 才有 <code>utf8NoBOM</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>主控台輸出亂碼是另一個問題</strong>：在終端機印中文出現亂碼，跟的是 <code>[Console]::OutputEncoding</code>（主控台用什麼編碼顯示），和檔案怎麼存、怎麼讀無關。兩者症狀很像，但解法不同，不要混為一談。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>encoding</td>
+<td>編碼</td>
+<td>文字和位元組互相轉換的規則。同一串位元組，用不同編碼解讀會得到不同文字。</td>
+</tr>
+<tr>
+<td>UTF-8</td>
+<td>萬國碼 8 位元編碼</td>
+<td>現在最通用的編碼，英文 1 byte、中文通常 3 bytes。</td>
+</tr>
+<tr>
+<td>BOM（Byte Order Mark）</td>
+<td>位元組順序標記</td>
+<td>檔案最前面標示編碼的幾個位元組，UTF-8 的是 <code>EF BB BF</code>。</td>
+</tr>
+<tr>
+<td>ANSI code page</td>
+<td>ANSI 字碼頁</td>
+<td>Windows 依系統語言決定的「舊式預設編碼」，繁中 Windows 是 CP950。</td>
+</tr>
+<tr>
+<td>CP950（Big5）</td>
+<td>繁中字碼頁</td>
+<td>繁體中文的傳統編碼，中文字 2 bytes。CP950 是微軟版的 Big5。</td>
+</tr>
+<tr>
+<td>code page 65001</td>
+<td>UTF-8 字碼頁</td>
+<td>Windows 給 UTF-8 的字碼頁編號。</td>
+</tr>
+<tr>
+<td>UTF-16 LE</td>
+<td>UTF-16 小端序</td>
+<td>每個字至少 2 bytes 的編碼，5.1 的 <code>Out-File</code> 和 <code>&gt;</code> 預設用它。</td>
+</tr>
+<tr>
+<td>Windows PowerShell 5.1（<code>powershell.exe</code>）</td>
+<td>Windows 內建 PowerShell</td>
+<td>Windows 內建的舊版 PowerShell，讀無 BOM 檔案時用 ANSI 字碼頁。</td>
+</tr>
+<tr>
+<td>PowerShell 7（<code>pwsh.exe</code>）</td>
+<td>新版 PowerShell</td>
+<td>另外安裝的跨平台版本，預設用 UTF-8 無 BOM。</td>
+</tr>
+<tr>
+<td>mojibake</td>
+<td>亂碼</td>
+<td>用錯編碼解讀文字而出現的一堆怪字。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p>（補充，非來源內容）檢查與修正一個已經寫好的 .ps1：</p>
+<ol>
+<li>看檔案開頭有沒有 BOM：第一行最前面是 <code>EF BB BF</code> 就是有 BOM。<pre><code class="language-powershell">Format-Hex .\script.ps1 | Select-Object -First 1
+</code></pre>
+</li>
+<li>沒有 BOM 就轉成含 BOM。在 5.1 裡執行這兩行剛好會得到「UTF-8 含 BOM」（先用 UTF-8 讀，再用 5.1 一定帶 BOM 的 UTF-8 寫回）：<pre><code class="language-powershell">$text = Get-Content .\script.ps1 -Raw -Encoding UTF8
+Set-Content .\script.ps1 -Value $text -Encoding UTF8 -NoNewline
+</code></pre>
+也可以直接用 VS Code「以編碼儲存」。</li>
+<li>用 5.1 實際跑一次確認：<pre><code class="language-powershell">powershell.exe -NoProfile -File .\script.ps1
+</code></pre>
+</li>
+<li>在 5.1 裡真的需要寫出「UTF-8 不含 BOM」的檔案（例如給別的程式讀的 JSON）時，改用 .NET 的方法，它預設就是無 BOM：<pre><code class="language-powershell">[System.IO.File]::WriteAllText("$PWD\data.json", $json)
+</code></pre>
+路徑要寫完整路徑，因為 .NET 的「目前資料夾」不一定跟 PowerShell 的一樣。</li>
+</ol>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart TD
+  A[執行 .ps1] --&gt; B{用哪個 PowerShell？}
+  B -- pwsh.exe（7） --&gt; C{有 BOM？}
+  C -- 有 --&gt; OK1[照 BOM 讀，正常]
+  C -- 沒有 --&gt; OK2[當 UTF-8 讀，正常]
+  B -- powershell.exe（5.1）&lt;br/&gt;含排程、.cmd --&gt; D{有 BOM？}
+  D -- 有 --&gt; OK3[照 BOM 讀，正常]
+  D -- 沒有 --&gt; E[當 Big5 讀]
+  E --&gt; F[中文 3 bytes 被 2 bytes 一切&lt;br/&gt;變亂碼]
+  F --&gt; G[結尾的 引號 或 大括號 被吃掉&lt;br/&gt;報語法錯誤]
+</code></pre>
+<p><em>圖說：</em> 只有「用 5.1 執行」而且「檔案沒有 BOM」這條路會出問題。所以存成含 BOM，不管被哪一版執行都安全；改用 pwsh 則是避開 5.1 這條路。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>實測確認</strong>（補充，非來源內容）：在這台電腦用 5.1 執行無 BOM 的 <code>$s = "中"</code>，報「字串遺漏結束字元」；<code>{ ...; $x = 中}</code> 報缺右大括號；同樣內容存成含 BOM 就正常輸出。「中」的 UTF-8 是 <code>E4 B8 AD</code>，Big5 讀完前兩個 byte 後，落單的 <code>AD</code> 把後面的 <code>"</code> 一起吃掉了。</li>
+<li><strong>用 Python 模擬會看不到吞引號</strong>（補充，非來源內容）：Python 的 <code>cp950</code> 解碼器遇到不合法的組合會留下引號，和 Windows 的行為不同。要重現問題，直接用 <code>powershell.exe</code> 跑最準。</li>
+<li>自己在 pwsh 7 或 VS Code 終端機測試正常，不代表排程跑得起來：排程和 <code>.cmd</code> 用的是 5.1。給排程或讓別人雙擊執行的腳本，一律存成含 BOM。</li>
+<li>看到中文附近的怪異語法錯誤，先查編碼，再查程式。</li>
+<li>「腳本讀進來是亂碼」和「終端機印出來是亂碼」是兩件事：前者看檔案編碼，後者看 <code>[Console]::OutputEncoding</code>。</li>
+<li>這份內容來自 AI 對話，重點已實測或和既有經驗吻合；其餘細節可以到 Microsoft 的 <code>about_Character_Encoding</code> 說明文件查證。</li>
+<li><strong>測試用腳本也要加 BOM</strong>（2026-11-02 實測）：臨時寫的 <code>.ps1</code> 測試檔沒存成含 BOM，在 Windows PowerShell 5.1 裡中文與全形括號被當 Big5 讀，出現一長串語法錯誤；那是<strong>測試檔本身</strong>的問題，不是被測的腳本壞了。被測腳本有 BOM 時語法檢查是 OK 的，加上 BOM 重跑就正常。</li>
+<li><strong>用腳本改檔案時小心跳脫字元</strong>（2026-11-02 踩坑）：用 Python 等字串去改 <code>.ps1</code>，如果字串裡有 Windows 路徑或正規表示式，<code>\r</code>、<code>\f</code>、<code>\n</code> 會被當成換行、換頁字元寫進檔案（例如 <code>logs\run.log</code> 的 <code>\r</code> 變成 CR、<code>logs\failed.json</code> 的 <code>\f</code> 變成換頁），檔案被汙染且肉眼不易發現。症狀：git 認為整份檔案都改了、<code>file</code> 指令顯示混合換行。做法：路徑與正規表示式用原始字串（<code>r'…'</code>）或用 <code>chr(92)</code> 組出反斜線，改完用位元組檢查（找 <code>0x0c</code>、落單的 <code>0x0d</code>）再 commit。</li>
+<li><strong>反斜線後面接數字也會出事</strong>（2026-11-17 踩坑）：用 Python 一般字串寫入 <code>docs\reviews\2026-11-17-…</code> 這種路徑，<code>\r</code> 變成 CR，<code>\202</code> 被當成八進位跳脫、變成一個看不見的控制字元（後面只剩 <code>6-11-17</code>）。同一個字串裡的 <code>\P</code>、<code>\d</code> 不是合法跳脫所以原樣保留，結果是<strong>同一條路徑只壞一部分</strong>，更難發現。線索：Python 印出 <code>SyntaxWarning: invalid escape sequence '\P'</code> 時，代表這個字串裡有沒處理的反斜線，要回頭檢查整條路徑，不能當成無害的警告。修正時也不要再用字串寫反斜線，用 <code>bytes([92])</code> 組出來做位元組取代，改完用 <code>cat -A</code> 或 <code>grep -c $'\r'</code> 確認。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/python/Windows-%E8%B7%AF%E5%BE%91%E5%88%86%E9%9A%94%E7%AC%A6-%E7%94%A8-pathlib-%E6%AF%94%E5%B0%8D%E6%AA%94%E6%A1%88%E6%B8%85%E5%96%AE%E6%9C%83%E8%AA%A4%E5%88%A4/" rel="noopener">Windows 路徑分隔符：用 pathlib 比對檔案清單會誤判</a>：另一個 Windows 專屬的檔案處理陷阱</li>
+<li><a href="../../../notes/mcp/local-mcp-toolbox-%E6%9C%AC%E6%A9%9F-MCP-%E5%B7%A5%E5%85%B7%E7%AE%B1%E5%AF%A6%E4%BD%9C%E7%B4%80%E9%8C%84/" rel="noopener">local-mcp-toolbox：本機 MCP 工具箱實作紀錄</a>：實作時第一次踩到這個坑（安裝腳本在獨立視窗用 5.1 執行出錯）</li>
+<li><a href="../../../notes/powershell/%E5%90%8C%E4%B8%80%E5%80%8B%E6%8C%87%E4%BB%A4%E8%A3%9D%E4%BA%86%E5%A4%9A%E4%BB%BD-PATH-%E9%A0%86%E5%BA%8F%E8%88%87-fnm-%E6%9A%AB%E6%99%82%E8%B7%AF%E5%BE%91/" rel="noopener">同一個指令裝了多份：PATH 順序與 fnm 暫時路徑</a>：另一個「不同環境行為不一樣」的 Windows 坑</li>
+<li><a href="../../../notes/ai/Claude-%E6%8C%87%E6%8F%AE-Codex-%E7%94%A8-codex-exec-%E5%81%9A%E5%94%AF%E8%AE%80%E6%B4%BE%E5%B7%A5/" rel="noopener">Claude 指揮 Codex：用 codex exec 做唯讀派工</a>：派工腳本因此寫成純 ASCII，避免 5.1 的編碼問題</li>
+<li><a href="../../../notes/powershell/%E6%8E%92%E7%A8%8B%E8%B7%B3%E5%87%BA%E9%BB%91%E8%A6%96%E7%AA%97-WindowStyle-Hidden-%E4%BB%8D%E6%9C%83%E9%96%83%E8%88%87-conhost-headless/" rel="noopener">排程跳出黑視窗：-WindowStyle Hidden 仍會閃與 conhost --headless</a></li>
+<li><a href="../../../notes/engineering/%E6%96%87%E4%BB%B6%E5%9E%8B%E5%B0%88%E6%A1%88%E5%81%A5%E6%AA%A2-%E7%8B%80%E6%85%8B%E6%BC%82%E7%A7%BB%E8%88%87%E5%96%AE%E4%B8%80%E4%BA%8B%E5%AF%A6%E4%BE%86%E6%BA%90/" rel="noopener">文件型專案健檢：狀態漂移與單一事實來源</a>：八進位跳脫那次踩坑的來源對話</li>
+<li><a href="../../../notes/powershell/PowerShell-%E7%9B%B8%E5%B0%8D%E8%B7%AF%E5%BE%91%E9%99%B7%E9%98%B1-NET-%E6%96%B9%E6%B3%95%E4%B8%8D%E8%B7%9F%E8%91%97-Set-Location/" rel="noopener">PowerShell 相對路徑陷阱：.NET 方法不跟著 Set-Location</a>：用 <code>[IO.File]</code> 改檔時的另一個坑：相對路徑指到別的資料夾</li>
+<li><a href="../../../notes/powershell/PowerShell-%E6%9C%89%E5%BA%8F%E9%9B%9C%E6%B9%8A%E8%A1%A8-%E6%95%B4%E6%95%B8%E9%8D%B5%E8%A2%AB%E7%95%B6%E6%88%90%E4%BD%8D%E7%BD%AE%E7%B4%A2%E5%BC%95/" rel="noopener">PowerShell 有序雜湊表：整數鍵被當成位置索引</a>：用 PowerShell 腳本改中文檔時的另一個坑：<code>[ordered]@{}</code> 的整數鍵取錯項目</li>
+<li><a href="../../../notes/powershell/PowerShell-%E5%A2%9E%E9%87%8F%E5%82%99%E4%BB%BD%E5%88%B0-NAS-%E9%9B%9C%E6%B9%8A%E6%AF%94%E5%B0%8D%E8%88%8A%E7%89%88%E4%BF%9D%E7%95%99%E8%88%87-UNC-%E8%B7%AF%E5%BE%91/" rel="noopener">PowerShell 增量備份到 NAS：雜湊比對、舊版保留與 UNC 路徑</a>：含中文訊息的備份腳本存成 UTF-8 含 BOM 的實例</li>
+<li><a href="../../../notes/security/%E5%AE%89%E5%85%A8%E6%8E%83%E6%8F%8F%E5%9B%9B%E5%B7%A5%E5%85%B7-%E5%AE%89%E8%A3%9D%E8%88%87%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%BD%BF%E7%94%A8%E6%B3%A8%E6%84%8F/" rel="noopener">安全掃描四工具：安裝與第一次使用注意</a>：Python 工具遇到 cp950 的另一個實例</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-10-27：建立（來源：Claude 網頁版對話（標題未公開）交接摘要；另補充實測結果與檢查修正步驟）</li>
+<li>2026-10-27：加入「BOM 是什麼、存成含 BOM 是什麼意思」的白話說明，以及 BOM 的副作用（來源：Code 分頁追問）</li>
+<li>2026-10-27：加入「各類檔案要不要 BOM」對照表（.ps1、.py、.bat、JSON），以及程式碼檔編碼與程式讀寫資料編碼的區別（來源：Code 分頁追問）</li>
+<li>2026-11-02：新增兩個心得——測試用腳本也要加 BOM、用腳本改檔案時跳脫字元會汙染檔案（來源：Claude Code 對話（標題未公開）實際踩坑）</li>
+<li>2026-11-17：補上八進位跳脫（<code>\202</code>）與 <code>SyntaxWarning</code> 是線索（來源：Claude Code 對話（標題未公開）更新知識庫紀錄時踩坑）</li>
+<li>2026-11-26：相關筆記加上「PowerShell 相對路徑陷阱」</li>
+<li>2026-11-28：相關筆記加上「PowerShell 有序雜湊表」</li>
+<li>2026-12-01：相關筆記加入「PowerShell 增量備份到 NAS」</li>
+<li>2026-12-01：加上相關筆記「安全掃描四工具」</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/powershell/PowerShell-%E7%B7%A8%E7%A2%BC%E9%99%B7%E9%98%B1-%E7%84%A1-BOM-UTF-8-%E8%85%B3%E6%9C%AC%E8%AE%8A%E4%BA%82%E7%A2%BC.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

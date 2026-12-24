@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FolderSync 經 Tailscale 用 SMB 自動上傳到電腦｜WhoTiger</title>
+<meta name="description" content="手機錄完音，FolderSync 透過 Tailscale 用 SMB（Windows 共用資料夾）把檔案單向傳到家裡電腦的 C:\&lt;data-dir&gt;\&lt;sub&gt;\inbox\&lt;sub&gt;，電腦的 &lt;語音處理排程&gt; 自動轉成逐字稿和摘要。三段要同時正常：手機的 Tailscale 在跑、電腦的 SMB 分享開著、Fol">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#network">網路</a></div>
+<h1>FolderSync 經 Tailscale 用 SMB 自動上傳到電腦</h1>
+<div class="meta">網路・建立 2026-11-05・更新 2026-12-09</div>
+<div class="tags"><span>#network</span><span>#foldersync</span><span>#smb</span><span>#tailscale</span><span>#android</span><span>#windows</span></div>
+<div class="summary">手機錄完音，FolderSync 透過 Tailscale 用 SMB（Windows 共用資料夾）把檔案單向傳到家裡電腦的 <code>C:\&lt;data-dir&gt;\&lt;sub&gt;\inbox\&lt;sub&gt;</code>，電腦的 <code>&lt;語音處理排程&gt;</code> 自動轉成逐字稿和摘要。三段要同時正常：<strong>手機的 Tailscale 在跑</strong>、<strong>電腦的 SMB 分享開著</strong>、<strong>FolderSync 有被觸發</strong>。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>專案說明</td>
+<td>語音筆記全自動流程 README</td>
+<td>2026-10-23</td>
+<td><code>C:\&lt;data-dir&gt;\voice-pipeline\README.md</code>（電腦上的檔案）</td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>FolderSync 官方說明：Folderpair settings</td>
+<td>2026-11-05</td>
+<td><a href="https://foldersync.io/docs/help/folderpairsettings/" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>最初設定 FolderSync 的那段對話不在電腦的 Claude 對話紀錄裡（搜尋不到），這份筆記的設定值來自語音流程的 README、電腦實際設定的查詢、FolderSync 畫面截圖和官方說明。查不到的項目標「未確認」。
+圖片出處：使用者自己的手機與電腦截圖，存在<a href="../../../notes/network/%E6%89%8B%E6%A9%9F%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%A4%B1%E6%95%97%E6%8E%92%E6%9F%A5-Tailscale-%E5%9C%A8%E8%83%8C%E6%99%AF%E8%A2%AB%E5%81%9C%E6%8E%89/" rel="noopener">排查筆記</a>的資料夾，這裡直接引用。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>整條流程</h3>
+<pre><code class="language-mermaid">flowchart TD
+  A[手機錄音 App&lt;br/&gt;檔名如 語音 〈日期_時間〉.m4a] --&gt; B[手機的錄音資料夾]
+  B --&gt;|FolderSync folderpair「SD CARD &gt; SMB2」&lt;br/&gt;即時同步或排程| C[手機 Tailscale VPN]
+  C --&gt;|SMB 445 埠| D["\\〈pc〉\〈share〉&lt;br/&gt;= C:\〈data-dir〉\〈sub〉"]
+  D --&gt; E[inbox\〈sub〉\]
+  E --&gt;|〈語音處理排程〉 每 15 秒檢查| F[Whisper 轉逐字稿&lt;br/&gt;Claude 產生摘要]
+  F --&gt; G[outbox\〈sub〉\MMDD\HHMM\&lt;br/&gt;音檔、逐字稿、摘要]
+</code></pre>
+<p><em>圖說：</em> 錄音從手機到電腦再到逐字稿的完整路線。任何一段斷掉，檔案就會停在上一段：Tailscale 沒在跑，檔案留在手機；〈語音處理排程〉 沒在跑，檔案留在 <code>inbox</code>。這張圖是依 README 與對話內容畫的。</p>
+<h3>為什麼用 IP 不用名稱</h3>
+<p>FolderSync 連的是 <code>100.64.0.10</code>，不是 <code>mypc.tailnet-example.ts.net</code>。用 IP 不需要 Tailscale DNS，所以手機的 DNS 設定出問題時，上傳仍然能用。缺點是電腦的 Tailscale 位址如果變了（例如電腦從 tailnet 移除後重新加入），就要回來改 FolderSync 的帳號設定。</p>
+<h3>FolderSync 什麼時候會傳</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>觸發方式</th>
+<th>在歷史紀錄上顯示</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>即時同步（Instant sync）</td>
+<td>觸發來源「即時同步」</td>
+<td>偵測到手機資料夾有新檔案就同步。官方說明：要同時設定排程才會生效</td>
+</tr>
+<tr>
+<td>排程</td>
+<td>觸發來源「排程」</td>
+<td>依設定時間執行；歷史紀錄看到每天中午 12:00 有一次（排程內容未確認）</td>
+</tr>
+<tr>
+<td>手動</td>
+<td>按卡片上的「即時同步」按鈕</td>
+<td>立刻同步一次，補傳用</td>
+</tr>
+</tbody>
+</table></div>
+<h3>三段的責任分工</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>哪一段</th>
+<th>誰負責</th>
+<th>出問題時的樣子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>手機 → tailnet</td>
+<td>手機上的 Tailscale App</td>
+<td>FolderSync 逾時，錯誤訊息的來源位址不是 <code>100.64.0.11</code></td>
+</tr>
+<tr>
+<td>tailnet → 電腦檔案</td>
+<td>Windows SMB 分享、防火牆、電腦有沒有開著</td>
+<td>連線被拒絕、帳號密碼錯誤，或所有裝置都連不到</td>
+</tr>
+<tr>
+<td>檔案 → 逐字稿</td>
+<td>電腦排程 <code>&lt;語音處理排程&gt;</code></td>
+<td>檔案一直留在 <code>inbox\&lt;sub&gt;</code>，<code>processed.json</code> 沒有新紀錄</td>
+</tr>
+</tbody>
+</table></div>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SMB</td>
+<td>Windows 檔案分享協定</td>
+<td>「網路芳鄰」用的協定，走 445 埠。FolderSync 選 SMB2 帳號連 Windows 分享。</td>
+</tr>
+<tr>
+<td>SMB 分享</td>
+<td>共用資料夾</td>
+<td>電腦把某個資料夾開放給網路上的其他裝置存取，路徑寫成 <code>\\電腦\分享名稱</code>。</td>
+</tr>
+<tr>
+<td>FolderSync</td>
+<td>資料夾同步 App</td>
+<td>Android App，把手機資料夾和雲端或伺服器資料夾同步，可以排程、即時觸發。</td>
+</tr>
+<tr>
+<td>folderpair</td>
+<td>資料夾配對</td>
+<td>FolderSync 的一組同步設定：手機端資料夾、遠端資料夾、同步方向與排程。這裡叫「SD CARD &gt; SMB2」。</td>
+</tr>
+<tr>
+<td>To remote folder</td>
+<td>上傳到遠端</td>
+<td>folderpair 的同步方向之一：只把手機的檔案傳到遠端，不會下載回手機。</td>
+</tr>
+<tr>
+<td>Instant sync</td>
+<td>即時同步</td>
+<td>偵測到手機資料夾有變動就同步。官方說明要搭配排程才會運作，外接 SD 卡上的資料夾可能偵測不到。</td>
+</tr>
+<tr>
+<td>Sync deletions</td>
+<td>同步刪除</td>
+<td>一邊刪掉檔案時，另一邊也刪。預設關閉；電腦搬走檔案後手機的錄音不會因此被刪。</td>
+</tr>
+<tr>
+<td>Retry sync if failed</td>
+<td>失敗時重試</td>
+<td>排程同步失敗後，30 分鐘後再試一次。預設關閉。</td>
+</tr>
+<tr>
+<td>Total Commander LAN 外掛</td>
+<td>手動瀏覽分享</td>
+<td>Total Commander 的「LAN（Windows 共用）」外掛，可以在手機上手動打開 <code>\\&lt;pc&gt;\&lt;share&gt;</code>。</td>
+</tr>
+<tr>
+<td><code>processed.json</code></td>
+<td>已處理清單</td>
+<td>〈語音處理排程〉 記錄處理過的音檔（檔名＋大小），避免 FolderSync 重傳時重複處理。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<h3>一、電腦：SMB 分享（目前的實際設定）</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>分享名稱</td>
+<td><code>&lt;share&gt;</code>（另有一個分享名稱指向同一個資料夾）</td>
+</tr>
+<tr>
+<td>對應資料夾</td>
+<td><code>C:\&lt;data-dir&gt;\&lt;sub&gt;</code>（底下是 <code>inbox</code>、<code>outbox</code>）</td>
+</tr>
+<tr>
+<td>可存取的帳號</td>
+<td><code>MyPC\&lt;smb-user&gt;</code>（權限 Change，可讀寫），專門給分享用的本機帳號，密碼不寫在筆記裡</td>
+</tr>
+<tr>
+<td>協定</td>
+<td>SMB1 關閉、SMB2 開啟</td>
+</tr>
+<tr>
+<td>防火牆</td>
+<td>「檔案及印表機共用 (SMB-In)」在私人網路已開；Tailscale 網卡屬於私人網路</td>
+</tr>
+</tbody>
+</table></div>
+<p>查詢指令：</p>
+<pre><code class="language-powershell">Get-SmbShare | Where-Object { $_.Name -notmatch '\$$' } | Select-Object Name, Path
+Get-SmbShareAccess -Name &lt;share&gt;
+Get-SmbServerConfiguration | Select-Object EnableSMB1Protocol, EnableSMB2Protocol
+Get-NetConnectionProfile | Select-Object InterfaceAlias, NetworkCategory
+</code></pre>
+<p>要重建分享時的做法（補充，非對話內容；需要系統管理員權限）：</p>
+<pre><code class="language-powershell">New-SmbShare -Name &lt;share&gt; -Path C:\&lt;data-dir&gt;\&lt;sub&gt; -ChangeAccess "MyPC\&lt;smb-user&gt;"
+</code></pre>
+<p>資料夾本身的 NTFS 權限也要讓 <code>&lt;smb-user&gt;</code> 能寫入。</p>
+<h3>二、手機：FolderSync 帳號（連到電腦）</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>帳號類型</td>
+<td>SMB2（folderpair 名稱顯示「SMB2」）</td>
+</tr>
+<tr>
+<td>伺服器</td>
+<td><code>100.64.0.10</code>（錯誤訊息裡的連線對象，445 埠）</td>
+</tr>
+<tr>
+<td>分享</td>
+<td><code>&lt;share&gt;</code></td>
+</tr>
+<tr>
+<td>使用者</td>
+<td><code>&lt;smb-user&gt;</code>（密碼存在 FolderSync 裡，不寫在筆記）</td>
+</tr>
+</tbody>
+</table></div>
+<h3>三、手機：FolderSync folderpair「SD CARD &gt; SMB2」</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>值</th>
+<th>狀態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>手機端資料夾</td>
+<td>錄音 App 存檔的資料夾</td>
+<td>實際路徑未確認</td>
+</tr>
+<tr>
+<td>遠端資料夾</td>
+<td><code>/inbox/phone/想法</code>（README 寫的設定）</td>
+<td>和電腦收到檔案的位置一致</td>
+</tr>
+<tr>
+<td>同步方向</td>
+<td>單向上傳到遠端（To remote folder）</td>
+<td>README 寫「單向同步」，畫面未確認</td>
+</tr>
+<tr>
+<td>同步刪除</td>
+<td>關閉（預設）</td>
+<td>未確認</td>
+</tr>
+<tr>
+<td>即時同步</td>
+<td>開啟</td>
+<td>歷史紀錄出現「即時同步」觸發，可推得是開的</td>
+</tr>
+<tr>
+<td>排程</td>
+<td>有排程（每天中午 12:00 有執行紀錄）</td>
+<td>間隔未確認</td>
+</tr>
+<tr>
+<td>失敗時重試</td>
+<td>建議開啟（補充）</td>
+<td>未確認目前設定</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>下次打開 folderpair 設定頁截圖，就能把「未確認」補齊。</p>
+</blockquote>
+<h3>四、手機：讓 FolderSync 和 Tailscale 都不被停掉</h3>
+<ol>
+<li>FolderSync 電池「不受限制」（已設定）。</li>
+<li><strong>Tailscale 電池也要「不受限制」</strong>，並開「永久開啟 VPN」。FolderSync 醒著但 Tailscale 被停掉，一樣傳不出去，2026-11-05 就是這樣。設定位置見 <a href="../../../notes/network/Tailscale-%E8%A8%AD%E5%AE%9A%E7%B8%BD%E8%A6%BD-%E9%9B%BB%E8%85%A6%E8%88%87%E6%89%8B%E6%A9%9F/" rel="noopener">Tailscale 設定總覽</a>。</li>
+<li>兩者都不在「休眠」「深度休眠」名單裡。</li>
+</ol>
+<p><img src="../../../assets/%E6%89%8B%E6%A9%9F%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%A4%B1%E6%95%97%E6%8E%92%E6%9F%A5-Tailscale-%E5%9C%A8%E8%83%8C%E6%99%AF%E8%A2%AB%E5%81%9C%E6%8E%89/07-FolderSync-%E9%9B%BB%E6%B1%A0-%E4%B8%8D%E5%8F%97%E9%99%90%E5%88%B6.jpg" alt="FolderSync 電池設為不受限制"></p>
+<p><em>圖說：</em> FolderSync（版本 4.14.0）的電池設定選了「不受限制」，允許它在背景執行。Tailscale 也要設成一樣。</p>
+<h3>五、電腦：確認有沒有收到、有沒有處理</h3>
+<pre><code class="language-powershell">Get-ChildItem "C:\&lt;data-dir&gt;\&lt;sub&gt;\inbox\&lt;sub&gt;" -File          # 還沒處理的音檔
+Get-Content -Encoding utf8 C:\&lt;data-dir&gt;\voice-pipeline\processed.json  # 處理過的清單
+Get-ChildItem "C:\&lt;data-dir&gt;\&lt;sub&gt;\outbox\&lt;sub&gt;" -Recurse -File | Sort-Object LastWriteTime -Descending | Select-Object -First 5
+Get-ScheduledTask &lt;語音處理排程&gt; | Select-Object State                 # 應為 Running
+</code></pre>
+<p>〈語音處理排程〉 的規則（摘自 README）：每 15 秒檢查一次，檔案 20 秒沒變動才處理；<strong>錄音時間超過 7 天的檔案直接忽略</strong>（所以補傳要在 7 天內）；失敗 3 次移到 <code>想法\_處理失敗\</code>；檔名含「不摘要」就不送 Claude。</p>
+<h3>六、看 FolderSync 的歷史紀錄</h3>
+<p>FolderSync 首頁的卡片就是每次同步的紀錄：</p>
+<ul>
+<li><strong>綠色打勾</strong>：成功，「已傳送」是傳了幾個檔案。</li>
+<li><strong>紅色驚嘆號</strong>：失敗。點進去 →「錯誤」→ 看完整錯誤訊息，可以「複製到剪貼簿」。</li>
+<li><strong>紅色問號</strong>：也是失敗，但和驚嘆號不同類型（例如中午 12:00 排程那幾次，10 秒就結束）。原因待查。</li>
+</ul>
+<p>錯誤訊息最有用的是 <code>failed to connect to /100.64.0.10 (port 445) from /…</code> 這一句的<strong>來源位址</strong>，判斷方式見<a href="../../../notes/network/%E6%89%8B%E6%A9%9F%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%A4%B1%E6%95%97%E6%8E%92%E6%9F%A5-Tailscale-%E5%9C%A8%E8%83%8C%E6%99%AF%E8%A2%AB%E5%81%9C%E6%8E%89/" rel="noopener">排查筆記</a>。</p>
+<h3>七、反方向：把知識庫單向下載到手機，用 Obsidian 看（2026-12-09 建立，未實測）</h3>
+<p>同一套 Tailscale＋SMB＋<code>&lt;smb-user&gt;</code> 帳號，方向反過來：電腦的知識庫 → 手機。</p>
+<pre><code class="language-mermaid">flowchart LR
+  A["電腦 C:\Projects\〈project〉"] --&gt;|唯讀分享 kb-share| B[Tailscale]
+  B --&gt;|FolderSync「To local folder」單向下載| C[手機 Documents/kb-share]
+  C --&gt; D[手機 Obsidian 打開這個資料夾]
+</code></pre>
+<p><em>圖說：</em> 只有電腦傳到手機一個方向；分享設成唯讀，手機就算設錯也改不到電腦的知識庫。</p>
+<p><strong>電腦端（一次性，要系統管理員權限）</strong>：用「以系統管理員身分執行」的 PowerShell 跑：</p>
+<pre><code class="language-powershell">New-SmbShare -Name kb-share -Path "C:\Projects\&lt;project&gt;" -ReadAccess "MyPC\&lt;smb-user&gt;" -Description "知識庫唯讀分享（手機 FolderSync 用）"
+Get-SmbShareAccess -Name kb-share
+</code></pre>
+<p>第二行應該只列出 <code>MyPC\&lt;smb-user&gt;</code>、<code>Read</code>。資料夾的 NTFS 權限 <code>Users</code> 已經有讀取，不用另外改。</p>
+<p><strong>手機端</strong>（FolderSync 4.x 的畫面用詞可能和下面略有不同）：</p>
+<ol>
+<li><strong>帳號</strong>：舊的 SMB2 帳號綁定分享 <code>&lt;share&gt;</code>（根目錄只看得到 <code>inbox</code>、<code>outbox</code>，2026-12-09 確認），要在「帳戶」另外新增一個 SMB2 帳戶：伺服器 <code>100.64.0.10</code>、分享 <code>kb-share</code>、使用者 <code>&lt;smb-user&gt;</code>、密碼同舊帳號。FolderSync 4.x 找不到「複製帳戶」，要手動新增。忘了 <code>&lt;smb-user&gt;</code> 密碼時，在系統管理員 PowerShell 跑 <code>net user &lt;smb-user&gt; *</code> 重設（電腦上沒有別的東西用這個帳號），重設後<strong>舊帳戶也要改成新密碼</strong>，不然錄音上傳會失敗。
+<ul>
+<li>新版 folderpair 用「左側／右側」：左側選「知識庫」帳戶的 <code>/</code>，右側選手機資料夾。</li>
+</ul>
+</li>
+<li><strong>手機資料夾</strong>：用「我的檔案」在內部儲存空間的 <code>Documents</code> 底下新建 <code>kb-share</code>。</li>
+<li><strong>新增 folderpair</strong>：
+<ul>
+<li>名稱：<code>知識庫 → 手機</code></li>
+<li>同步類型：<strong>To local folder（下載到本機）</strong></li>
+<li>遠端資料夾：<code>kb-share</code> 的根目錄；本機資料夾：<code>Documents/kb-share</code></li>
+<li>同步子資料夾：開</li>
+<li><strong>同步刪除（Sync deletions）：關</strong>。打開的話，手機上 Obsidian 自己的設定資料夾可能被當成「電腦沒有的檔」刪掉。代價是電腦上改名或刪掉的筆記，手機上會留著舊檔。</li>
+<li>覆寫舊檔：預設（新的蓋舊的）</li>
+<li>排程：每 1 小時（或每天幾次）；<strong>失敗時重試：開</strong></li>
+</ul>
+</li>
+<li><strong>篩選（Filters），全部選「排除」</strong>：資料夾名稱等於 <code>.git</code>、<code>.obsidian</code>、<code>.claude</code>、<code>_skill</code>、<code>_tools</code>；副檔名 <code>bundle</code>。排除後第一次大約下載 300 個檔、18 MB。</li>
+<li>按一次手動同步，看歷史紀錄是綠色打勾。</li>
+<li><strong>手機 Obsidian</strong>：從 Play 商店安裝 Obsidian → 開啟資料夾為儲存庫 → 選 <code>Documents/kb-share</code> → 第一次會要求「所有檔案存取權」，要允許。</li>
+<li>手機上<strong>只看不改</strong>：改了也不會傳回電腦，下次同步還可能被電腦的版本蓋掉。</li>
+</ol>
+<p><strong>前提</strong>：電腦開機、不能睡眠，手機的 Tailscale 在跑（見上面第四段）。行動網路也能用，之後每次只下載有變動的檔。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li>
+<p><strong>篩選要在第一次同步前設好</strong>：2026-12-09 第一次同步沒設篩選，<code>.git</code> 也被下載，共 5,566 個檔、46.5 MB、27 分鐘（約 29 KB/s），其中 5,253 個是 <code>.git</code>。同步途中電腦剛好 commit，<code>.git/logs/refs/heads/main</code> 正在被改寫，那一個檔傳輸失敗，整次同步顯示「失敗」。分享是唯讀，電腦上的 repo 不受影響；補上篩選後，手機上已經下載的 <code>.git</code> 要自己刪（同步刪除關著，FolderSync 不會幫你刪）。</p>
+</li>
+<li>
+<p><strong>自動上傳失敗時不會主動通知</strong>，只會在 FolderSync 歷史裡留紅色卡片。這次歷史紀錄裡，10/26 起中午 12:00 的排程多次失敗（問號），11/5 清晨又逾時失敗（驚嘆號），直到發現錄音沒有逐字稿才察覺。可以每隔幾天看一次歷史紀錄，或開「失敗時重試」降低漏傳。</p>
+</li>
+<li>
+<p>手動按「即時同步」常常會成功，因為使用者正在用手機，Tailscale 也是醒著的；這會讓人誤以為設定沒問題。<strong>要看無人操作時（清晨、口袋裡）的排程結果才準。</strong></p>
+</li>
+<li>
+<p>補傳的錄音會依<strong>檔名裡的錄音時間</strong>歸到正確日期資料夾（例如 11/5 21:00 才補傳的 05:06 錄音，放在 <code>1105\0506</code>）。</p>
+</li>
+<li>
+<p>FolderSync 官方說明提到：即時同步偵測的是手機本機的變動，在外接 SD 卡或 <code>Android/data</code> 底下的資料夾可能偵測不到。folderpair 名稱雖然叫「SD CARD」，Android 手機 沒有外接 SD 卡插槽，指的應該是內部儲存空間（AI 推測，未確認）。</p>
+</li>
+</ul>
+<h2>原文對照</h2>
+<blockquote>
+<p>"Select this for instant sync on change. Only detects changes on local device"
+勾選這項，檔案一有變動就立刻同步；只偵測手機本機的變動。——FolderSync 官方說明「Monitor device folder」</p>
+<p>同一段後面還寫到：folderpair 也必須設定排程，即時同步才會運作。</p>
+</blockquote>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/network/Tailscale-%E8%A8%AD%E5%AE%9A%E7%B8%BD%E8%A6%BD-%E9%9B%BB%E8%85%A6%E8%88%87%E6%89%8B%E6%A9%9F/" rel="noopener">Tailscale 設定總覽：電腦與手機</a>：電腦和手機的 Tailscale 設定</li>
+<li><a href="../../../notes/network/%E6%89%8B%E6%A9%9F%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%A4%B1%E6%95%97%E6%8E%92%E6%9F%A5-Tailscale-%E5%9C%A8%E8%83%8C%E6%99%AF%E8%A2%AB%E5%81%9C%E6%8E%89/" rel="noopener">手機自動上傳失敗排查：Tailscale 在背景被停掉</a>：2026-11-05 上傳失敗的完整排查與截圖</li>
+<li><a href="../../../notes/ai/AI-agent-%E8%A8%98%E6%86%B6%E5%B1%A4%E5%81%9A%E6%B3%95-%E6%AA%94%E6%A1%88%E6%90%9C%E5%B0%8B%E6%95%B4%E7%90%86%E8%88%87-Obsidian-%E7%9A%84%E4%BD%8D%E7%BD%AE/" rel="noopener">AI agent 記憶層做法：檔案、搜尋、整理與 Obsidian 的位置</a>：為什麼用 Obsidian 看知識庫、手機看的三種方式比較</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-05：建立（來源：語音流程 README、電腦 SMB 與防火牆設定查詢、FolderSync 截圖、FolderSync 官方說明、Claude Code 對話 11/05 段落）</li>
+<li>2026-12-09：加「七、反方向：把知識庫單向下載到手機，用 Obsidian 看」（AI 對話（標題未公開）；FolderSync 官方說明 Folderpair settings 與 Filters 舊版頁面）</li>
+<li>2026-12-09：第七段補實際設定經驗（舊帳戶綁 〈share〉、手動新增帳戶、重設 〈smb-user〉 密碼、第一次沒設篩選連 .git 一起下載）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/network/FolderSync-%E7%B6%93-Tailscale-%E7%94%A8-SMB-%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%88%B0%E9%9B%BB%E8%85%A6.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

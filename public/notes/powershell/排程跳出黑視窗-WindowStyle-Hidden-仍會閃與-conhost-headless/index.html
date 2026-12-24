@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>排程跳出黑視窗：-WindowStyle Hidden 仍會閃與 conhost --headless｜WhoTiger</title>
+<meta name="description" content="Windows 工作排程用 powershell.exe -WindowStyle Hidden 啟動腳本，視窗是「先建立、再隱藏」，所以每次還是會閃一下；改用 conhost.exe --headless 包住它，才是一開始就不建立視窗。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#powershell">PowerShell</a></div>
+<h1>排程跳出黑視窗：-WindowStyle Hidden 仍會閃與 conhost --headless</h1>
+<div class="meta">PowerShell・建立 2026-11-02・更新 2026-12-01</div>
+<div class="tags"><span>#powershell</span><span>#工作排程</span><span>#windows</span><span>#conhost</span><span>#主控台視窗</span></div>
+<div class="summary">Windows 工作排程用 <code>powershell.exe -WindowStyle Hidden</code> 啟動腳本，視窗是「先建立、再隱藏」，所以每次還是會閃一下；改用 <code>conhost.exe --headless</code> 包住它，才是一開始就不建立視窗。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>這份筆記大多是實際排查的經過與 AI 的判斷，<strong>沒有對照 Microsoft 官方文件查證</strong>；標示「補充」的部分是來源以外的知識。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>現象：一直有 cmd 視窗閃一下就消失</h3>
+<p>使用者發現電腦偶爾跳出黑色視窗、一出現就關掉，擔心中毒。先用唯讀方式排查，不要急著殺程式：</p>
+<ol>
+<li><strong>列出非 Microsoft 的工作排程</strong>，看動作（Action）與觸發頻率（Trigger）。</li>
+<li><strong>看開機啟動項目</strong>（登錄檔 <code>Run</code> 機碼、啟動資料夾）。</li>
+<li><strong>看排程近期的啟動紀錄</strong>（事件檢視器 <code>Microsoft-Windows-TaskScheduler/Operational</code>，事件 ID 200 是「動作已啟動」），對照閃現的時間點。</li>
+</ol>
+<p>這次的結果：所有項目都是認得的軟體，沒有可疑程式；頻率最高的是自己當天建的 <code>&lt;通知排程&gt;</code>（每 15 分鐘一次，每次約 0.4 秒），時間和「今天才發現」吻合。</p>
+<h3>為什麼 <code>-WindowStyle Hidden</code> 還是會閃</h3>
+<p><code>powershell.exe</code> 是「主控台程式」。工作排程啟動它時，Windows 會<strong>先替它建立主控台視窗</strong>，PowerShell 開始執行後才讀到 <code>-WindowStyle Hidden</code> 把視窗藏起來。這中間的一瞬間視窗已經出現，所以看起來是「閃一下」。（這是已知行為，AI 說明時未附官方出處。）</p>
+<p><code>-NonInteractive</code>、<code>-NoProfile</code> 只影響互動與載入速度，不影響視窗有沒有被建立。</p>
+<h3>解法：不讓視窗被建立</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>做法</th>
+<th>原理</th>
+<th>備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>conhost.exe --headless powershell.exe ...</code></td>
+<td>主控台主機（conhost）以「無頭」模式啟動，一開始就沒有視窗</td>
+<td>這次採用；參數照原樣接在後面</td>
+</tr>
+<tr>
+<td>排程設「不論使用者是否登入都要執行」</td>
+<td>工作在背景工作階段執行，沒有桌面可顯示</td>
+<td>需要輸入密碼或用特定登入類型；<em>（補充）</em></td>
+</tr>
+<tr>
+<td>用 <code>pythonw.exe</code>（Python）或 VBScript／<code>wscript.exe</code> 啟動</td>
+<td>它們是「視窗程式」而非主控台程式，本來就不開黑視窗</td>
+<td><em>（補充）</em> 腳本是 PowerShell 時要多包一層</td>
+</tr>
+</tbody>
+</table></div>
+<p>這次實際改的是排程動作：</p>
+<pre><code class="language-text">改前：powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "script.ps1"
+改後：C:\Windows\System32\conhost.exe --headless powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "script.ps1"
+</code></pre>
+<pre><code class="language-mermaid">flowchart LR
+  A[工作排程器] --&gt; B1["改前：powershell.exe"]
+  B1 --&gt; C1[先建立主控台視窗]
+  C1 --&gt; D1["讀到 -WindowStyle Hidden 才隱藏"]
+  D1 --&gt; E1[使用者看到閃一下]
+  A --&gt; B2["改後：conhost --headless"]
+  B2 --&gt; C2[不建立視窗]
+  C2 --&gt; D2[在無視窗環境執行 powershell]
+</code></pre>
+<p><em>圖說：</em> 左邊是舊做法，視窗出現後才被隱藏；右邊是新做法，從頭就沒有視窗。圖為整理者依上述原理自行繪製。</p>
+<h3>改排程前先備份</h3>
+<p>用 <code>Export-ScheduledTask -TaskName ...</code> 把原設定存成 XML，改壞或要還原時有據可查；改完用 <code>Start-ScheduledTask</code> 手動觸發一次，再看 <code>Get-ScheduledTaskInfo</code> 的 <code>LastTaskResult</code> 與腳本自己的紀錄檔。用 <code>conhost --headless</code> 時，<code>LastTaskResult</code> 是 0 不代表腳本成功（見下一段），以紀錄檔為準。</p>
+<h3><code>conhost --headless</code> 不傳回腳本的結束碼（2026-12-01 實測）</h3>
+<p>直接啟動 <code>conhost.exe --headless pwsh.exe -Command "exit 7"</code> 並等它結束，拿到的結束碼是 <strong>0</strong>，不是 7。也就是腳本回報失敗時，外層仍顯示成功。</p>
+<ul>
+<li>只用 PowerShell 7 在這台電腦直接啟動測過；沒有另外在工作排程裡用失敗的腳本驗證，但排程器拿到的是它啟動的程式（conhost）的結束碼，預期相同（推論）。</li>
+<li>影響：靠 <code>LastTaskResult</code> 判斷成敗會漏掉失敗。要讓腳本自己寫紀錄檔（含錯誤），需要提醒時由腳本主動通知。</li>
+</ul>
+<h3>怎麼驗證真的不閃（2026-11-29 實測）</h3>
+<p>閃窗只有一瞬間，靠肉眼或定時掃描視窗清單容易漏。做法是請 Windows 在有視窗出現時通知腳本：</p>
+<ol>
+<li>用 <code>SetWinEventHook</code> 掛 <code>EVENT_OBJECT_SHOW</code>（值 <code>0x8002</code>），記下每個新出現的頂層視窗：時間、視窗類別、行程名稱、行程編號（PID）。呼叫端要持續處理訊息迴圈才收得到事件。</li>
+<li><strong>先做對照組</strong>：故意開一個黑視窗，確認抓得到，之後的「沒抓到」才算數。這次抓到 <code>WindowsTerminal</code>（類別 <code>CASCADIA_HOSTING_WINDOW_CLASS</code>）與 <code>PseudoConsoleWindow</code> 兩筆。</li>
+<li>在排程觸發前後監看，再用事件檢視器 <code>Microsoft-Windows-TaskScheduler/Operational</code> 的事件 ID 129（記錄啟動的程式與 PID）把視窗對回是哪個排程開的。</li>
+</ol>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>觸發時間</th>
+<th>啟動方式</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一次觸發 <code>&lt;通知排程&gt;</code></td>
+<td><code>conhost.exe --headless</code></td>
+<td>沒有屬於它的視窗</td>
+</tr>
+<tr>
+<td>第一次觸發 另一個每日排程（同一秒啟動）</td>
+<td><code>powershell.exe -WindowStyle Hidden</code></td>
+<td>跳出終端機視窗，PID 與事件 129 相符</td>
+</tr>
+<tr>
+<td>15 分鐘後 <code>&lt;通知排程&gt;</code></td>
+<td><code>conhost.exe --headless</code></td>
+<td>監看 60 秒沒有任何新視窗</td>
+</tr>
+</tbody>
+</table></div>
+<p>同一台電腦、同一次監看就看到兩種做法的差別：預設終端機是 Windows Terminal 時，<code>-WindowStyle Hidden</code> 的排程仍會跳出視窗。這次沒有涵蓋「檢查腳本真的發送訊息」的那一輪。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>console window（主控台視窗）</td>
+<td>黑色命令列視窗</td>
+<td>cmd、PowerShell 等文字介面程式顯示用的視窗；工作排程啟動這類程式時預設會建立。</td>
+</tr>
+<tr>
+<td><code>-WindowStyle Hidden</code></td>
+<td>隱藏視窗參數</td>
+<td><code>powershell.exe</code> 的選項，啟動後把視窗藏起來，但視窗已先建立，仍可能閃一下。</td>
+</tr>
+<tr>
+<td>conhost.exe（<code>--headless</code>）</td>
+<td>主控台主機（無頭模式）</td>
+<td>Windows 提供主控台視窗的程式；加上 <code>--headless</code> 時不建立視窗，把後面的指令在無視窗環境執行。</td>
+</tr>
+<tr>
+<td>pythonw</td>
+<td>無視窗 Python</td>
+<td>執行時不開主控台視窗的 Python，沒有標準輸出可用（詳見 <a href="../../../notes/mcp/local-mcp-toolbox-%E6%9C%AC%E6%A9%9F-MCP-%E5%B7%A5%E5%85%B7%E7%AE%B1%E5%AF%A6%E4%BD%9C%E7%B4%80%E9%8C%84/" rel="noopener">local-mcp-toolbox 筆記</a>）。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>先查再下結論</strong>：看到黑視窗不要立刻認定中毒。對照「排程動作＋觸發頻率＋閃現時間」就能快速辨認；這次一個每 15 分鐘的排程，閃現時間就會落在整點、:15、:30、:45。</li>
+<li><strong>結果 0 不等於成功</strong>：經過 <code>conhost --headless</code> 的排程，結果欄不反映腳本的結束碼。</li>
+<li><strong>手動觸發成功不等於「不閃」</strong>：結果 0、紀錄寫入正常只證明功能沒壞。11/2 改完當下沒驗證到，11/29 才用視窗監看確認（見上面「怎麼驗證真的不閃」）。若又看到閃窗，改查其他排程。</li>
+<li>沒有做防毒掃描；若仍擔心，可另外跑 Windows 安全性的完整掃描。</li>
+<li>排程失敗（結果非 0）不一定會有視窗；常見代碼可上網查，不要憑印象判斷。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/powershell/PowerShell-%E5%A2%9E%E9%87%8F%E5%82%99%E4%BB%BD%E5%88%B0-NAS-%E9%9B%9C%E6%B9%8A%E6%AF%94%E5%B0%8D%E8%88%8A%E7%89%88%E4%BF%9D%E7%95%99%E8%88%87-UNC-%E8%B7%AF%E5%BE%91/" rel="noopener">PowerShell 增量備份到 NAS：雜湊比對、舊版保留與 UNC 路徑</a>：每日備份排程 <code>&lt;備份排程&gt;</code> 也用 <code>conhost --headless</code></li>
+<li><a href="../../../notes/claude/Claude-Code-%E7%B5%82%E7%AB%AF%E6%A9%9F%E7%89%88%E6%9B%B4%E6%96%B0-%E8%87%AA%E5%8B%95%E6%9B%B4%E6%96%B0%E8%88%87%E6%9B%B4%E6%96%B0%E7%B4%80%E9%8C%84%E6%AC%84%E4%BD%8D/" rel="noopener">Claude Code 終端機版更新：自動更新與 Last update attempt 欄位</a>：定時更新排程同樣用 <code>conhost --headless</code></li>
+<li><a href="../../../notes/line/LINE-Messaging-API-%E6%8E%A8%E6%92%AD-Token-%E5%A5%BD%E5%8F%8B%E6%A2%9D%E4%BB%B6%E8%88%87%E5%AE%98%E6%96%B9%E5%B8%B3%E8%99%9F%E8%A8%AD%E5%AE%9A/" rel="noopener">LINE Messaging API 推播：Token、好友條件與官方帳號設定</a>：<code>&lt;通知排程&gt;</code> 共用排程的來歷</li>
+<li><a href="../../../notes/powershell/PowerShell-%E7%B7%A8%E7%A2%BC%E9%99%B7%E9%98%B1-%E7%84%A1-BOM-UTF-8-%E8%85%B3%E6%9C%AC%E8%AE%8A%E4%BA%82%E7%A2%BC/" rel="noopener">PowerShell 編碼陷阱：無 BOM UTF-8 腳本變亂碼</a>：同樣是排程呼叫 PowerShell 5.1 會碰到的坑</li>
+<li><a href="../../../notes/powershell/%E5%90%8C%E4%B8%80%E5%80%8B%E6%8C%87%E4%BB%A4%E8%A3%9D%E4%BA%86%E5%A4%9A%E4%BB%BD-PATH-%E9%A0%86%E5%BA%8F%E8%88%87-fnm-%E6%9A%AB%E6%99%82%E8%B7%AF%E5%BE%91/" rel="noopener">同一個指令裝了多份：PATH 順序與 fnm 暫時路徑</a>：排程要用完整路徑的另一個理由</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-01：新增「<code>conhost --headless</code> 不傳回腳本的結束碼」並更正 <code>LastTaskResult</code> 的判讀（來源：Claude Code 對話（標題未公開））</li>
+<li>2026-11-29：新增「怎麼驗證真的不閃」：視窗事件掛鉤加排程事件 129 比對，實測 <code>conhost --headless</code> 不開視窗（來源：Claude Code 對話，〈通知發送專案〉）</li>
+<li>2026-11-02：建立（來源：Claude Code 對話（標題未公開））</li>
+<li>2026-12-01：相關筆記加入「PowerShell 增量備份到 NAS」</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/powershell/%E6%8E%92%E7%A8%8B%E8%B7%B3%E5%87%BA%E9%BB%91%E8%A6%96%E7%AA%97-WindowStyle-Hidden-%E4%BB%8D%E6%9C%83%E9%96%83%E8%88%87-conhost-headless.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

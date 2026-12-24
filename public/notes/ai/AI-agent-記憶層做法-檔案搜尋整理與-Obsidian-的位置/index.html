@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI agent 記憶層做法：檔案、搜尋、整理與 Obsidian 的位置｜WhoTiger</title>
+<meta name="description" content="個人 agent 的記憶，目前證據最強的是「純文字檔＋搜尋」，再加上定期把紀錄整理成主題頁（Anthropic 叫 dreaming）；Obsidian 適合當人看記憶的窗口，不適合當 AI 的必要依賴。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
+<h1>AI agent 記憶層做法：檔案、搜尋、整理與 Obsidian 的位置</h1>
+<div class="meta">AI・建立 2026-12-09</div>
+<div class="tags"><span>#記憶</span><span>#agent</span><span>#obsidian</span><span>#dreaming</span><span>#llm-wiki</span></div>
+<div class="summary">個人 agent 的記憶，目前證據最強的是「純文字檔＋搜尋」，再加上定期把紀錄<strong>整理成主題頁</strong>（Anthropic 叫 dreaming）；Obsidian 適合當人看記憶的窗口，不適合當 AI 的必要依賴。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Anthropic〈The components of agent memory〉（2026-11-06 發表，讀全文）</td>
+<td>2026-12-09</td>
+<td><a href="https://www.anthropic.com/engineering/components-of-agent-memory" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Karpathy〈llm-wiki〉gist（2026-04-04，讀前段，其餘為留言摘要）</td>
+<td>2026-12-09</td>
+<td><a href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Claude Code 官方文件：記憶（auto memory 部分為摘要）</td>
+<td>2026-12-09</td>
+<td><a href="https://code.claude.com/docs/en/memory" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>obsidian-mind README（前段讀原文）</td>
+<td>2026-12-09</td>
+<td><a href="https://github.com/breferrari/obsidian-mind" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Letta：檔案系統記憶基準測試（只讀搜尋摘要）</td>
+<td>2026-12-09</td>
+<td><a href="https://www.letta.com/blog/benchmarking-ai-agent-memory" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>完整的研究報告未公開。</p>
+<h2>核心觀念</h2>
+<h3>業界七種記憶做法</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>做法</th>
+<th>代表</th>
+<th>一句話</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>常駐小檔</td>
+<td>Claude Code <code>CLAUDE.md</code>／<code>MEMORY.md</code>、Hermes Agent</td>
+<td>每次開場就載入；Claude Code 的 <code>MEMORY.md</code> 只載前 200 行或 25 KB，所以只當索引</td>
+</tr>
+<tr>
+<td>紀錄＋搜尋</td>
+<td>Letta Filesystem、Anthropic 的 transcripts</td>
+<td>原始紀錄存著，要用時 grep</td>
+</tr>
+<tr>
+<td>自動抽事實＋向量庫</td>
+<td>Mem0</td>
+<td>LLM 抽出事實，和舊的比對後決定新增、更新、刪除或不動</td>
+</tr>
+<tr>
+<td>有時間軸的知識圖</td>
+<td>Zep／Graphiti</td>
+<td>每個事實記「何時成立、何時失效」</td>
+</tr>
+<tr>
+<td>模型自己改記憶＋背景整理</td>
+<td>Letta（前身 MemGPT）</td>
+<td>sleep-time agent 在閒置時整理主 agent 的記憶</td>
+</tr>
+<tr>
+<td>編譯式 wiki</td>
+<td>Karpathy LLM Wiki</td>
+<td>原始資料不動，LLM 維護主題頁，schema 檔規定怎麼維護</td>
+</tr>
+<tr>
+<td>Obsidian vault</td>
+<td>obsidian-mind、Basic Memory、Obsidian 官方 skills</td>
+<td>Markdown 資料夾＋plugin／MCP 寫入檢索，Obsidian 給人看</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Anthropic 的四層記憶與 dreaming</h3>
+<p>由下到上：<strong>對話紀錄</strong>（可搜尋）→ <strong>記憶筆記</strong>（AI 自己寫）→ <strong>整理後的形態</strong>（例如 wiki）→ <strong>每次注入的 context</strong>。dreaming 是離線整理，把內容在層與層之間搬、合併、修正。</p>
+<pre><code class="language-mermaid">flowchart BT
+  A[對話紀錄&lt;br/&gt;可搜尋] --&gt; B[記憶筆記&lt;br/&gt;AI 自己寫]
+  B --&gt; C[整理後的形態&lt;br/&gt;例如 wiki、主題頁]
+  C --&gt; D[每次注入的 context&lt;br/&gt;小、只放索引]
+  E((dreaming&lt;br/&gt;離線整理)) -.搬移、合併、修正.-&gt; B
+  E -.-&gt; C
+  E -.-&gt; D
+</code></pre>
+<p><em>圖說：</em> Anthropic 文章的四層，由下往上越來越精簡；dreaming 在背後把下層的內容整理到上層，也會回頭用原始紀錄修正錯的筆記。（圖是依文章內容重畫）</p>
+<p>文章裡值得記的結果（Anthropic 自己的評測）：</p>
+<ul>
+<li>大語料上 dreaming 後，<strong>wiki＋搜尋答對 61%，只用搜尋 53%</strong>，每題還省約 2 萬 token。</li>
+<li><strong>記憶少而精比較好</strong>：舊模型寫了 413 個檔表現差，新模型只寫 9 個檔＋一份總檔表現好。</li>
+<li><strong>輕指引勝過硬規則</strong>：告訴 AI「記憶是做什麼用的」就好；硬規定「只記失敗」反而讓效果下降。</li>
+<li>一則寫錯的記憶，經 dreaming 對照原始紀錄後被修正，任務才成功。</li>
+</ul>
+<h3>Karpathy 的 LLM Wiki</h3>
+<ul>
+<li>三層：<strong>原始資料</strong>（AI 只讀不改）、<strong>wiki</strong>（AI 擁有、維護）、<strong>schema</strong>（<code>CLAUDE.md</code>／<code>AGENTS.md</code>，規定怎麼維護）。</li>
+<li>三個動作：<strong>Ingest</strong>（加一份資料，可能改 10～15 頁）、<strong>Query</strong>（好答案回存成新頁）、<strong>Lint</strong>（找矛盾、過時、孤兒頁）。</li>
+<li><code>index.md</code> 當目錄、<code>log.md</code> 只追加。</li>
+<li>約百份來源、數百頁內，用 index 就夠，<strong>不需要向量搜尋</strong>。</li>
+<li>Obsidian 的角色是「IDE」：人用它看 AI 寫的 wiki。</li>
+</ul>
+<h3>Obsidian 該放的位置</h3>
+<ul>
+<li><strong>適合</strong>：圖譜與反向連結（找樞紐頁、孤兒頁）、Bases 把 frontmatter 當表格看、Web Clipper 收集原始資料、手機看記憶。</li>
+<li><strong>不適合當必要依賴</strong>：官方 CLI（1.12 版，2026-02）要 Obsidian 桌面版開著才能用，雲端與無頭環境跑不了；MCP 方案要每家 AI 各自設定；<code>[[wikilink]]</code> 不是標準 Markdown。</li>
+<li><strong>做法</strong>：檔案維持標準 Markdown 連結＋frontmatter，Obsidian 直接打開資料夾就能用，AI 那邊完全不依賴它。這個知識庫本來就是這樣寫的，可以直接用 Obsidian 打開試看（<code>.obsidian/</code> 不進 git）。</li>
+</ul>
+<h3>記憶要測什麼：LongMemEval 五項能力</h3>
+<p>抽取資訊、跨 session 推理、<strong>時間推理</strong>、<strong>知識更新</strong>（舊決定被改過，要答新的）、<strong>該說不知道時說不知道</strong>。只測「找不找得到」會漏掉知識更新這一項（LoCoMo 就不測）。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>dreaming</td>
+<td>記憶整理（做夢）</td>
+<td>Anthropic 的說法：agent 離線時把紀錄整理、合併、修正成較精簡的記憶，比喻人睡覺時整理記憶。</td>
+</tr>
+<tr>
+<td>LLM Wiki</td>
+<td>LLM 維護的 wiki</td>
+<td>Karpathy 提出的模式：原始資料不動，由 LLM 編譯並維護一套主題頁，人用 Obsidian 看。</td>
+</tr>
+<tr>
+<td>sleep-time agent</td>
+<td>閒置時整理記憶的代理</td>
+<td>Letta 的設計：主 agent 閒置時，另一個 agent 在背景整理它的記憶。</td>
+</tr>
+<tr>
+<td>temporal knowledge graph</td>
+<td>時間知識圖</td>
+<td>每個事實帶有效期間的知識圖，可以問「某個時間點當時是怎樣」，代表是 Zep／Graphiti。</td>
+</tr>
+<tr>
+<td>LongMemEval</td>
+<td>長期記憶評測</td>
+<td>ICLR 2025 的基準，測五種記憶能力，含知識更新與該說不知道。</td>
+</tr>
+<tr>
+<td>LoCoMo</td>
+<td>長對話記憶評測</td>
+<td>常被拿來比記憶系統的基準，偏重從對話紀錄找資料，不測知識更新。</td>
+</tr>
+<tr>
+<td>memory poisoning</td>
+<td>記憶投毒</td>
+<td>把惡意內容寫進 agent 的長期記憶，之後每個 session 都會受影響；只要成功寫入一次。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程：用 Obsidian 打開這個知識庫（補充，非來源內容）</h2>
+<p>Obsidian 的「vault（筆記庫）」就是電腦上一個普通資料夾。打開一個資料夾當 vault，Obsidian 只是讀裡面的 <code>.md</code> 檔來顯示，不會搬動或改寫它們。</p>
+<ol>
+<li>
+<p><strong>設定已經先放好</strong>：知識庫裡有 <code>.obsidian/app.json</code>（2026-12-09 建立），內容是：</p>
+<ul>
+<li><code>useMarkdownLinks: true</code>：新增連結時用標準 Markdown 寫法 <code>[文字](路徑)</code>，不用 Obsidian 特有的 <code>[[...]]</code>。這樣 Claude、Codex、GitHub 都看得懂。</li>
+<li><code>newLinkFormat: "relative"</code>：連結寫成「從這份筆記出發的相對路徑」，和知識庫現有的寫法一樣。</li>
+<li><code>alwaysUpdateLinks: true</code>：在 Obsidian 裡改檔名時，自動更新指向它的連結。</li>
+<li><code>attachmentFolderPath: "assets"</code>：貼上的圖片放進 <code>assets/</code>。</li>
+<li><code>userIgnoreFilters</code>：搜尋時略過 <code>_skill/dist/</code>（打包檔）。</li>
+</ul>
+<p><code>.obsidian/</code> 已加進 <code>.gitignore</code>，不會被 commit。</p>
+</li>
+<li>
+<p><strong>打開</strong>（繁體中文介面把 vault 翻成「儲存庫」，以下用 1.12.7 版的實際用詞，2026-12-09 實測）：開 Obsidian → 點左下角的儲存庫名稱 → 管理儲存庫畫面 →「開啟資料夾為儲存庫」右邊的「開啟」（不是紫色的「建立」，那是開新的空資料夾）→ 選 <code>C:\Projects\&lt;project&gt;</code>。之後在同一個畫面的左側清單切換舊儲存庫和知識庫。</p>
+</li>
+<li>
+<p><strong>確認設定</strong>：左下角齒輪 →「檔案與連結」→「連結」區塊：「內部連結格式」是「插入對應目前檔案的相對路徑」、「始終更新內部連結」是開、「使用 [[Wikilinks]]」是<strong>關</strong>。</p>
+</li>
+<li>
+<p><strong>可以看的東西</strong>：</p>
+<ul>
+<li>左側檔案列表：照資料夾瀏覽 <code>notes/</code>、<code>records/</code>。</li>
+<li>關聯圖（Graph view，左側欄的圖示或 <code>Ctrl+G</code>）：筆記之間的連結關係，沒有線連到的是孤兒筆記。</li>
+<li>反向連結（Backlinks，右側欄）：哪些筆記連到目前這份。</li>
+<li>全文搜尋：<code>Ctrl+Shift+F</code>。</li>
+</ul>
+</li>
+<li>
+<p><strong>只看不改比較安全</strong>：知識庫由 learning-notes skill 維護，並由 <code>check_kb.py</code> 檢查格式。在 Obsidian 手動改了內容，下次請 Claude commit 前跑一次檢查。</p>
+</li>
+</ol>
+<p><strong>平常的運作</strong>：照舊請 Claude 用 learning-notes 建筆記、commit；Obsidian 只負責讀。Obsidian 會偵測資料夾裡的檔案變動，Claude 寫完的新筆記不用重開就會出現。</p>
+<p><strong>在手機上看</strong>（2026-12-09 整理，未實測）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>方式</th>
+<th>怎麼運作</th>
+<th>費用</th>
+<th>限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Obsidian Sync</td>
+<td>電腦和手機的 Obsidian 都登入同一個帳號，同步這個儲存庫</td>
+<td>官方 Sync 方案，第三方整理約每月 US$4（年繳），以官方價格頁為準</td>
+<td>同步是 Obsidian App 在跑，電腦上的 Obsidian 要開著，Claude 寫的新筆記才會傳上去；資料端對端加密；官方說明以 <code>.</code> 開頭的資料夾（含 <code>.git</code>）不同步，所以不會弄壞 git</td>
+</tr>
+<tr>
+<td>FolderSync 單向下載＋手機 Obsidian（使用者 2026-12-09 選這個；設定步驟見 <a href="../../../notes/network/FolderSync-%E7%B6%93-Tailscale-%E7%94%A8-SMB-%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%88%B0%E9%9B%BB%E8%85%A6/" rel="noopener">FolderSync 筆記第七段</a>）</td>
+<td>手機的 FolderSync 經 Tailscale 從電腦的分享資料夾下載到手機，手機 Obsidian 打開那個資料夾</td>
+<td>免費（工具已經有）</td>
+<td>電腦要開機、不能睡眠；要另外把知識庫設成 Windows 分享資料夾；只設「電腦 → 手機」單向，避免手機改動倒灌</td>
+</tr>
+<tr>
+<td>GitHub 私人 repo</td>
+<td>知識庫推到 GitHub，手機用 GitHub App 看</td>
+<td>免費</td>
+<td>知識庫目前沒有 remote，要加 remote、push 都要先經使用者同意；資料在 GitHub 上不是端對端加密；Mermaid 圖在手機上能不能顯示未確認</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>records/</code> 裡有私人紀錄，放到任何雲端前要先想清楚。</p>
+<p>不要把知識庫搬進 OneDrive：git repo 放在同步資料夾裡，容易產生衝突副本，<code>.git</code> 也可能被同步弄壞。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>「越複雜越好」沒有證據</strong>：Letta 只給 grep、開檔這些檔案工具，在 LoCoMo 拿 74.0%，高於 Mem0 當時自報的 68.5%。不過這是 Letta 自己的實驗，Mem0 後來自報更高分但沒有重跑對比，只能說「檔案＋搜尋不輸」，不能說一定贏。</li>
+<li><strong>依日期排的日誌，時間久了會變成矛盾的堆積</strong>：同一件事改過幾次決定，grep 會全部找出來。解法是另有按主題排、標明「有效／已被取代」的頁面。</li>
+<li><strong>寫入記憶要有人把關</strong>：記憶投毒研究（2026 年多篇預印本）指出，一次寫入就能長期影響行為。整理的結果先進「待審」、人同意才進常駐記憶，就是現成的防線。</li>
+<li>多數 Obsidian 記憶專案的星數、功能數只來自 GitHub 自述，沒有獨立評測。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/Hermes-Agent-%E8%A8%98%E6%86%B6%E8%88%87-Skill-%E6%A9%9F%E5%88%B6-%E5%B8%B8%E9%A7%90%E8%A8%98%E6%86%B6%E6%AA%94-%E6%AD%B7%E5%8F%B2%E6%90%9C%E5%B0%8B%E8%88%87%E6%A0%B8%E5%87%86%E8%A8%AD%E5%AE%9A/" rel="noopener">Hermes Agent 的記憶與 Skill 機制</a>：常駐小檔＋可搜尋歷史，是本筆記七種做法的第一、二種</li>
+<li><a href="../../../notes/ai/%E8%AE%93-AI-%E6%87%82%E4%BD%A0%E7%9A%84%E8%A8%98%E6%86%B6%E7%B3%BB%E7%B5%B1-%E4%B8%89%E5%B1%A4%E8%A8%98%E6%86%B6-%E5%85%AD%E7%A8%AE%E8%A8%98%E6%86%B6%E8%88%87%E8%AA%AA%E6%98%8E%E6%9B%B8/" rel="noopener">讓 AI 懂你的記憶系統：三層記憶、六種記憶與說明書</a>：課程講的分層與收工整理，可和 dreaming 對照</li>
+<li><a href="../../../notes/ai/GSW-%E7%94%9F%E6%88%90%E5%BC%8F%E8%AA%9E%E6%84%8F%E5%B7%A5%E4%BD%9C%E5%8D%80-RAG-%E7%9A%84%E6%83%85%E7%AF%80%E8%A8%98%E6%86%B6%E5%8A%A0%E5%BC%B7%E7%89%88/" rel="noopener">GSW 生成式語意工作區：RAG 的情節記憶加強版</a>：把事情整理成情節的另一種整理形態</li>
+<li><a href="../../../notes/network/FolderSync-%E7%B6%93-Tailscale-%E7%94%A8-SMB-%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%88%B0%E9%9B%BB%E8%85%A6/" rel="noopener">FolderSync 經 Tailscale 用 SMB 自動上傳到電腦</a>：手機看知識庫的設定步驟（第七段）</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-09：建立（來源：Anthropic、Karpathy、Claude Code 文件、obsidian-mind、Letta；Claude 對話（標題未公開））</li>
+<li>2026-12-09：加「用 Obsidian 打開這個知識庫」操作流程與預設的 <code>.obsidian/app.json</code> 說明（同一個對話）；之後依使用者截圖改成繁體中文介面的實際用詞，並確認預設設定有生效；加平常運作方式與手機看的三種方式</li>
+<li>2026-12-09：使用者選 FolderSync 方式，連到 FolderSync 筆記的設定步驟</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/AI-agent-%E8%A8%98%E6%86%B6%E5%B1%A4%E5%81%9A%E6%B3%95-%E6%AA%94%E6%A1%88%E6%90%9C%E5%B0%8B%E6%95%B4%E7%90%86%E8%88%87-Obsidian-%E7%9A%84%E4%BD%8D%E7%BD%AE.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugin、Hook、Skill 與 Connector 的差別｜WhoTiger</title>
+<meta name="description" content="plugin 是包裝，裡面可以裝 hook（在固定時間點自動執行的程式）、skill（Claude 用得到才讀的說明書）等元件；connector／MCP 則是讓 Claude 連到外部工具。每次寫程式都會出現的「★ 說明」區塊，來自自製 plugin explanatory-zh 裡的一個 SessionStart ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>Plugin、Hook、Skill 與 Connector 的差別</h1>
+<div class="meta">Claude・建立 2026-10-29・更新 2026-11-23</div>
+<div class="tags"><span>#claude-code</span><span>#plugin</span><span>#hook</span><span>#skill</span><span>#mcp</span><span>#connector</span><span>#mod</span></div>
+<div class="summary"><strong>plugin</strong> 是包裝，裡面可以裝 <strong>hook</strong>（在固定時間點自動執行的程式）、<strong>skill</strong>（Claude 用得到才讀的說明書）等元件；<strong>connector／MCP</strong> 則是讓 Claude 連到外部工具。每次寫程式都會出現的「★ 說明」區塊，來自自製 plugin <code>explanatory-zh</code> 裡的一個 SessionStart hook。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>實例是直接查看電腦上的檔案確認的：<code>~/.claude/settings.json</code>、<code>~/.claude/local-plugins/</code> 底下的 <code>explanatory-zh</code> 外掛原始檔。</p>
+<h2>核心觀念</h2>
+<h3>四種東西各是什麼</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名稱</th>
+<th>是什麼</th>
+<th>什麼時候作用</th>
+<th>我電腦上的例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Plugin（外掛）</strong></td>
+<td>一個<strong>包裝</strong>，把 hook、skill、斜線指令、subagent、MCP server 等元件打包在一起，可以一次安裝、一次開關</td>
+<td>本身不做事，作用的是裡面的元件</td>
+<td><code>explanatory-zh</code>、<code>hookify</code>（都在自己的市集 <code>&lt;user&gt;-local</code>）</td>
+</tr>
+<tr>
+<td><strong>Hook（鉤子）</strong></td>
+<td><strong>在固定時間點自動執行的程式</strong>，由 Claude Code 本身觸發，不是 Claude 決定要不要跑</td>
+<td>特定事件發生時，例如開新對話（SessionStart）、每次工具執行前（PreToolUse）</td>
+<td><code>explanatory-zh</code> 的 SessionStart、<code>settings.json</code> 裡的 <code>custom-hook.py</code>、<code>custom-hook.py</code></td>
+</tr>
+<tr>
+<td><strong>Skill（技能）</strong></td>
+<td><strong>一份做事說明書</strong>（<code>SKILL.md</code>），Claude 平常只看到名稱和觸發時機，判斷用得到時才讀全文</td>
+<td>Claude 判斷任務符合時，或使用者用 <code>/名稱</code> 叫用</td>
+<td><code>learning-notes</code>、<code>youtube-download</code></td>
+</tr>
+<tr>
+<td><strong>Connector／MCP server</strong></td>
+<td>讓 Claude <strong>連到外部工具或服務</strong>；MCP server 提供工具，Connector 是 claude.ai 帳號層級接上遠端 MCP server 的方式</td>
+<td>Claude 呼叫工具時</td>
+<td>本機 MCP server <code>local-toolbox</code>；claude.ai 上接的 Connector</td>
+</tr>
+</tbody>
+</table></div>
+<p>最容易搞混的是 hook 和 skill：</p>
+<ul>
+<li><strong>hook 一定會跑</strong>：事件發生就由程式執行，Claude 沒有選擇權。適合「每次都要做」「一定要擋」的事，例如 push 前檢查、每個對話開頭加指示。</li>
+<li><strong>skill 由 Claude 判斷</strong>：讀了才照做，沒讀就不會發生。適合「某類工作該怎麼做」的流程，例如整理筆記的步驟。</li>
+</ul>
+<h3>Plugin 怎麼安裝、怎麼找到</h3>
+<p>Plugin 是透過<strong>市集（marketplace）</strong>安裝的。市集可以在網路上，也可以就是電腦上的一個資料夾：</p>
+<pre><code class="language-text">~/.claude/local-plugins/                 ← 市集根目錄（&lt;user&gt;-local）
+├─ .claude-plugin/marketplace.json       ← 市集清單：有哪些外掛、各在哪個資料夾
+└─ plugins/
+   ├─ hookify/
+   └─ explanatory-zh/
+      ├─ .claude-plugin/plugin.json      ← 外掛名稱、版本、說明
+      └─ hooks/
+         ├─ hooks.json                   ← 登記要在哪個事件跑什麼程式
+         └─ session_start.py             ← 實際執行的程式
+</code></pre>
+<p><code>~/.claude/settings.json</code> 裡有兩個地方相關：</p>
+<pre><code class="language-json">"enabledPlugins": {
+  "hookify@&lt;user&gt;-local": true,
+  "explanatory-zh@&lt;user&gt;-local": true
+},
+"extraKnownMarketplaces": {
+  "&lt;user&gt;-local": {
+    "source": { "source": "directory", "path": "C:\\Users\\&lt;user&gt;\\.claude\\local-plugins" }
+  }
+}
+</code></pre>
+<ul>
+<li><code>extraKnownMarketplaces</code>：告訴 Claude Code 有一個叫 <code>&lt;user&gt;-local</code> 的市集，來源是本機資料夾。</li>
+<li><code>enabledPlugins</code>：用「外掛名稱@市集名稱」開關外掛，<code>true</code> 是開、<code>false</code> 是關。</li>
+<li>安裝後，Claude Code 會另外複製一份到快取 <code>~/.claude/plugins/cache/&lt;user&gt;-local/explanatory-zh/0.1.0/</code>，實際執行的是快取裡那份。</li>
+</ul>
+<p>Hook 不一定要包在 plugin 裡：直接寫在 <code>settings.json</code> 的 <code>hooks</code> 區也可以，例如 <code>custom-hook.py</code> 就是這樣。包成 plugin 的好處是可以整組開關、搬到別台電腦，或分享給別人。</p>
+<h3>實例：<code>explanatory-zh</code> 怎麼產生「★ 說明」區塊</h3>
+<p>這是 10/25 用 Anthropic 官方的 <code>explanatory-output-style</code> 外掛改成的繁中版，多加了「在專案中的角色」和「關聯」兩個面向。運作分三步：</p>
+<ol>
+<li><code>hooks/hooks.json</code> 登記一個 <strong>SessionStart</strong> hook：每次開新對話，執行 <code>python -X utf8 "${CLAUDE_PLUGIN_ROOT}/hooks/session_start.py"</code>。<code>${CLAUDE_PLUGIN_ROOT}</code> 會換成這個外掛所在的資料夾。</li>
+<li><code>session_start.py</code> 只做一件事：印出一段 JSON，把「邊做邊解釋」的指示放在 <code>hookSpecificOutput.additionalContext</code>。<pre><code class="language-python">print(json.dumps({
+    "hookSpecificOutput": {
+        "hookEventName": "SessionStart",
+        "additionalContext": INSTRUCTIONS,
+    }
+}))
+</code></pre>
+</li>
+<li>Claude Code 把 <code>additionalContext</code> 的文字加進對話開頭，Claude 一開始就讀到這段指示，所以寫程式或改程式的前後會附上「★ 說明」區塊（程式觀念／在專案中的角色／關聯）。</li>
+</ol>
+<p>重點：<strong>不是另外跑一個 AI 來產生說明</strong>，而是在對話開頭多塞一段指示，讓同一個 Claude 邊做邊講。只有碰到程式碼的工作才會出現；純改規則文字或回答問題就不一定有。</p>
+<p>（補充，非來源內容）Claude Code 另外有「輸出風格（output style）」設定，也能達到類似效果。這個對話的 session 資訊顯示 <code>outputStyle</code> 是 <code>default</code>，可以確認說明區塊來自 hook，不是輸出風格。</p>
+<h3>說明區塊和筆記的關係</h3>
+<ul>
+<li><strong>說明區塊本身不會寫進檔案</strong>：<code>explanatory-zh</code> 的指示寫明「說明只放在對話中，不要寫進程式碼或檔案」。</li>
+<li><strong>說明的內容會變成筆記素材</strong>：把知識寫進筆記靠的是另外的規則。個人規則檔 的「主動更新筆記」規定「學到的知識包含 Claude 自己的解釋」，在完成功能、測試結束、回答完觀念問題、更新進度紀錄時檢查。</li>
+<li><strong>會改寫，不會照抄</strong>：<code>learning-notes</code> skill 會把內容拆開，放進筆記對應的段落（核心觀念、名詞解析、心得）。</li>
+<li><strong>通用觀念放主題筆記</strong>，只跟某個專案有關的說明放那個專案的進度紀錄或不留；全新主題直接新建筆記（2026-11-07 起，原本要先問）。</li>
+<li><strong>檢查筆記時要逐一看過說明區塊</strong>：每個重點判斷該進筆記、進度紀錄，或不留，不只靠回顧整段工作（2026-11-07 起）。</li>
+</ul>
+<h3>Plugin 會自己判斷、自己執行嗎？</h3>
+<p>不會。plugin 只是包裝，<strong>誰來決定要不要做，看裡面裝的是哪一種元件</strong>：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>plugin 裡裝的</th>
+<th>誰決定要不要做</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hook</td>
+<td>Claude Code 程式本身：事件一發生就跑，Claude 擋不了</td>
+<td><code>explanatory-zh</code> 每次開對話都加指示</td>
+</tr>
+<tr>
+<td>skill</td>
+<td>Claude 判斷任務符合才讀</td>
+<td><code>hookify</code> 裡的 <code>writing-rules</code></td>
+</tr>
+<tr>
+<td>斜線指令</td>
+<td>使用者打 <code>/名稱</code> 才跑</td>
+<td><code>/hookify:list</code></td>
+</tr>
+<tr>
+<td>MCP server 的工具</td>
+<td>Claude 判斷需要時呼叫</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p>所以 <code>explanatory-zh</code> 「每次都出現」是因為它裝的是 hook，不是因為 plugin 會自己判斷。如果把同一段指示改寫成 skill，Claude 就可能判斷「這次不需要」而略過。</p>
+<h3>Mod 和一般 plugin 的差別</h3>
+<p>Claude App 裡的 <strong>mod</strong> 本身就是一種 plugin：外殼一樣是 <code>.claude-plugin/plugin.json</code> 加上 <code>hooks/hooks.json</code>，也一樣可以透過市集分享。差在 hook 的寫法和能力（2026-10-29 查 <code>plugin-authoring</code> skill 的說明確認；官方註明這套 API 還在搶先體驗階段，版本之間會變動）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>一般 plugin 的 hook（command hook）</th>
+<th>mod（function hook）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>寫法</td>
+<td>任何語言的外部程式（例如 Python），從 stdin 收事件、印出 JSON</td>
+<td>一個 TypeScript／JavaScript 模組，<code>export const register = (on) =&gt; { on('事件', hook) }</code></td>
+</tr>
+<tr>
+<td>在哪裡跑</td>
+<td>Claude Code 另外啟動一個程式</td>
+<td>在 Claude Code 裡面跑，透過 <code>$</code> 呼叫介面、模型、工具、檔案等</td>
+</tr>
+<tr>
+<td>能做什麼</td>
+<td>在固定事件加指示、擋下或放行工具呼叫</td>
+<td>除了這些，還能改寫提示詞或系統提示詞（<code>prompt.compose</code>）、改寫工具呼叫內容、<strong>畫介面</strong>（聊天旁的面板、輸入框上方的橫條、狀態列、跳出提示）、註冊斜線指令和給 Claude 用的新工具、在不同對話間保存資料</td>
+</tr>
+<tr>
+<td>改完怎麼生效</td>
+<td>開新對話</td>
+<td>第一次要使用者按「Turn them on」同意；之後改檔案，該回合結束就重新載入</td>
+</tr>
+<tr>
+<td>適用範圍</td>
+<td>終端機 CLI、桌面 App 都能用，最穩定</td>
+<td>需要新版 Claude Code；畫面元件要看在哪個介面（terminal、desktop、vscode、mobile）</td>
+</tr>
+</tbody>
+</table></div>
+<h3><code>explanatory-zh</code> 改用 mod 寫會怎樣</h3>
+<ul>
+<li><strong>做到一樣的效果</strong>：在 <code>prompt.compose</code> 事件把「邊做邊解釋」指示加成系統提示詞的一段，和現在用 SessionStart 的 <code>additionalContext</code> 結果差不多。</li>
+<li><strong>多出來的可能</strong>：聊天旁開一個「說明」面板集中顯示、加一個斜線指令隨時開關說明模式、狀態列顯示「說明模式：開」。</li>
+<li><strong>代價</strong>：要寫 TypeScript；API 還在變，Claude Code 更新後可能要跟著改；現在的 Python 版十幾行就穩定能用。</li>
+<li><strong>結論</strong>：只是「每次對話加一段指示」，現在的 plugin 已經夠用；想要面板、開關指令這類<strong>介面上的東西</strong>，才值得改成 mod。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>plugin</td>
+<td>外掛</td>
+<td>把 hook、skill、斜線指令、subagent、MCP server 打包在一起的單位，可整組安裝、開關。</td>
+</tr>
+<tr>
+<td>marketplace</td>
+<td>外掛市集</td>
+<td>列出可安裝外掛的清單（<code>marketplace.json</code>），可以在網路上，也可以是本機資料夾。</td>
+</tr>
+<tr>
+<td>hook</td>
+<td>鉤子程式</td>
+<td>在固定事件自動執行的程式，由 Claude Code 觸發，Claude 不能選擇不跑。</td>
+</tr>
+<tr>
+<td>SessionStart hook</td>
+<td>開對話時的鉤子</td>
+<td>每次開新對話時執行的 hook，常用來把額外指示加進對話開頭。</td>
+</tr>
+<tr>
+<td>additionalContext</td>
+<td>額外背景說明</td>
+<td>hook 回傳的 JSON 欄位，裡面的文字會加進 Claude 讀到的內容。</td>
+</tr>
+<tr>
+<td>output style</td>
+<td>輸出風格</td>
+<td>Claude Code 調整回覆方式的設定；和用 hook 加指示是兩種不同做法。</td>
+</tr>
+<tr>
+<td>mod</td>
+<td>模組外掛</td>
+<td>Claude App 的一種 plugin，hook 用 TypeScript 函式寫在 Claude Code 內部執行，可以畫面板、改提示詞、註冊指令與工具。</td>
+</tr>
+<tr>
+<td>command hook／function hook</td>
+<td>指令式／函式式鉤子</td>
+<td>前者是外部程式（一般 plugin 和 <code>settings.json</code> 用的），後者是 mod 用的 TypeScript 函式。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<h3>暫時關掉 <code>explanatory-zh</code></h3>
+<ol>
+<li>打開 <code>C:\Users\&lt;user&gt;\.claude\settings.json</code>。</li>
+<li>把 <code>"explanatory-zh@&lt;user&gt;-local": true</code> 改成 <code>false</code>。</li>
+<li>開新對話才會生效，目前的對話不受影響（指示已經在開頭加進去了）。</li>
+</ol>
+<h3>修改說明的格式或重點</h3>
+<ol>
+<li>改 <code>C:\Users\&lt;user&gt;\.claude\local-plugins\plugins\explanatory-zh\hooks\session_start.py</code> 裡的 <code>INSTRUCTIONS</code> 文字。</li>
+<li>實際執行的是快取 <code>~/.claude/plugins/cache/&lt;user&gt;-local/explanatory-zh/0.1.0/</code> 裡那份，改完原始檔可能要更新或重新安裝外掛才會生效（未實測）。</li>
+<li>開新對話確認新的格式有出現。</li>
+</ol>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart TD
+  A[開新對話] --&gt; B[Claude Code 觸發 SessionStart 事件]
+  B --&gt; C[執行 explanatory-zh 的 session_start.py]
+  C --&gt; D[回傳 additionalContext：邊做邊解釋指示]
+  D --&gt; E[Claude 在對話開頭讀到指示]
+  E --&gt; F[寫程式時附上 ★ 說明區塊&lt;br&gt;只在對話中]
+  F --&gt; G{到了檢查時機&lt;br&gt;且有對應筆記？}
+  G -- 是 --&gt; H[learning-notes 改寫成筆記內容]
+  G -- 全新主題 --&gt; I[直接新建筆記]
+</code></pre>
+<p><em>圖說：</em> 上半段是 plugin 裡的 hook 怎麼讓 Claude 開始寫說明區塊；下半段是說明區塊的內容怎麼變成筆記。說明區塊本身停在對話裡，寫進筆記的是 <code>learning-notes</code> 依自己的格式改寫過的版本。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>看到「Claude 每次都會做某件事」，先想是不是 hook</strong>：skill 要 Claude 判斷才會用，不會每次都出現；每個對話都固定出現的行為，多半是 SessionStart hook 或 <code>CLAUDE.md</code> 的規則。</li>
+<li><strong>查來源的方法</strong>：在 <code>~/.claude</code> 底下用 grep 搜那段行為的關鍵字（這次搜「邊做邊解釋」），就能找到是哪個外掛的哪個檔案。</li>
+<li><strong>Connector 和本機 MCP server 不是同一件事</strong>：對話中一開始把 <code>local-toolbox</code> 列在「連結器（Connector）／MCP」同一格。精確說法是：<code>local-toolbox</code> 是本機 MCP server；Connector 專指 claude.ai 帳號層級接上遠端 MCP server 的方式。詳見 <a href="../../../notes/mcp/MCP-%E5%9F%BA%E7%A4%8E-Server-%E7%94%A8%E6%88%B6%E7%AB%AF%E8%88%87-Connector/" rel="noopener">MCP 基礎</a>。</li>
+<li><strong>改規則或外掛都要開新對話才生效</strong>：hook 和 <code>CLAUDE.md</code> 都是在對話開頭載入，對話進行中改了不會回頭套用。</li>
+<li>本筆記關於 plugin 能包哪些元件、hook 事件名稱的說法，來自 Claude 在對話中的解釋，沒有另外對照官方文件；<code>explanatory-zh</code> 的檔案結構和內容則是實際查看檔案確認的。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Claude-Code-hook-%E7%B5%90%E6%9D%9F%E7%A2%BC%E8%88%87-Stop-hook-%E5%AF%A6%E6%B8%AC/" rel="noopener">Claude Code hook 結束碼與 Stop hook 實測</a>：exit code 約定與 Stop hook 實測</li>
+<li><a href="../../../notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D/" rel="noopener">Claude Skill 載入與可見範圍</a>：skill 在哪些環境看得到、什麼時候載入</li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%AC%8A%E9%99%90%E8%A6%8F%E5%89%87-deny-ask-%E8%88%87%E8%87%AA%E5%8B%95%E6%A8%A1%E5%BC%8F/" rel="noopener">Claude Code 權限規則：deny、ask 與自動模式</a>：直接寫在 <code>settings.json</code> 的 PreToolUse hook（<code>custom-hook.py</code>）實例</li>
+<li><a href="../../../notes/claude/learning-notes-Skill-%E8%A8%AD%E8%A8%88%E7%B4%80%E9%8C%84/" rel="noopener">learning-notes Skill 設計紀錄</a>：說明區塊的內容怎麼被整理成筆記</li>
+<li><a href="../../../notes/mcp/Tool-%E8%88%87-Skill-%E7%9A%84%E5%88%86%E5%B7%A5/" rel="noopener">Tool 與 Skill 的分工</a>：tool 和 skill 各負責什麼</li>
+<li><a href="../../../notes/mcp/MCP-%E5%9F%BA%E7%A4%8E-Server-%E7%94%A8%E6%88%B6%E7%AB%AF%E8%88%87-Connector/" rel="noopener">MCP 基礎：Server、用戶端與 Connector</a>：MCP server 和 Connector 的差別</li>
+<li><a href="../../../notes/claude/Claude-%E6%A1%8C%E9%9D%A2%E7%89%88-11-%E9%A0%85%E6%9B%B4%E6%96%B0-session-%E7%AE%A1%E7%90%86-Artifacts-%E8%88%87-Mods/" rel="noopener">Claude 桌面版 11 項更新：session 管理、Artifacts 與 Mods</a>：影片介紹的 mods 與桌面版 session 管理更新</li>
+<li><a href="../../../notes/claude/Claude-Code-plugin-%E7%9A%84-userConfig-%E8%A8%AD%E5%AE%9A%E5%80%BC%E8%88%87%E4%BB%A3%E6%8F%9B%E8%A6%8F%E5%89%87/" rel="noopener">Claude Code plugin 的 userConfig：設定值與代換規則</a>：自己寫 plugin 時怎麼讓使用者填設定、值被代換到哪裡</li>
+<li><a href="../../../notes/claude/%E6%8A%8A%E5%80%8B%E4%BA%BA-skill-%E5%81%9A%E6%88%90%E5%8F%AF%E5%88%86%E4%BA%AB%E7%9A%84-plugin-%E5%81%9A%E6%B3%95%E8%88%87%E6%B8%AC%E8%A9%A6/" rel="noopener">把個人 skill 做成可分享的 plugin：做法與測試</a>：把 skill 包成可分享 plugin 的實例</li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%96%9C%E7%B7%9A%E6%8C%87%E4%BB%A4%E5%8F%83%E6%95%B8%E7%B8%BD%E8%A1%A8/" rel="noopener">Claude Code 斜線指令參數總表（v2.1.309 時點）</a></li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%96%9C%E7%B7%9A%E6%8C%87%E4%BB%A4%E7%9A%84%E5%8F%83%E6%95%B8-%E6%80%8E%E9%BA%BC%E6%9F%A5-doctor-prompt-audit/" rel="noopener">Claude Code 斜線指令的參數：怎麼查（以 /doctor prompt-audit 為例）</a></li>
+<li><a href="../../../notes/claude/Claude-%E5%B0%8D%E8%A9%B1%E8%88%87-Code-%E7%9A%84%E5%88%86%E5%B7%A5-%E8%A8%98%E6%86%B6%E8%88%87%E6%AC%8A%E9%99%90%E4%B8%8D%E5%85%B1%E7%94%A8/" rel="noopener">Claude 對話與 Code 的分工：記憶與權限為什麼不共用</a></li>
+<li><a href="../../../notes/line/LINE-Developers-%E5%B8%B3%E8%99%9F%E6%9E%B6%E6%A7%8B-%E5%95%86%E7%94%A8ID-Provider-%E8%88%87-Channel/" rel="noopener">LINE Developers 帳號架構：商用 ID、Provider 與 Channel</a></li>
+<li><a href="../../../notes/claude/Claude-Code-skill-%E5%81%9C%E7%94%A8%E8%88%87%E9%9A%B1%E8%97%8F-skillOverrides-%E8%88%87-disable-model-invocation/" rel="noopener">Claude Code skill 停用與隱藏：skillOverrides 與 disable-model-invocation</a>：停用或隱藏 skill 的設定；plugin 的 skill 不受 <code>skillOverrides</code> 管</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-23：相關筆記加上「skill 停用與隱藏」的連結</li>
+<li>2026-11-14：相關筆記補上兩則 plugin 製作筆記的連結</li>
+<li>2026-11-07：全新主題改成直接新建；檢查筆記時要逐一看過說明區塊</li>
+<li>2026-10-29：補「plugin 會不會自己判斷」「mod 和一般 plugin 的差別」「explanatory-zh 改用 mod 寫會怎樣」（來源：後續 Claude 對話，查 <code>plugin-authoring</code> skill 說明）</li>
+<li>2026-10-29：建立（來源：Claude 對話（標題未公開），並實際查看 <code>explanatory-zh</code> 外掛檔案）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

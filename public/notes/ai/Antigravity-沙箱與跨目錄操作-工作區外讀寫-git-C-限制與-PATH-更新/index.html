@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antigravity 沙箱與跨目錄操作：工作區外讀寫、git -C 限制與 PATH 更新｜WhoTiger</title>
+<meta name="description" content="在 Antigravity 開啟專案工作區時，內建讀寫工具可操作工作區外的知識庫檔案，但預設終端機沙箱會擋下 git -C &lt;工作區外路徑&gt;（含內部呼叫 git 的檢查腳本），需改用沙箱外單一指令核准執行。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
+<h1>Antigravity 沙箱與跨目錄操作：工作區外讀寫、git -C 限制與 PATH 更新</h1>
+<div class="meta">AI・建立 2026-12-01</div>
+<div class="tags"><span>#antigravity</span><span>#sandbox</span><span>#git</span><span>#powershell</span><span>#windows</span><span>#知識庫</span></div>
+<div class="summary">在 Antigravity 開啟專案工作區時，內建讀寫工具可操作工作區外的知識庫檔案，但預設終端機沙箱會擋下 <code>git -C &lt;工作區外路徑&gt;</code>（含內部呼叫 git 的檢查腳本），需改用沙箱外單一指令核准執行。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>預設沙箱對「工作區外資料夾」各操作的實際差異</h3>
+<p>當 Antigravity 開啟的工作區在 <code>C:\temp\&lt;workspace&gt;</code>，卻需要跨目錄存取位於 <code>C:\Projects\&lt;project&gt;</code> 的個人知識庫時，內建檔案工具與終端機預設沙箱（Standard Sandbox，<code>BypassSandbox: false</code>）的實際表現不同（2026-12-01 Windows 11 實測）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>操作方式</th>
+<th>實際執行的動作</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>內建檔案工具（<code>read_file</code>、<code>write_file</code>、<code>edit_file</code>）</td>
+<td>直接以絕對路徑讀寫 <code>C:\Projects\&lt;project&gt;\...</code></td>
+<td><strong>成功</strong>（不經過終端機 shell，同時避開 Windows 終端機預設非 UTF-8 的編碼問題）</td>
+</tr>
+<tr>
+<td>預設沙箱 <code>run_command</code>（<code>pwsh</code>）</td>
+<td><code>Get-ChildItem "C:\Projects\&lt;project&gt;\records" -Name</code></td>
+<td><strong>成功</strong>列出工作區外子目錄</td>
+</tr>
+<tr>
+<td>預設沙箱 <code>run_command</code>（<code>pwsh</code>）</td>
+<td><code>python "C:/Projects/&lt;project&gt;/_tools/check_kb.py"</code></td>
+<td>Python 成功讀入腳本，但腳本內部執行 <code>git -C C:\Projects\&lt;project&gt; ... ls-files</code> 時<strong>失敗</strong>（結束碼 128）</td>
+</tr>
+<tr>
+<td>預設沙箱 <code>run_command</code>（<code>pwsh</code>）</td>
+<td><code>git -C "C:/Projects/&lt;project&gt;" log -n 5 --oneline</code></td>
+<td><strong>失敗</strong>：<code>fatal: cannot change to 'C:/Projects/&lt;project&gt;': Permission denied</code></td>
+</tr>
+<tr>
+<td>預設沙箱 <code>run_command</code>（<code>pwsh</code>）</td>
+<td>對工作區內執行 <code>gitleaks ... --redact</code></td>
+<td><strong>成功</strong>（純離線檔案掃描可在預設沙箱直接完成）</td>
+</tr>
+<tr>
+<td>預設沙箱 <code>run_command</code>（<code>pwsh</code>）</td>
+<td>執行 <code>semgrep --version</code></td>
+<td><strong>失敗</strong>：<code>Unix.Unix_error(Unix.EACCES, "socketpair", "")</code>（底層 <code>semgrep-core</code> 建立內部通訊 socket 被無網路沙箱阻擋，需改用 <code>BypassSandbox: true</code>）</td>
+</tr>
+<tr>
+<td>沙箱外 <code>run_command</code>（<code>BypassSandbox: true</code>，經使用者核准）</td>
+<td><code>git -C C:/Projects/&lt;project&gt; status</code>／<code>log</code>／<code>commit</code>、<code>check_kb.py</code> 及 <code>semgrep</code></td>
+<td><strong>成功</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>關鍵差別在於：<strong>預設沙箱在這個環境下沒有擋住直接以完整路徑讀檔，但擋住了子程序將工作目錄切換（<code>chdir</code>／<code>git -C</code>）到工作區以外的資料夾</strong>。因此只要腳本（如 <code>check_kb.py</code>）內部有 <code>git -C &lt;知識庫根目錄&gt;</code>，在預設沙箱就會因為 git 無法切換目錄而報結束碼 128。</p>
+<p>另外，預設沙箱內每次執行 <code>pwsh</code> 指令，輸出第一行都會固定出現：</p>
+<pre><code class="language-text">嘗試在 'FileSystem' 提供者上執行 InitializDefaultDrives 作業失敗。
+</code></pre>
+<p>（訊息原文即少一個 <code>e</code>。）這行訊息不影響後續指令執行與結束碼（仍為 0），判讀輸出時直接略過即可。這個訊息加上「可讀外部路徑、但不能切換工作目錄到外部」的現象，與 Windows 程序隔離容器的行為吻合（底層是否與其他工具共用同一種 Windows 沙箱機制未查證）。</p>
+<h3>對話中途在外部安裝工具與 <code>PATH</code> 生效時機</h3>
+<p>本次審查開始時，在 Antigravity 內以 <code>Get-Command</code> 檢查 <code>semgrep</code>、<code>gitleaks</code>、<code>osv-scanner</code>、<code>trivy</code> 皆顯示 <code>MISSING</code>。使用者隨後在外部建立套件管理流程並安裝四套工具：</p>
+<ul>
+<li><code>gitleaks</code>、<code>osv-scanner</code>、<code>trivy</code> 裝在 <code>C:\Users\&lt;user&gt;\scoop\shims\</code></li>
+<li><code>semgrep</code> 透過 <code>uv tool</code> 裝在 <code>C:\Users\&lt;user&gt;\.local\bin\semgrep.exe</code></li>
+</ul>
+<p>Antigravity 服務重啟後，再跑一次 <code>Get-Command</code> 四者皆能直接定位。一般而言，若安裝位置原本已在 Antigravity 啟動時的 <code>PATH</code> 內（如既有的 <code>scoop\shims</code>），執行檔放進去後就能找到；若安裝器剛把新路徑加入使用者環境變數，舊行程不會自動重讀環境變數，重啟服務是最穩的做法（本次重啟前 <code>.local\bin</code> 是否已在舊 <code>PATH</code> 內未單獨分離測試）。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Standard Sandbox</td>
+<td>Antigravity 預設沙箱</td>
+<td>Antigravity <code>run_command</code> 預設啟用的隔離模式（<code>BypassSandbox: false</code>），無網路存取權，且不能用 <code>git -C</code> 切換到工作區以外的資料夾。</td>
+</tr>
+<tr>
+<td><code>BypassSandbox</code></td>
+<td>沙箱外執行參數</td>
+<td>Antigravity <code>run_command</code> 的布林參數；設為 <code>true</code> 時需經使用者核准才會在沙箱外執行，用於網路連線或跨工作區 <code>git -C</code> 操作。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p>在 Antigravity 開啟專案工作區時，跨目錄更新 <code>C:\Projects\&lt;project&gt;</code> 並完成檢查與 commit 的步驟：</p>
+<ol>
+<li><strong>讀寫知識庫檔案一律走內建檔案工具</strong>：用 <code>read_file</code>、<code>write_file</code>、<code>edit_file</code> 直接操作 <code>C:\Projects\&lt;project&gt;</code> 下的 Markdown 檔，不用終端機重導向寫中文檔。</li>
+<li><strong>先 <code>git add -A</code> 暫存新檔（單純指令以利前置詞核准）</strong>：<code>check_kb.py</code> 靠 <code>git ls-files</code> 取得檔案清單，若新建的筆記或紀錄尚未加入暫存區，<code>index.md</code> 與 <code>progress.md</code> 指向新檔的連結會被誤判為壞連結；避免用 <code>;</code>、<code>&amp;&amp;</code> 或變數串成單行。<pre><code class="language-powershell">git -C C:/Projects/&lt;project&gt; add -A
+</code></pre>
+</li>
+<li><strong>執行 <code>check_kb.py</code> 時申請沙箱外執行</strong>：因 <code>check_kb.py</code> 內部呼叫 <code>git -C</code>，需設 <code>BypassSandbox: true</code>，並用 <code>-X utf8</code> 確保 UTF-8 輸出。<pre><code class="language-powershell">python -X utf8 C:/Projects/&lt;project&gt;/_tools/check_kb.py
+</code></pre>
+</li>
+<li><strong>檢查通過後執行本機 <code>git commit</code></strong>：<pre><code class="language-powershell">git -C C:/Projects/&lt;project&gt; commit -m "紀錄：新增「&lt;標題&gt;」；筆記：新增「&lt;標題&gt;」"
+</code></pre>
+</li>
+</ol>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart TD
+  A[Antigravity 目前工作區：專案資料夾] --&gt; B{要對工作區外的知識庫做什麼？}
+  B --&gt;|讀寫 Markdown 筆記與紀錄| C[直接用 read_file / write_file / edit_file]
+  C --&gt; D[成功寫入 UTF-8 檔案]
+  B --&gt;|跑 check_kb.py 或 git add / commit| E{是否在預設沙箱執行？}
+  E --&gt;|BypassSandbox: false| F[git -C 切換目錄遭拒 Permission denied 結束碼 128]
+  E --&gt;|BypassSandbox: true 經使用者核准| G[單獨執行 python -X utf8 check_kb.py 與 git -C 指令]
+  G --&gt; H[檢查通過並完成本機 commit]
+</code></pre>
+<p><em>圖說：</em> 在專案工作區跨目錄維護知識庫時，檔案讀寫直接走內建檔案工具即可；只有會觸發 <code>git -C &lt;工作區外路徑&gt;</code> 的一致性檢查腳本與 git 版控指令會被預設沙箱擋下，才需要單獨透過 <code>BypassSandbox: true</code> 請使用者核准執行。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>不要因為腳本是 Python 就以為不會踩到 git 目錄限制。</strong> <code>check_kb.py</code> 看起來只是讀檔檢查，但它靠 <code>git -C ... ls-files</code> 取得追蹤清單，所以在預設沙箱一樣會死在 <code>git -C</code> 這一步。</li>
+<li><strong>用 <code>python -X utf8</code> 取代用 <code>;</code> 串接環境變數（補充，非來源內容）。</strong> 在 Antigravity 裡若寫 <code>$env:PYTHONUTF8 = '1'; python ...</code>，因為含分號與變數，無法套用單純的執行檔前置詞核准；Python 3.7+ 內建的 <code>-X utf8</code> 旗標效果等同 <code>PYTHONUTF8=1</code>，能維持單一指令形式。（註：Semgrep 等外部命令列工具本身不是用 <code>python -X utf8</code> 啟動時，仍照〈<a href="../../../notes/security/%E5%AE%89%E5%85%A8%E6%8E%83%E6%8F%8F%E5%9B%9B%E5%B7%A5%E5%85%B7-%E5%AE%89%E8%A3%9D%E8%88%87%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%BD%BF%E7%94%A8%E6%B3%A8%E6%84%8F/" rel="noopener">安全掃描四工具：安裝與第一次使用注意</a>〉設定 <code>$env:PYTHONUTF8 = '1'</code>。）</li>
+<li><strong>AI 對 Windows 套件支援度的既定印象要先查本機現況。</strong> 本次對話初期 AI 憑舊印象提醒「Semgrep 在原生 Windows 支援有限，多半要 WSL 或 <code>pip</code>」，實際上使用者用 <code>uv tool install semgrep</code> 就能裝進獨立環境並產生 <code>semgrep.exe</code>。涉及安裝方式時應先查證套件來源與本機慣例，不直接憑記憶下結論。</li>
+<li><strong>驗證本機未封裝擴充功能時，複製安裝來源副本進工作區比對即可。</strong> 審查瀏覽器擴充功能不需要、也不應該去讀使用者的私人 Chrome 設定檔資料夾；請使用者把當初下載的 <code>.zip</code> 與未封裝資料夾複製一份到工作區子目錄（如 <code>local-violentmonkey\</code>），就能在不越界的前提下和 GitHub 官方 Release 逐檔核對 SHA-256。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/security/%E5%AE%89%E5%85%A8%E6%8E%83%E6%8F%8F%E5%9B%9B%E5%B7%A5%E5%85%B7-%E5%AE%89%E8%A3%9D%E8%88%87%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%BD%BF%E7%94%A8%E6%B3%A8%E6%84%8F/" rel="noopener">安全掃描四工具：安裝與第一次使用注意</a>：同日安裝 Semgrep、Gitleaks、OSV-Scanner、Trivy 的方式與 <code>PYTHONUTF8</code> 注意事項</li>
+<li><a href="../../../notes/security/UserScript-%E8%88%87%E6%93%B4%E5%85%85%E5%8A%9F%E8%83%BD%E9%9D%9C%E6%85%8B%E5%AF%A9%E6%9F%A5-MV3-%E6%B3%A8%E5%85%A5%E4%B8%96%E7%95%8C-%E4%BE%9B%E6%87%89%E9%8F%88%E8%88%87%E6%AC%8A%E9%99%90%E9%82%8A%E7%95%8C/" rel="noopener">UserScript 與擴充功能靜態審查：MV3 注入世界、供應鏈與權限邊界</a>：本次安全審查的技術發現與靜態檢核要點</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-01：建立（來源：Antigravity 對話（標題未公開））</li>
+<li>2026-12-01：補充預設沙箱執行 Gitleaks 與 Semgrep（<code>socketpair</code> 遭拒）之實測差異，並新增相關筆記連結</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/Antigravity-%E6%B2%99%E7%AE%B1%E8%88%87%E8%B7%A8%E7%9B%AE%E9%8C%84%E6%93%8D%E4%BD%9C-%E5%B7%A5%E4%BD%9C%E5%8D%80%E5%A4%96%E8%AE%80%E5%AF%AB-git-C-%E9%99%90%E5%88%B6%E8%88%87-PATH-%E6%9B%B4%E6%96%B0.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

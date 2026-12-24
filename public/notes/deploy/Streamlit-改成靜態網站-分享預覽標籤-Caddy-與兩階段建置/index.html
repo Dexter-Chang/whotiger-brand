@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streamlit 改成靜態網站：分享預覽標籤、Caddy 與兩階段建置｜WhoTiger</title>
+<meta name="description" content="個人網站從 Streamlit 改成「Python 建置腳本產生 HTML、Caddy 送靜態檔」，解決分享預覽只顯示「Streamlit」和開啟先白畫面的問題，改版也更自由。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#deploy">部署</a></div>
+<h1>Streamlit 改成靜態網站：分享預覽標籤、Caddy 與兩階段建置</h1>
+<div class="meta">部署・建立 2026-12-09</div>
+<div class="tags"><span>#靜態網站</span><span>#streamlit</span><span>#caddy</span><span>#docker</span><span>#open-graph</span><span>#csp</span><span>#railway</span></div>
+<div class="summary">個人網站從 Streamlit 改成「Python 建置腳本產生 HTML、Caddy 送靜態檔」，解決分享預覽只顯示「Streamlit」和開啟先白畫面的問題，改版也更自由。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>The Open Graph protocol</td>
+<td>2026-12-09</td>
+<td><a href="https://ogp.me/" rel="noopener">ogp.me</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Caddyfile 概念與指令</td>
+<td>2026-12-09</td>
+<td><a href="https://caddyserver.com/docs/caddyfile/concepts" rel="noopener">Concepts</a>・<a href="https://caddyserver.com/docs/caddyfile/directives" rel="noopener">Directives</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Docker 多階段建置</td>
+<td>2026-12-09</td>
+<td><a href="https://docs.docker.com/build/building/multi-stage/" rel="noopener">Multi-stage builds</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Railway 部署、健康檢查、環境變數</td>
+<td>2026-12-09</td>
+<td><a href="https://docs.railway.com/reference/deployments" rel="noopener">Deployments</a>・<a href="https://docs.railway.com/guides/healthchecks" rel="noopener">Healthchecks</a>・<a href="https://docs.railway.com/reference/variables" rel="noopener">Variables</a>・<a href="https://docs.railway.com/reference/config-as-code" rel="noopener">Config as Code</a>・<a href="https://docs.railway.com/guides/logs" rel="noopener">Logs</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>實作在 <code>C:\Projects\&lt;project&gt;</code>（commit <code>ab5e323</code>）。</p>
+<h2>核心觀念</h2>
+<h3>為什麼 Streamlit 不適合當個人網站門面</h3>
+<ul>
+<li><strong>分享預覽抓不到內容</strong>：104、LinkedIn、LINE 產生連結預覽時，只讀網頁<strong>原始碼</strong>的 <code>&lt;title&gt;</code> 和 <code>og:</code> 標籤，不會執行 JavaScript。Streamlit 的原始碼只有 <code>&lt;title&gt;Streamlit&lt;/title&gt;</code>，內容是載入後才用 JavaScript 畫出來的，所以預覽永遠是「Streamlit」。用 <code>curl</code> 看原始碼就能確認。</li>
+<li><strong>開啟先白畫面</strong>：每個訪客連進來，伺服器要先跑 Python、再把畫面送到瀏覽器組起來。</li>
+<li><strong>版面受限、怕升版</strong>：版面是 Streamlit 元件排的，要改樣子只能用 CSS 硬蓋，Streamlit 一改內部結構就可能壞掉。</li>
+</ul>
+<h3>靜態網站產生器的做法：內容與版面分開</h3>
+<ul>
+<li><strong>內容</strong>：<code>content/site_content.py</code>（首頁文字）和 <code>content/notes/*.md</code>（筆記）。</li>
+<li><strong>版面</strong>：<code>scripts/build_site.py</code>（HTML 樣板）和 <code>web/style.css</code>。</li>
+<li><strong>建置</strong>：腳本把兩者組成一頁頁完整的 HTML，放進 <code>dist/</code>。伺服器只負責送檔案，不跑任何程式。</li>
+<li>以後改版只換版面，內容不動；改字只改內容，版面不動。</li>
+</ul>
+<h3>分享預覽標籤（Open Graph）</h3>
+<p>每頁 <code>&lt;head&gt;</code> 放這幾個標籤，連結預覽就有標題、描述和圖：</p>
+<pre><code class="language-html">&lt;meta name="description" content="嗨，我是 Dexter。這裡放著我做過的作品和一些筆記。"&gt;
+&lt;meta property="og:title" content="Dexter Chang｜AI 應用與自動化"&gt;
+&lt;meta property="og:description" content="…"&gt;
+&lt;meta property="og:image" content="https://dexter.whotiger.com/assets/og-image.png"&gt;
+&lt;meta property="og:url" content="https://dexter.whotiger.com/"&gt;
+&lt;meta name="twitter:card" content="summary_large_image"&gt;
+</code></pre>
+<ul>
+<li><code>og:image</code> 要寫<strong>完整網址</strong>（含 https），相對路徑抓不到。</li>
+<li>預覽圖用 1200×630 是常見建議尺寸（未查證各平台官方規格）。這次用 Pillow 從照片產生，腳本是 <code>scripts/make_share_images.py</code>。</li>
+<li>每篇筆記各自一頁、各自有標題和描述，分享單篇文章時預覽才會是那篇的內容。這也是筆記做成獨立頁、不做成同頁展開的原因。</li>
+<li>平台會快取預覽，改了標籤後舊連結可能還顯示舊內容（補充，非來源內容）。</li>
+</ul>
+<h3>兩階段 Dockerfile（multi-stage build）</h3>
+<pre><code class="language-dockerfile">FROM python:3.12-slim AS build
+COPY requirements-build.txt ./
+RUN pip install --no-cache-dir -r requirements-build.txt
+COPY content ./content
+COPY scripts/build_site.py ./scripts/build_site.py
+COPY web ./web
+COPY public ./public
+RUN python scripts/build_site.py
+
+FROM caddy:2.10-alpine
+ENV PORT=8501
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /app/build/redirects.caddy /etc/caddy/redirects.caddy
+COPY --from=build /app/dist /srv
+</code></pre>
+<ul>
+<li>第一階段用 Python 產生 HTML，第二階段只複製產物 <code>dist/</code>，最後的映像檔裡沒有 Python。</li>
+<li><code>dist/</code> 不進 git，每次部署都重新產生，避免「改了內容忘了重新建置」。</li>
+<li>建置用套件固定版本（<code>markdown==3.11.4</code>），記取 <a href="../../../notes/python/pandas-3-%E5%AD%97%E4%B8%B2%E6%AC%84%E4%BD%8D%E7%9A%84%E7%BC%BA%E5%80%BC%E8%AE%8A-NaN-not-%E5%88%A4%E6%96%B7%E5%A4%B1%E6%95%88/" rel="noopener">pandas 3 的教訓</a>：只寫下限，主版本一升行為可能就變了。</li>
+</ul>
+<h3>Caddy 是什麼、為什麼需要它</h3>
+<ul>
+<li><strong>Caddy 是網頁伺服器</strong>：一直開著、聽某個埠號，瀏覽器來要 <code>/</code> 就送 <code>index.html</code>，來要 <code>/assets/style.css</code> 就送 CSS 檔。同類的程式有 nginx、Apache。</li>
+<li><strong>為什麼需要</strong>：靜態網站產生出來的只是一堆檔案，檔案自己不會回應瀏覽器。Streamlit 版的這個角色由 Streamlit 自己兼任，現在網頁事先產生好了，只需要一個專門送檔案的伺服器。</li>
+<li><strong>「產生網頁」和「送出網頁」分開</strong>：Python 建置腳本只在部署時跑一次，負責產生網頁；Caddy 一直開著，負責送出網頁。訪客連進來時完全不用跑 Python。</li>
+<li><strong>選 Caddy 而不是 nginx 的原因</strong>：設定短（整份約 30 行）、<code>{$PORT}</code> 直接讀環境變數（nginx 要靠樣板替換），有官方小型 Docker 映像檔。</li>
+<li><strong>招牌功能是自動申請 HTTPS 憑證</strong>：這裡用不到，因為 Railway 在前面處理 HTTPS，所以關掉 <code>auto_https</code>。若搬到沒有前置代理的主機，可以打開讓 Caddy 自己申請憑證（補充，非來源內容）。</li>
+<li><strong>平常幾乎不用碰</strong>：改文字、加筆記、改樣式都不動 Caddy。只有新增轉址、改資安規則（例如以後要用 JavaScript）、改暫存時間時才改 <code>Caddyfile</code>。</li>
+</ul>
+<p>請求的路線：</p>
+<pre><code>瀏覽器 → Railway（HTTPS 憑證）→ 容器裡的 Caddy（聽 PORT）→ /srv 裡的網頁檔
+</code></pre>
+<h3>每次 push 後發生什麼事：Caddy 也一起換新</h3>
+<p>常見的誤解是「網頁重新產生，Caddy 是另一個一直開著的容器」。實際上 <strong>Caddy 和網頁在同一個容器裡，每次部署整組換新</strong>：</p>
+<ol>
+<li>push 到 GitHub，Railway 收到通知開始建新版本。</li>
+<li>Dockerfile 第一階段：在暫時的 Python 環境跑 <code>build_site.py</code>，產生網頁與轉址規則。這一階段建完就丟掉，Python 不會留在成品裡。</li>
+<li>第二階段：把新網頁、<code>Caddyfile</code>、Caddy 程式本身打包成一個新的映像檔。</li>
+<li>Railway 用新映像檔啟動新容器。新部署變成「Active」後，舊部署收到停止訊號（SIGTERM）並移除。什麼時候算 Active，要看有沒有設健康檢查（見下一節）。</li>
+</ol>
+<h4>新舊版本怎麼切換（2026-12-09 查證 Railway 官方文件）</h4>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>情況</th>
+<th>新部署何時算 Active</th>
+<th>切換時會不會中斷</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>有設健康檢查（Healthcheck Path）</strong></td>
+<td>Railway 反覆打這個網址，收到 2xx 回應才切換；等不到就算部署失敗（預設等 300 秒）</td>
+<td>官方說可保證零停機：新版通過檢查前，舊版繼續服務</td>
+</tr>
+<tr>
+<td><strong>沒設健康檢查</strong></td>
+<td>容器一啟動就標成 Active</td>
+<td>官方沒有保證零停機；容器啟動到程式真的能回應之間，可能有很短的空檔</td>
+</tr>
+<tr>
+<td>服務有掛磁碟（volume）</td>
+<td>—</td>
+<td>官方說即使有健康檢查也會短暫中斷（同一磁碟不能同時給兩個部署用）</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>兩個可調的環境變數，<strong>預設都是 0</strong>：
+<ul>
+<li><code>RAILWAY_DEPLOYMENT_OVERLAP_SECONDS</code>：新舊部署同時存在的秒數。</li>
+<li><code>RAILWAY_DEPLOYMENT_DRAINING_SECONDS</code>：舊部署收到 SIGTERM 後，還有幾秒可以把手上的請求處理完，時間到才被強制結束（SIGKILL）。</li>
+</ul>
+</li>
+<li>健康檢查只在部署當下用，<strong>上線後 Railway 不會持續用它監控網站</strong>。</li>
+<li>健康檢查的請求來自 <code>healthcheck.railway.app</code>；有檢查 Host 的程式要允許這個主機名，否則會失敗。</li>
+<li>這個網站的情況（補充，非來源內容）：Caddy 啟動不到 1 秒、沒有磁碟，就算沒設健康檢查，空檔也非常短。想更穩，可在 Railway 服務設定的 Healthcheck Path 填 <code>/</code>（首頁回 200 就算通過），目前是否已設定未確認。</li>
+<li><strong>設定位置</strong>：Railway 服務的 Settings 裡的 Healthcheck Path 欄位（官方只寫「在服務設定裡輸入健康檢查網址」，沒寫確切區塊名稱）。部署開始時才會讀這個值，所以改完要等下一次部署才生效。</li>
+<li>也可以寫在 repo 的 <code>railway.json</code>：<code>{"deploy": {"healthcheckPath": "/"}}</code>，寫在檔案裡的值會蓋過後台設定。但官方已標示這種「Config as Code」寫法為 deprecated，建議用後台設定。</li>
+<li>Caddy 的站台位址寫成 <code>:{$PORT}</code>，不限主機名，所以來自 <code>healthcheck.railway.app</code> 的檢查請求能正常拿到首頁。</li>
+<li><strong>實測（2026-12-09 設 <code>/</code> 後重新部署）</strong>：Build Logs 顯示 <code>Path: /</code>、<code>Retry window: 5m0s</code>，接著第 1 次 <code>Attempt #1 failed with service unavailable</code>，約 4 秒後 <code>[1/1] Healthcheck succeeded!</code>，部署變成 Active。第一次失敗是因為新容器剛啟動、Caddy 還沒開始聽埠號，Railway 會在 5 分鐘內自動重試，這是正常現象，不代表設定有問題。健康檢查的詳細過程寫在 Build Logs；Deploy Logs 也有一行 <code>replica 1: healthcheck succeeded</code>。</li>
+<li><strong>Deploy Logs 出現一堆紅色 error，但其實沒出錯</strong>：Caddy 預設把自己的紀錄寫到 stderr，Railway 會把 stderr 的每一行都標成 error。這次啟動共 13 行，本機 <code>docker logs</code> 對照：10 行 info、3 行 warn（<code>admin endpoint disabled</code>，以及因為沒開 TLS 而出現的 <code>HTTP/2 skipped</code>、<code>HTTP/3 skipped</code>），全是預期中的訊息。看紀錄時要讀內容裡的 <code>level</code>，不要只看 Railway 的顏色。Railway 官方文件（<a href="https://docs.railway.com/guides/logs" rel="noopener">Logs</a>）寫明：stderr 一律轉成 error 並標紅、stdout 轉成 info；JSON 紀錄裡有 <code>level</code> 欄位時，照該欄位上色。官方沒寫 stderr 上的 JSON <code>level</code> 能不能蓋過 error，這次實測是不能（13 行 JSON 全被標成 error）。</li>
+<li><strong>修法</strong>：Dockerfile 的 <code>CMD</code> 改成 <code>["sh", "-c", "exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile 2&gt;&amp;1"]</code>，把 stderr 也導到 stdout，Railway 就改照 JSON 裡的 <code>level</code> 標示，真正的 error 仍是紅色（commit <code>3b7b568</code>）。
+<ul>
+<li>只在 Caddyfile 全域設定加 <code>log { output stdout }</code> 不夠：Caddy 讀到設定前的 6 行啟動訊息還是寫到 stderr。</li>
+<li>要加 <code>exec</code>：讓 Caddy 取代 sh 成為容器的 1 號程序，換版時 Railway 送的 SIGTERM 才會直接送到 Caddy。</li>
+</ul>
+</li>
+</ul>
+<p>這樣設計的好處：網頁、轉址規則和伺服器設定永遠是同一版，不會出現「網頁是新的、轉址還是舊的」；要退回舊版時，在 Railway 退回一次部署就整組回去。Caddy 版本與設定沒改時，每次重建出來的行為都一樣。</p>
+<pre><code class="language-mermaid">flowchart TD
+  A[本機修改後 git push] --&gt; B[Railway 收到 GitHub 通知]
+  B --&gt; C[第一階段：Python 跑 build_site.py&lt;br&gt;產生 dist/ 與 redirects.caddy]
+  C --&gt; D[第二階段：Caddy 映像檔&lt;br&gt;放入 Caddyfile、轉址規則、dist/]
+  D --&gt; E[啟動新容器：Caddy + 新網頁]
+  E --&gt; F[新部署 Active 後舊部署收到 SIGTERM 並移除&lt;br&gt;有健康檢查時要先回 2xx]
+</code></pre>
+<p><em>圖說：</em> 每次 push 都會重建整個容器；Python 只在第一階段出現，線上跑的只有 Caddy 和網頁檔。</p>
+<h3>Caddy 設定重點</h3>
+<pre><code class="language-caddyfile">{
+	admin off
+	auto_https off
+}
+:{$PORT:8501} {
+	root * /srv
+	encode zstd gzip
+	import /etc/caddy/redirects.caddy
+	file_server
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
+}
+</code></pre>
+<ul>
+<li><strong><code>{$PORT:8501}</code></strong>：Caddyfile 讀環境變數的寫法，冒號後面是預設值。Railway 用 <code>PORT</code> 告訴容器要聽哪個埠，HTTPS 由 Railway 前端處理，所以 Caddy 關掉自動 HTTPS（<code>auto_https off</code>）。</li>
+<li><strong>舊網址轉址</strong>：Streamlit 版的 <code>/notes?note=&lt;slug&gt;</code> 要對應到新的 <code>/notes/&lt;slug&gt;/</code>。轉址規則由建置腳本依「已發布的筆記」產生，寫成 <code>route { … }</code> 區塊：<code>route</code> 會照寫的順序比對，先比對帶 <code>note=</code> 參數的，最後才比對 <code>/notes</code> 本身。draft 筆記沒有規則，會落到最後的 <code>/notes</code> → <code>/#notes</code>。</li>
+<li>轉址目標可以帶 <code>#</code> 錨點（<code>/projects</code> → <code>/#work</code>），瀏覽器會跳到首頁的作品區。</li>
+<li>轉址規則檔放在 <code>/etc/caddy/</code>，不放在網站根目錄 <code>/srv</code>，訪客就讀不到。</li>
+</ul>
+<h3>CSP 會擋行內 style</h3>
+<p>這次 CSP 設成 <code>script-src 'none'</code>、<code>style-src 'self' https://fonts.googleapis.com</code>，沒有 <code>'unsafe-inline'</code>。所以 HTML 裡的 <code>style="..."</code> 屬性也會被瀏覽器忽略，樣式一律寫在 CSS 檔。實作時 404 頁有一個 <code>style="justify-content:flex-start"</code>，就是因此改成 class。CSP 本身見<a href="../../../notes/security/CSP-%E5%BC%B1%E9%BB%9E-%E7%BC%BA%E5%B0%91%E6%A8%99%E9%A0%AD%E8%88%87%E4%BD%BF%E7%94%A8%E4%B8%8D%E5%AE%89%E5%85%A8%E9%97%9C%E9%8D%B5%E5%AD%97%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">CSP 弱點</a>。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open Graph（og 標籤）</td>
+<td>分享預覽標籤</td>
+<td>寫在 <code>&lt;head&gt;</code> 的 <code>og:title</code>、<code>og:image</code> 等標籤，社群平台靠它產生連結預覽。</td>
+</tr>
+<tr>
+<td>static site generator</td>
+<td>靜態網站產生器</td>
+<td>把內容和樣板事先組成 HTML 檔，伺服器只送檔案、不執行程式。</td>
+</tr>
+<tr>
+<td>multi-stage build</td>
+<td>多階段建置</td>
+<td>Dockerfile 分好幾個 <code>FROM</code>，最後只留需要的產物，映像檔較小。</td>
+</tr>
+<tr>
+<td>Caddy</td>
+<td>Caddy 網頁伺服器</td>
+<td>設定簡單的網頁伺服器，這裡用來送靜態檔與處理轉址。</td>
+</tr>
+<tr>
+<td>301 轉址</td>
+<td>永久轉址</td>
+<td>告訴瀏覽器與搜尋引擎「這個網址永久搬到新位置」。</td>
+</tr>
+<tr>
+<td>Astro</td>
+<td>Astro 網站框架</td>
+<td>熱門的內容型網站框架，支援 Markdown 內容與元件化版面（補充，非來源內容）。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart LR
+  A[site_content.py&lt;br&gt;notes/*.md] --&gt; B[build_site.py]
+  C[web/style.css&lt;br&gt;public/ 圖片] --&gt; B
+  B --&gt; D[dist/ 靜態 HTML]
+  B --&gt; E[redirects.caddy]
+  D --&gt; F[Caddy 容器]
+  E --&gt; F
+  F --&gt; G[Railway&lt;br&gt;dexter.whotiger.com]
+</code></pre>
+<p><em>圖說：</em> 內容和版面在 Docker 第一階段由建置腳本組成 <code>dist/</code> 與轉址規則，第二階段交給 Caddy，部署到 Railway。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>判斷分享預覽有沒有問題，用 <code>curl</code> 看原始碼</strong>，不要看瀏覽器畫面：畫面是 JavaScript 跑完的結果，預覽機器人看不到。</li>
+<li><strong>靜態網站不會讓以後改版變難，反而更容易</strong>：版面完全自己控制，流行的設計（捲動動畫、卡片特效、作品篩選）都是 HTML/CSS 加少量 JavaScript。要用 JavaScript 時記得放寬 CSP。</li>
+<li><strong>建置腳本的極限</strong>：目前用 Python 字串拼 HTML，頁面少時夠用。之後要加作品詳細頁、文章分類或分頁時，改用 Astro 這類工具，<code>.md</code> 筆記可以直接搬過去（補充，非來源內容）。</li>
+<li>聯絡表單、留言、後台這類互動功能，靜態網站本身做不到，要另外接服務；這和用不用靜態網站無關，哪種架構都要另外處理。</li>
+<li>本機用 <code>docker run -e PORT=9123 -p 9123:9123</code> 模擬 Railway 指定埠號，轉址與 404 都能在本機測到。</li>
+<li>Docker Desktop 沒開時，<code>docker</code> 指令會出現 <code>failed to connect to the docker API … dockerDesktopLinuxEngine</code>，先啟動 Docker Desktop 即可。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/deploy/Railway-%E9%83%A8%E7%BD%B2-GitHub-%E8%87%AA%E5%8B%95%E9%83%A8%E7%BD%B2-Dockerfile-%E8%88%87%E8%87%AA%E8%A8%82%E7%B6%B2%E5%9F%9F/" rel="noopener">Railway 部署：GitHub 自動部署、Dockerfile 與自訂網域</a>：同一個網站的部署設定</li>
+<li><a href="../../../notes/security/CSP-%E5%BC%B1%E9%BB%9E-%E7%BC%BA%E5%B0%91%E6%A8%99%E9%A0%AD%E8%88%87%E4%BD%BF%E7%94%A8%E4%B8%8D%E5%AE%89%E5%85%A8%E9%97%9C%E9%8D%B5%E5%AD%97%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">CSP 弱點：缺少標頭與使用不安全關鍵字的差別</a>：CSP 的基本觀念</li>
+<li><a href="../../../notes/python/pandas-3-%E5%AD%97%E4%B8%B2%E6%AC%84%E4%BD%8D%E7%9A%84%E7%BC%BA%E5%80%BC%E8%AE%8A-NaN-not-%E5%88%A4%E6%96%B7%E5%A4%B1%E6%95%88/" rel="noopener">pandas 3 字串欄位的缺值變 NaN：not 判斷失效</a>：套件只寫下限的教訓</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-09：建立（來源：Claude 對話（標題未公開））</li>
+<li>2026-12-09：加入 Caddy 是什麼、為什麼需要、選它的原因，以及每次 push 後整個容器（含 Caddy）一起重建的流程（來源：同一個 Claude 對話）</li>
+<li>2026-12-09：補上 Railway 新舊部署切換的官方說明（健康檢查、Active 時機、OVERLAP／DRAINING 變數）（來源：Railway 官方文件）</li>
+<li>2026-12-09：補上 Healthcheck Path 的設定位置與 railway.json 寫法（來源：Railway 官方文件 Healthchecks、Config as Code）</li>
+<li>2026-12-09：加入 Healthcheck 實測紀錄（第一次 service unavailable、重試後成功）</li>
+<li>2026-12-09：更正健康檢查結果的位置（Deploy Logs 也有）；補上 Caddy 紀錄在 Railway 被標成 error 的原因</li>
+<li>2026-12-09：查證 Railway 紀錄等級的官方規則，補上把 Caddy 紀錄導到 stdout 的修法</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/deploy/Streamlit-%E6%94%B9%E6%88%90%E9%9D%9C%E6%85%8B%E7%B6%B2%E7%AB%99-%E5%88%86%E4%BA%AB%E9%A0%90%E8%A6%BD%E6%A8%99%E7%B1%A4-Caddy-%E8%88%87%E5%85%A9%E9%9A%8E%E6%AE%B5%E5%BB%BA%E7%BD%AE.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

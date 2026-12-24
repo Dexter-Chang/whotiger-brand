@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code skill 停用與隱藏：skillOverrides 與 disable-model-invocation｜WhoTiger</title>
+<meta name="description" content="Codex 的兩個 skill 開關在 Claude Code 都有對應：disable-model-invocation: true（不讓 Claude 自己選用）和 skillOverrides 設 &quot;off&quot;（整個停用）；實測 &quot;off&quot; 對雲端同步下來的 skill 也有效，清單會隱藏、硬呼叫會被擋。版本：Cl">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>Claude Code skill 停用與隱藏：skillOverrides 與 disable-model-invocation</h1>
+<div class="meta">Claude・建立 2026-11-23</div>
+<div class="tags"><span>#claude</span><span>#claude-code</span><span>#skill</span><span>#skillOverrides</span><span>#settings</span><span>#codex</span></div>
+<div class="summary">Codex 的兩個 skill 開關在 Claude Code 都有對應：<code>disable-model-invocation: true</code>（不讓 Claude 自己選用）和 <code>skillOverrides</code> 設 <code>"off"</code>（整個停用）；實測 <code>"off"</code> 對雲端同步下來的 skill 也有效，清單會隱藏、硬呼叫會被擋。<strong>版本：Claude Code 2.1.309，實測日 2026-11-23</strong>，官方改行為時以此為比對基準。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Claude Code 官方文件：Skills</td>
+<td>2026-11-23</td>
+<td><a href="https://code.claude.com/docs/en/skills" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Claude Code 官方文件：Settings</td>
+<td>2026-11-23</td>
+<td><a href="https://code.claude.com/docs/en/settings" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Claude Code 官方文件：Settings reference</td>
+<td>2026-11-23</td>
+<td><a href="https://code.claude.com/docs/en/settings-reference" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>本筆記沒有另存對話原文。實測的設定與工具回傳的錯誤訊息都記在下方「實測紀錄」。</p>
+<p><strong>文件讀取範圍的限制：</strong> 抓取工具對長頁面只讀到前段原文，<code>skillOverrides</code> 與 <code>Skill(名稱)</code> deny 的細節落在工具摘要區。標「（摘要）」的是摘要引述、不是逐字原文，以官方頁面為準；標「（實測）」的是本機測出來的。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>起點：Codex 的兩個開關</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Codex 設定</th>
+<th>寫在哪</th>
+<th>控制什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>allow_implicit_invocation</code></td>
+<td>skill 的 <code>agents/openai.yaml</code></td>
+<td>要不要由 Codex 自己選用</td>
+</tr>
+<tr>
+<td><code>enabled</code></td>
+<td>本機 Codex 的 <code>config.toml</code></td>
+<td>這個 skill 是否可用</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Claude Code 的對應</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Codex</th>
+<th>Claude Code</th>
+<th>控制什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>allow_implicit_invocation: false</code></td>
+<td>SKILL.md frontmatter 的 <code>disable-model-invocation: true</code></td>
+<td>Claude 不自己選用，只有你輸入 <code>/名稱</code> 才會跑</td>
+</tr>
+<tr>
+<td><code>enabled = false</code></td>
+<td><code>skillOverrides</code> 設 <code>"off"</code>，或 <code>permissions</code> 的 <code>Skill(名稱)</code> deny 規則</td>
+<td>整個停用，不刪檔案</td>
+</tr>
+</tbody>
+</table></div>
+<h3>不讓 Claude 自動使用（frontmatter 欄位）</h3>
+<ul>
+<li><code>disable-model-invocation: true</code>（摘要）：使用者仍可 <code>/名稱</code> 呼叫，Claude 不能自行呼叫。官方表格寫它的描述<strong>不進入 context</strong>，所以還能省一點 context；Codex 的 <code>allow_implicit_invocation</code> 沒有這個說法。</li>
+<li><code>user-invocable: false</code>（摘要）：方向相反，使用者不能呼叫、不顯示在 <code>/</code> 選單，只有 Claude 能用，描述仍進 context。</li>
+</ul>
+<h3>整個停用（settings 設定）：skillOverrides</h3>
+<p>用設定檔控制 skill 的可見性，不必改 SKILL.md（摘要）：</p>
+<pre><code class="language-json">{
+  "skillOverrides": {
+    "legacy-context": "name-only",
+    "deploy": "off"
+  }
+}
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>值</th>
+<th>列給 Claude 的內容</th>
+<th><code>/</code> 選單</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"on"</code>（未列出者預設）</td>
+<td>名稱＋描述</td>
+<td>顯示</td>
+</tr>
+<tr>
+<td><code>"name-only"</code></td>
+<td>只有名稱</td>
+<td>顯示</td>
+</tr>
+<tr>
+<td><code>"user-invocable-only"</code></td>
+<td>隱藏</td>
+<td>顯示（<code>/skills</code> 標為 <code>user-only</code>）</td>
+</tr>
+<tr>
+<td><code>"off"</code></td>
+<td>隱藏</td>
+<td>隱藏；也從 Remote Control 與 Agent SDK 的指令清單隱藏</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>"user-invocable-only"</code> 的效果等於 <code>disable-model-invocation: true</code>，只是改由設定檔控制。</li>
+<li>別名規則（摘要）：可用內建 skill 的別名當鍵（例如 <code>checkup</code> 是 <code>/doctor</code> 的別名），只能「更限制」不能「更開放」；user／project／local 設定只比對 skill 名稱，不比對別名。</li>
+<li><strong>plugin 的 skill 不受影響</strong>（摘要），要用 <code>/plugin</code> 管理。</li>
+<li><code>/skills</code> 選單也能切換：反白 skill、按 <code>Space</code> 循環狀態、按 <code>Esc</code> 存檔，寫入專案的 <code>.claude/settings.local.json</code>（摘要）。</li>
+</ul>
+<h3>設定檔分層與優先順序</h3>
+<p><code>skillOverrides</code> 在 settings-reference 總表的 Scope 是 "Any file"（摘要），四種檔案都能寫。以下優先順序是 Settings 頁的原文：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>優先</th>
+<th>檔案</th>
+<th>範圍</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1（最高）</td>
+<td>Managed（<code>managed-settings.json</code> 等）</td>
+<td>整台電腦，使用者不能覆蓋</td>
+</tr>
+<tr>
+<td>2</td>
+<td>命令列 <code>--settings</code></td>
+<td>該次啟動</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>.claude\settings.local.json</code></td>
+<td>你、這個專案，不進 git</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>.claude\settings.json</code></td>
+<td>這個專案，進 git，團隊共用</td>
+</tr>
+<tr>
+<td>5（最低）</td>
+<td><code>~/.claude/settings.json</code>（Windows：<code>%USERPROFILE%\.claude</code>）</td>
+<td>你、所有專案</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>原文：同一個鍵出現在多處時，用最高層設定的值；列表型的鍵（如 <code>permissions.allow</code>）是合併而不是覆蓋。</li>
+<li><strong>文件沒寫的：</strong> <code>skillOverrides</code> 是「以 skill 名稱為子鍵的物件」，不同層對同一個 skill 設不同值時誰贏、物件是逐項合併還是整包覆蓋，文件都沒說。「較高層勝出」只是推論，<strong>未實測</strong>。</li>
+</ul>
+<h3>skillOverrides 與 <code>Skill(名稱)</code> deny 規則的差別</h3>
+<ul>
+<li><code>skillOverrides</code> 管「看不看得到」，有 <code>name-only</code> 等中間狀態。</li>
+<li><code>Skill(名稱)</code> deny 是權限層的規則，寫在 <code>permissions.deny</code>（Scope 也是 "Any file"）。語法（摘要）：<code>Skill(name)</code> 精確比對、<code>Skill(name *)</code> 前綴比對、<code>Skill</code> 停用全部。</li>
+<li>deny 的涵蓋範圍（摘要）：別名（<code>Skill(review)</code> 也擋 <code>/code-review</code>）、巢狀名稱（<code>Skill(deploy)</code> 也擋 <code>apps/web:deploy</code>）、同步 skill 的 <code>anthropic-skills:</code> 名稱。</li>
+<li><strong>文件沒寫的：</strong> deny 之後 skill 會不會從清單與選單消失；與 <code>skillOverrides</code> 同時存在時的互動。本次<strong>沒有測 deny 規則</strong>。</li>
+</ul>
+<h3>其他相關開關（摘要）</h3>
+<ul>
+<li><code>disableBundledSkills: true</code>：關閉所有內建 skill；也可在 <code>skillOverrides</code> 把單一內建 skill 設 <code>"off"</code>。</li>
+<li><code>syncClaudeAiSkills: false</code>（Scope：user、local 或 managed）：停止同步 claude.ai 的 skill，已同步的會移到 <code>~/.claude/skills/.trash/</code>。</li>
+<li>claude.ai 同步 skill 的停用，文件明寫是到 claude.ai 帳號把它關掉；只刪本機資料夾，下次同步會再下載回來。</li>
+</ul>
+<h2>實測紀錄</h2>
+<p><strong>測試目的：</strong> 文件沒寫 <code>skillOverrides</code> 是否作用於雲端同步下來的 skill。</p>
+<p><strong>環境：</strong> Claude Code <strong>2.1.309</strong>、Windows 11、2026-11-23。測試對象是同步 skill <code>my-skill</code>（本機副本在 <code>~/.claude/skills/synced/…</code>，清單顯示為 <code>anthropic-skills:my-skill</code>）。</p>
+<p><strong>做法：</strong> 在暫存空專案放 <code>.claude/settings.local.json</code>，用 <code>claude -p</code> 詢問清單並要求呼叫 skill；<strong>沒有動使用者層的 <code>settings.json</code></strong>。每組只跑一次。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>組別</th>
+<th>設定的鍵（值皆 <code>"off"</code>）</th>
+<th>測試</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>基準</td>
+<td>無</td>
+<td>列清單、呼叫</td>
+<td>清單看得到；短名與前綴名呼叫都成功載入</td>
+</tr>
+<tr>
+<td>A</td>
+<td><code>my-skill</code></td>
+<td>列清單</td>
+<td>看不到（模型回答 NONE）</td>
+</tr>
+<tr>
+<td>A</td>
+<td>同上</td>
+<td>用短名硬呼叫</td>
+<td><strong>被擋</strong></td>
+</tr>
+<tr>
+<td>A</td>
+<td>同上</td>
+<td>用前綴名硬呼叫</td>
+<td><strong>被擋</strong></td>
+</tr>
+<tr>
+<td>B</td>
+<td><code>my-skill:my-skill</code>（前綴寫錯）</td>
+<td>列清單、呼叫</td>
+<td>看得到、呼叫成功（設定沒生效，因為鍵寫錯）</td>
+</tr>
+<tr>
+<td>C</td>
+<td><code>anthropic-skills:my-skill</code></td>
+<td>列清單</td>
+<td>看不到（NONE）</td>
+</tr>
+</tbody>
+</table></div>
+<p>被擋時工具回傳的錯誤訊息（工具原文）：</p>
+<pre><code>&lt;tool_use_error&gt;Skill my-skill is disabled for model invocation in skillOverrides settings&lt;/tool_use_error&gt;
+</code></pre>
+<p><strong>結論（實測）：</strong></p>
+<ul>
+<li>同步 skill 受 <code>skillOverrides</code> 管；<code>"off"</code> 不只隱藏清單，硬呼叫也會被擋。</li>
+<li>鍵用短名或 <code>anthropic-skills:</code> 前綴名都有效，但前綴要寫對；短名一個鍵就連前綴名的呼叫一起擋。</li>
+<li>清單隱藏這一項是模型自己說「看不到」，不是設定檔的直接證據；「呼叫被擋」才是工具回傳的原文證據。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>skillOverrides</td>
+<td>skill 可見性覆寫</td>
+<td>settings 裡的設定，以 skill 名稱為鍵、值為 <code>on</code>／<code>name-only</code>／<code>user-invocable-only</code>／<code>off</code>，不改 SKILL.md 就能控制 skill 的可見性。</td>
+</tr>
+<tr>
+<td>disable-model-invocation</td>
+<td>禁止模型自行呼叫</td>
+<td>skill frontmatter 欄位，設 <code>true</code> 時 Claude 不自己選用，只能由使用者 <code>/名稱</code> 呼叫，描述也不進 context。</td>
+</tr>
+<tr>
+<td>user-invocable</td>
+<td>使用者可呼叫</td>
+<td>skill frontmatter 欄位，設 <code>false</code> 時只有 Claude 能用，不出現在 <code>/</code> 選單。</td>
+</tr>
+<tr>
+<td>allow_implicit_invocation</td>
+<td>允許隱式呼叫</td>
+<td>Codex skill 的設定（<code>agents/openai.yaml</code>），控制要不要由 Codex 自己選用。</td>
+</tr>
+<tr>
+<td>managed settings</td>
+<td>受管設定</td>
+<td>管理員部署的最高層設定檔，使用者不能覆蓋。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>想讓某 skill 只在手動叫用時才跑：</strong> 最單純是在 SKILL.md 加 <code>disable-model-invocation: true</code>，設定跟著 skill 走；不想改 skill 本身，才用 <code>skillOverrides</code> 的 <code>"user-invocable-only"</code>。</li>
+<li><strong>skillOverrides 要寫對鍵名：</strong> 一開始我寫成 <code>my-skill:my-skill</code>，結果設定無效，容易誤以為「前綴鍵不能用」。實際是前綴寫錯；清單顯示的名稱是 <code>anthropic-skills:…</code>。</li>
+<li><strong><code>/skills</code> 選單寫的是專案本機層：</strong> 換一個專案資料夾要重設。想全專案生效，要手動寫進使用者層 <code>settings.json</code>。</li>
+<li><strong>使用者層沒測：</strong> 本次只測專案本機層，使用者層預期同樣有效（同一個設定），但<strong>未實測</strong>。使用者層 <code>settings.json</code> 有自訂的權限規則與 hook，修改要先經使用者同意。</li>
+<li><strong>官方更新後要重測：</strong> 這些行為（尤其同步 skill、鍵名比對、錯誤訊息）文件沒有明文保證。升級 Claude Code 後，可用同樣做法（暫存空專案＋<code>.claude/settings.local.json</code>＋<code>claude -p</code>）重跑一次。</li>
+<li>尚未驗證的清單：不同層衝突誰贏、<code>Skill(名稱)</code> deny 的可見性、使用者層是否有效、<code>user-invocable-only</code> 與 <code>name-only</code> 的實際行為。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D/" rel="noopener">Claude Skill 載入與可見範圍</a>：skill 放在哪、什麼時候讀到，以及帳號 skill 的同步位置</li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%AC%8A%E9%99%90%E8%A6%8F%E5%89%87-deny-ask-%E8%88%87%E8%87%AA%E5%8B%95%E6%A8%A1%E5%BC%8F/" rel="noopener">Claude Code 權限規則：deny、ask 與自動模式</a>：<code>Skill(名稱)</code> deny 規則所屬的權限機制，deny → ask → allow 的比對順序</li>
+<li><a href="../../../notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">Plugin、Hook、Skill 與 Connector 的差別</a>：plugin 的 skill 不受 <code>skillOverrides</code> 管，要用 <code>/plugin</code></li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-23：建立（來源：Claude 對話（標題未公開）；官方 Skills／Settings／Settings reference 頁；實測於 Claude Code 2.1.309）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Code-skill-%E5%81%9C%E7%94%A8%E8%88%87%E9%9A%B1%E8%97%8F-skillOverrides-%E8%88%87-disable-model-invocation.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

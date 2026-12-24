@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP 基礎：Server、用戶端與 Connector｜WhoTiger</title>
+<meta name="description" content="MCP 是讓 AI 呼叫外部工具的公開標準；一個 MCP server 可以提供很多工具。網頁版只能用網路上連得到的遠端 server，因為連線是從 Anthropic 的雲端發出的。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#mcp">MCP</a></div>
+<h1>MCP 基礎：Server、用戶端與 Connector</h1>
+<div class="meta">MCP・建立 2026-10-25・更新 2026-12-08</div>
+<div class="tags"><span>#mcp</span><span>#claude</span><span>#connector</span><span>#tailscale</span></div>
+<div class="summary">MCP 是讓 AI 呼叫外部工具的公開標準；一個 MCP server 可以提供很多工具。網頁版只能用網路上連得到的遠端 server，因為連線是從 Anthropic 的雲端發出的。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Connect Claude Code to tools via MCP（Claude Code 官方文件）</td>
+<td>2026-12-08</td>
+<td><a href="https://code.claude.com/docs/en/mcp" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 4 段私人 AI 對話作為來源，未公開。</p>
+<p><strong>AI 引用的資料：</strong></p>
+<ul>
+<li><a href="https://support.claude.com/en/articles/11175166-about-custom-connectors" rel="noopener">About custom connectors（Claude Help Center）</a></li>
+<li><a href="https://support.claude.com/en/articles/10166901-use-google-workspace-connectors" rel="noopener">Use Google Workspace connectors（Claude Help Center）</a></li>
+<li><a href="https://claude.com/docs/connectors/google/calendar" rel="noopener">Google Calendar connector（Claude Docs）</a></li>
+</ul>
+<h2>核心觀念</h2>
+<h3>MCP 是什麼</h3>
+<p>MCP（Model Context Protocol）是一套「讓 AI 呼叫外部工具」的<strong>公開標準</strong>。一個 <strong>MCP server</strong> 是一個小程式，它向 AI 宣告「我提供這幾個工具，每個需要什麼參數」；AI 需要時就呼叫，server 執行完把結果傳回來。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>角色</th>
+<th>比喻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Skill</td>
+<td>說明書：什麼情況下、照什麼步驟做</td>
+<td>腦袋裡的 SOP</td>
+</tr>
+<tr>
+<td>MCP server</td>
+<td>實際能做事的工具</td>
+<td>手腳</td>
+</tr>
+</tbody>
+</table></div>
+<p>兩者可以搭配：skill 裡寫「如果有 <code>download_video</code> 這個工具就用它」，工具由 MCP server 提供。</p>
+<p>除了<strong>工具（tools）</strong>，MCP 規格還有 <strong>resources</strong>（讓 AI 讀資料）和 <strong>prompts</strong>（預寫的提示範本），但最常用、各家支援最完整的是工具。</p>
+<h3>用戶端是誰</h3>
+<p><strong>用戶端（client）</strong>就是連上 MCP server、讓 AI 去呼叫工具的那個 App。server 是你寫的，用戶端是各家公司各自寫的：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>公司</th>
+<th>用戶端</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Anthropic</td>
+<td>claude.ai 網頁版、桌面 App、手機 App、Claude Code</td>
+</tr>
+<tr>
+<td>其他公司</td>
+<td>ChatGPT、Cursor、VS Code（Copilot）、Gemini CLI 等</td>
+</tr>
+</tbody>
+</table></div>
+<p>規格裡的功能，每家用戶端只實作一部分、更新進度也不同（就像網站用了新功能，某個瀏覽器還沒跟上）。所以<strong>只用「工具」這種最基本的功能</strong>，同一個 server 才能到處用。</p>
+<h3>用戶端怎麼知道有哪些工具</h3>
+<p>MCP 內建「問 server 有哪些工具」這一步：用戶端一連上就自動取得<strong>工具清單</strong>（名稱、說明、參數）並轉給 AI。所以：</p>
+<ul>
+<li>新增工具只要改 server，所有用戶端下次連線就看得到，用戶端不用裝任何東西。</li>
+<li>AI 是靠<strong>工具名稱和說明</strong>決定用哪個工具、怎麼用，說明要寫清楚。</li>
+<li>改完 server 的程式要<strong>重新啟動 server</strong>；已經開著的對話可能要重新連線，最保險是開新對話。</li>
+</ul>
+<h3>同一台電腦上，註冊在哪裡決定誰看得到</h3>
+<p>server 寫好之後，要「註冊」到用戶端，用戶端才會去連。<strong>每種用戶端讀自己的設定檔</strong>，註冊在 A 不代表 B 看得到：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>註冊方式</th>
+<th>設定存在哪</th>
+<th>誰看得到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>claude mcp add --scope user</code></td>
+<td><code>C:\Users\&lt;user&gt;\.claude.json</code></td>
+<td>這台電腦上所有 Claude Code：終端機版、桌面 App 的 <strong>Code 分頁</strong>，不分專案</td>
+</tr>
+<tr>
+<td><code>claude mcp add</code>（不寫 scope ＝ <code>--scope local</code>，<strong>預設</strong>）</td>
+<td>也是 <code>C:\Users\&lt;user&gt;\.claude.json</code>，記在該專案底下</td>
+<td>只有在<strong>目前這個專案資料夾</strong>開的 Claude Code，而且只有你自己</td>
+</tr>
+<tr>
+<td>專案的 <code>.mcp.json</code>（<code>--scope project</code>）</td>
+<td>專案資料夾裡，可進 git</td>
+<td>在那個專案開的 Claude Code 對話，clone 這個 repo 的人也會拿到</td>
+</tr>
+<tr>
+<td>桌面版設定</td>
+<td><code>%APPDATA%\Claude\claude_desktop_config.json</code></td>
+<td>這台電腦的桌面 App <strong>Chat 分頁</strong>；只能啟動 stdio 程式，常駐的 HTTP server 要靠轉接程式（見下方）</td>
+</tr>
+<tr>
+<td>claude.ai 的自訂 Connector</td>
+<td>帳號上</td>
+<td>網頁版、手機、桌面 App；但只能連<strong>網路上連得到</strong>的 server</td>
+</tr>
+</tbody>
+</table></div>
+<p>實例：<code>local-toolbox</code> 用 <code>--scope user</code> 註冊，所以 Code 分頁的任何對話都能用；它只綁 <code>127.0.0.1</code>，網頁版和手機連不到（原因見下方）。Chat 分頁原本用不到它，2026-10-27 在桌面版設定加了轉接程式 <code>toolbox/bridge.py</code> 接上（設定已加入）。<strong>2026-12-07 實際確認可用</strong>：桌面 App Chat 分頁的「影片下載」對話成功呼叫 <code>local-toolbox</code> 的 Download video 與 Check job，工具列旁顯示電腦圖示，表示在本機執行（使用者截圖）。同一時間，computer-use 截圖看不到 Claude 視窗，沒辦法用 computer-use 操作 App 本身（原因推測是 App 把自己排除在截圖之外，未查證）。</p>
+<h3>加入需要 token 的遠端 server，以及怎麼使用（2026-12-08）</h3>
+<p>實例：登記第三方提供的唯讀 server <code>example-profile</code>（網址與 token 由服務方給）：</p>
+<pre><code class="language-powershell">claude mcp add --scope user --transport http example-profile https://&lt;服務網址&gt;/mcp --header "Authorization: Bearer [已遮蔽]"
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>部分</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--transport http</code></td>
+<td>用網址連遠端 server，不在本機啟動程式</td>
+</tr>
+<tr>
+<td><code>--header</code>（<code>-H</code>）</td>
+<td>每次連線都附上這個 HTTP header；要多個 header 就重複寫</td>
+</tr>
+<tr>
+<td><code>Authorization: Bearer …</code></td>
+<td>通行證，誰拿到就能用你的身分讀資料</td>
+</tr>
+</tbody>
+</table></div>
+<p>要注意的地方：</p>
+<ul>
+<li>輸出顯示 <code>"Authorization": "[REDACTED]"</code> 只是<strong>畫面遮蔽</strong>，<code>~/.claude.json</code> 裡存的是<strong>明文 token</strong>。這個檔不要分享、不要進 git。</li>
+<li>指令是直接打在命令列的，整行也會進 PowerShell 歷史檔，見 <a href="../../../notes/powershell/PowerShell-%E6%8C%87%E4%BB%A4%E6%AD%B7%E5%8F%B2%E6%9C%83%E7%95%99%E4%B8%8B%E5%AF%86%E9%91%B0-PSReadLine-%E6%AD%B7%E5%8F%B2%E6%AA%94%E8%88%87%E9%81%8E%E6%BF%BE%E8%A6%8F%E5%89%87/" rel="noopener">PowerShell 指令歷史會留下密鑰</a>。</li>
+<li>官方說這個指令<strong>只存設定、不驗證 token</strong>：打錯或過期，要等實際連線才會知道。</li>
+<li>token 過期要換：同一個 scope 底下同名的 server 不能重複加，要先 <code>claude mcp remove &lt;名稱&gt;</code> 再加。</li>
+</ul>
+<p><strong>怎麼使用</strong>：不用記工具名稱，在 Claude Code 裡用平常的話問就好（「看一下我的 Epic Life 有哪些文件」）。Claude 是看<strong>工具說明</strong>決定何時呼叫，所以提到服務名稱或資料類型最容易觸發；想確定它會用，就直接說「用 example-profile 查…」。第一次呼叫時可能跳出權限詢問。</p>
+<p><code>example-profile</code> 提供三個唯讀工具，是很典型的「<strong>先列清單、再讀單份</strong>」設計：</p>
+<ol>
+<li><code>example-profile_profile_summary</code>：一段總覽，開始工作時先看</li>
+<li><code>list_my_example-profile_documents</code>：只回傳每份文件的編號、標題、日期</li>
+<li><code>read_my_example-profile_document</code>：用編號讀一份全文</li>
+</ol>
+<p>先拿清單、再挑需要的讀，不會一次把所有文件都塞進對話。</p>
+<p><strong>管理指令</strong>（官方文件）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>指令</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>claude mcp list</code></td>
+<td>列出所有已設定的 server</td>
+</tr>
+<tr>
+<td><code>claude mcp get &lt;名稱&gt;</code></td>
+<td>看單一 server 的設定（header 會遮蔽）</td>
+</tr>
+<tr>
+<td><code>claude mcp remove &lt;名稱&gt;</code></td>
+<td>移除</td>
+</tr>
+<tr>
+<td><code>/mcp</code>（在 Claude Code 對話裡）</td>
+<td>看連線狀態：打勾是連上，✘ 是失敗；OAuth server 也在這裡登入</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>哪裡能用</strong>：<code>--scope user</code> 的設定只在這台電腦的 Claude Code（終端機、桌面 App 的 Code 分頁）。claude.ai 網頁版、手機讀不到 <code>~/.claude.json</code>，要用就得另外加成 Connector。</p>
+<h3>桌面 App 的兩種接法：差在「誰去連」</h3>
+<p>桌面 App 會讀帳號上的設定，但它還有一份<strong>只存在這台電腦</strong>的設定檔。兩者連線的發起者不同：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>帳號上的 Connector</th>
+<th>本機設定檔 <code>claude_desktop_config.json</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>設定存在哪</td>
+<td>Anthropic 的伺服器，跟著帳號同步</td>
+<td>這台電腦</td>
+</tr>
+<tr>
+<td>哪些地方用得到</td>
+<td>網頁版、手機、各台電腦的桌面 App</td>
+<td>只有這台電腦的桌面 App</td>
+</tr>
+<tr>
+<td><strong>誰去連工具</strong></td>
+<td><strong>Anthropic 雲端</strong></td>
+<td><strong>你電腦上的桌面 App 自己</strong></td>
+</tr>
+<tr>
+<td>連得到 127.0.0.1 嗎</td>
+<td>不能：雲端的 127.0.0.1 是它自己</td>
+<td>能：就在同一台電腦</td>
+</tr>
+<tr>
+<td>接受的 server 形式</td>
+<td>網路上的 HTTP server</td>
+<td>只接「由它啟動、用標準輸入輸出溝通」的程式（stdio）</td>
+</tr>
+</tbody>
+</table></div>
+<p>用本機設定檔時的流程：雲端的 Claude 決定要用某個工具 → 把「呼叫這個工具」傳回你電腦上的桌面 App → <strong>桌面 App 在你的電腦上</strong>把請求交給它啟動的程式 → 結果再送回 Claude。工具真正執行的那一步發生在你的電腦內部。</p>
+<h3>轉接程式（bridge）：讓 stdio 用戶端連上 HTTP server</h3>
+<p>本機設定檔只會「叫一個程式來，當面傳紙條」（stdio），但常駐的工具箱是「已經開門、只收從網址送進來的單」（HTTP）。<strong>轉接程式</strong>就是中間跑腿的人：桌面 App 啟動它、把請求交給它，它再轉送到 <code>http://127.0.0.1:&lt;toolbox-port&gt;/mcp</code>，把回覆帶回來。</p>
+<ul>
+<li>轉接程式<strong>不是 server 裡的工具</strong>，而是一支獨立的小程式；對 server 來說，它只是另一個來連線的用戶端，跟 Claude Code 沒有差別。</li>
+<li>它不做實際工作，所以工具、佇列、工作紀錄還是 server 那一份；Code 分頁和 Chat 分頁的下載排在同一個佇列。</li>
+<li>現成的選擇有 npm 套件 <code>mcp-remote</code>；這次選擇自己寫，理由見<a href="../../../notes/mcp/local-mcp-toolbox-%E6%9C%AC%E6%A9%9F-MCP-%E5%B7%A5%E5%85%B7%E7%AE%B1%E5%AF%A6%E4%BD%9C%E7%B4%80%E9%8C%84/" rel="noopener">local-mcp-toolbox 實作紀錄</a>。</li>
+</ul>
+<p>設定檔裡<strong>只寫「怎麼啟動」，不列工具</strong>：</p>
+<pre><code class="language-json">"mcpServers": {
+  "local-toolbox": {
+    "command": "C:\\Projects\\&lt;project&gt;\\.venv\\Scripts\\python.exe",
+    "args": ["-m", "toolbox.bridge"],
+    "env": { "PYTHONPATH": "C:\\Projects\\&lt;project&gt;" }
+  }
+}
+</code></pre>
+<p><strong>桌面 App 怎麼知道有哪些工具</strong>：它一開始不需要知道。啟動時照設定把轉接程式叫起來，依 MCP 規定先打招呼（<code>initialize</code>），再問「你有哪些工具？」（<code>tools/list</code>）；轉接程式自己不知道，就轉問 server，把五個工具的清單原樣帶回。之後每個 Chat 對話開始時，桌面 App 都把這份清單附給 Claude。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>知道什麼</th>
+<th>不知道什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>桌面 App</td>
+<td>怎麼啟動轉接程式（設定檔）</td>
+<td>server 在哪、有哪些工具（要問了才知道）</td>
+</tr>
+<tr>
+<td>轉接程式</td>
+<td>server 的網址</td>
+<td>有哪些工具（每次都轉問 server）</td>
+</tr>
+<tr>
+<td>server</td>
+<td>自己有哪些工具</td>
+<td>轉接程式的存在，只看到有人來連線</td>
+</tr>
+</tbody>
+</table></div>
+<p>改完 <code>claude_desktop_config.json</code> 要<strong>完全結束桌面 App 再重開</strong>才會讀到新設定。</p>
+<h3>兩種 server：跑在哪裡</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>本機 MCP（stdio）</th>
+<th>本機 HTTP</th>
+<th>遠端 MCP（HTTP）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>執行位置</td>
+<td>你的電腦，由 App 自己啟動</td>
+<td>你的電腦，常駐在 <code>127.0.0.1</code></td>
+<td>網路上的伺服器</td>
+</tr>
+<tr>
+<td>誰能用</td>
+<td>該 App（每個 App 各跑一份）</td>
+<td>這台電腦上的所有 App（共用一份）</td>
+<td>網頁版、手機、桌面全部</td>
+</tr>
+<tr>
+<td>能碰你的電腦嗎</td>
+<td>能</td>
+<td>能</td>
+<td>不能</td>
+</tr>
+<tr>
+<td>難度</td>
+<td>最低</td>
+<td>低</td>
+<td>高：要架站、對外可連、處理驗證</td>
+</tr>
+</tbody>
+</table></div>
+<h3>為什麼網頁版連不到你電腦上的 server</h3>
+<p>網頁版呼叫 Connector 時，連線<strong>不是從你的瀏覽器或手機發出</strong>，而是從 <strong>Anthropic 的伺服器</strong>發出。所以：</p>
+<ul>
+<li><code>localhost</code>／<code>127.0.0.1</code> 連不到：那是 Anthropic 伺服器自己。</li>
+<li>你的手機、電腦有沒有連 Tailscale 都沒用：Anthropic 的伺服器不在你的 tailnet 裡。</li>
+<li>寫一個 skill 叫它「先連 Tailscale」也沒用：skill 改變不了 Anthropic 伺服器的網路。硬要在雲端沙箱裝 Tailscale，就得把 <strong>Tailscale 授權金鑰放進 skill</strong>，等於把家裡網路的鑰匙交出去；而且 Connector 的連線也不是從沙箱發出的。</li>
+</ul>
+<p>Tailscale 在這裡能做的：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>功能</th>
+<th>網頁版能用嗎</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tailscale Serve</td>
+<td>不能</td>
+<td>只開放給 tailnet 內的裝置</td>
+</tr>
+<tr>
+<td>Tailscale Funnel</td>
+<td>能</td>
+<td>給一個公開的 <code>https://xxx.ts.net</code> 網址，等於開放到網際網路，<strong>一定要加驗證</strong></td>
+</tr>
+<tr>
+<td>你其他裝置上的 Claude Code</td>
+<td>能（不是網頁版）</td>
+<td>例如筆電上的 Claude Code 透過 tailnet 連回家裡的 server</td>
+</tr>
+</tbody>
+</table></div>
+<p>想在外面用到家裡電腦的工具，比較安全的是 <a href="../../../notes/claude/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6/" rel="noopener">Remote Control</a>。</p>
+<h4>真的要公開給雲端：條件與風險（2026-12-07 查證）</h4>
+<p>官方對 claude.ai 自訂 Connector 的要求：</p>
+<ul>
+<li>從<strong>公開網際網路的 443 埠</strong>連得到，因為連線是從 Anthropic 的機房發出；有防火牆時要放行 Anthropic 的 IP 範圍。</li>
+<li>網址必須是 <strong>HTTPS</strong>（例如 <code>https://…/mcp</code>）。</li>
+<li>驗證建議用 OAuth（官方推薦 Anthropic 託管的 Client ID Metadata Document，也支援 Dynamic Client Registration 或自行註冊的 client ID）。</li>
+<li>不想開公網的正規做法是 MCP tunnels（由內往外連到 Anthropic，不需要對外開埠），但<strong>只有 Enterprise 能用</strong>。</li>
+</ul>
+<p>用 Tailscale Funnel 開的話：自動給 <code>xxx.ts.net</code> 網址與 TLS 憑證，不必動路由器；只能用 443、8443、10000 埠；要開 MagicDNS、HTTPS 與政策檔的 funnel 屬性；頻寬有不可調的上限；官方提醒不要用 Funnel 公開含敏感資料或不打算給大眾用的服務。</p>
+<p>套到 <code>local-toolbox</code> 的考量（補充，非來源內容）：</p>
+<ul>
+<li>公開後網頁版、手機、新版 Project 的雲端 thread 都叫得到（雲端 thread 還要環境的網路權限允許那個網域）。</li>
+<li><strong>但檔案下載到的是你的電腦</strong>，雲端只拿到工作編號與路徑文字，讀不到影片本身。</li>
+<li>沒有驗證時，任何拿到網址的人都能叫你的電腦下載東西（佔硬碟與頻寬）；<code>verify_media</code> 接受任意路徑，等於讓外人探測你電腦上的檔案是否存在（推論，未實測）。</li>
+<li>Funnel 轉進來的 <code>Host</code> 是 <code>*.ts.net</code> 名稱，工具箱若有 <code>Host</code> 檢查要加進允許清單。</li>
+<li>工具箱實作紀錄早就決定「開放到網路上：暫緩，要加驗證、要維護」，外出改用 Remote Control。</li>
+</ul>
+<h3>Connector：官方與自訂</h3>
+<p>在 claude.ai 裡，遠端 MCP server 以 <strong>Connector</strong> 的形式加入：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>官方 Connector</th>
+<th>自訂 Connector</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>是什麼</td>
+<td>列在 Connector 目錄裡、廠商做好的</td>
+<td>自己貼上一個遠端 MCP server 網址加入的</td>
+</tr>
+<tr>
+<td>例子</td>
+<td>Gmail、Google 日曆、Google Drive、Notion</td>
+<td>自己架的工具箱、第三方給的 MCP 網址</td>
+</tr>
+<tr>
+<td>怎麼加</td>
+<td>Settings → Connectors 點選、登入授權</td>
+<td>Settings → Connectors →「新增自訂 Connector」填網址</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>自訂 Connector 的方案限制</strong>（AI 依官方說明整理，功能仍標為 beta）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>方案</th>
+<th>自訂 Connector</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Free</td>
+<td>可以，但<strong>只能 1 個</strong></td>
+</tr>
+<tr>
+<td>Pro / Max</td>
+<td>可以多個（沒找到明確上限）</td>
+</tr>
+<tr>
+<td>Team / Enterprise</td>
+<td>要組織 Owner 先在組織設定加入，成員再各自連線</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Free 的「1 個」只算自訂的，<strong>官方的 Gmail、日曆不佔名額</strong>。</li>
+<li>在網頁版加好的 Connector，桌面 App 的對話和手機也能用。</li>
+</ul>
+<p><strong>Connector 之間不會直接互連。</strong> 「把信裡的會議加進日曆」是 Claude 在同一個對話裡，先用 Gmail 工具讀信、再用日曆工具建立活動。兩個都開著就能串；這種固定流程很適合寫成 skill。</p>
+<h3>一個 server 可以放很多工具</h3>
+<p>一個 MCP server 可以同時提供很多工具，例如一個「個人工具箱」裡放 <code>download_video</code>、<code>gitbook_to_epub</code>。這對 Free 方案特別有用：1 個自訂 Connector 名額，裡面可以放很多工具。</p>
+<p>放在一起要注意：</p>
+<ul>
+<li><strong>工具名稱和說明要明確</strong>：<code>convert</code> 這種模糊名字容易選錯，<code>gitbook_to_epub</code> 就很清楚。</li>
+<li><strong>工具太多會佔用 context</strong>：每次對話都載入全部工具說明，十幾個沒問題，幾十個以上考慮拆開。</li>
+<li><strong>依賴會綁在一起</strong>：例如 yt-dlp 需要 ffmpeg，GitBook 轉 EPUB 常用 HonKit 搭配 Calibre 或 Pandoc；放同一台機器上要避免互相影響，做法見<a href="../../../notes/mcp/MCP-%E9%95%B7%E6%99%82%E9%96%93%E5%B7%A5%E4%BD%9C%E8%A8%AD%E8%A8%88-%E8%83%8C%E6%99%AF%E5%B7%A5%E4%BD%9C%E8%88%87-check_job/" rel="noopener">MCP 長時間工作設計</a>。</li>
+<li><strong>開放到網路上時，工具越多入口越多</strong>：每個工具都要限制範圍，例如只能寫進固定資料夾，絕對不要做成「執行任意指令」。</li>
+<li>在 claude.ai 的 Connector 設定裡，通常可以針對單一工具決定允許、每次詢問或停用。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCP（Model Context Protocol）</td>
+<td>模型上下文協定</td>
+<td>讓 AI 呼叫外部工具的公開標準，不是 Anthropic 專用。</td>
+</tr>
+<tr>
+<td>MCP server</td>
+<td>MCP 伺服器</td>
+<td>向 AI 宣告並提供工具的小程式。</td>
+</tr>
+<tr>
+<td>MCP client</td>
+<td>用戶端</td>
+<td>連上 MCP server、讓 AI 呼叫工具的 App，例如 Claude Code、ChatGPT。</td>
+</tr>
+<tr>
+<td>tool（MCP）</td>
+<td>工具</td>
+<td>MCP server 提供、讓 AI 執行動作的功能，有名稱、說明和參數。</td>
+</tr>
+<tr>
+<td>stdio</td>
+<td>標準輸入輸出</td>
+<td>由 App 直接啟動 server、透過程式的輸入輸出溝通的連線方式，只限本機。</td>
+</tr>
+<tr>
+<td>Streamable HTTP</td>
+<td>HTTP 傳輸</td>
+<td>用網址連線到 MCP server 的方式，本機或遠端都可以。</td>
+</tr>
+<tr>
+<td>localhost（127.0.0.1）</td>
+<td>本機位址</td>
+<td>指「這台電腦自己」的網址，其他電腦連不到。</td>
+</tr>
+<tr>
+<td>Connector</td>
+<td>連接器</td>
+<td>claude.ai 裡接上遠端 MCP server 的方式，設定在帳號層級。</td>
+</tr>
+<tr>
+<td>custom connector</td>
+<td>自訂 Connector</td>
+<td>自己填 MCP server 網址加入的 Connector；Free 方案只能 1 個，官方 Connector 不算。</td>
+</tr>
+<tr>
+<td>Tailscale</td>
+<td>Tailscale 私人網路</td>
+<td>把自己的多台裝置連成一個私人網路的服務。</td>
+</tr>
+<tr>
+<td>tailnet</td>
+<td>Tailscale 網路</td>
+<td>用 Tailscale 連起來的那群裝置，位址通常是 <code>100.x.x.x</code>。</td>
+</tr>
+<tr>
+<td>Tailscale Serve</td>
+<td>私人分享</td>
+<td>把電腦上的服務分享給同一個 tailnet 的裝置。</td>
+</tr>
+<tr>
+<td>Tailscale Funnel</td>
+<td>公開分享</td>
+<td>把電腦上的服務開放到網際網路，會有公開網址。</td>
+</tr>
+<tr>
+<td>bridge</td>
+<td>轉接程式</td>
+<td>由用戶端用 stdio 啟動、再把請求轉給 HTTP server 的小程式，讓只支援 stdio 的用戶端也能用常駐 server。</td>
+</tr>
+<tr>
+<td>claude_desktop_config.json</td>
+<td>桌面版設定檔</td>
+<td>桌面 App 存在這台電腦上的設定，<code>mcpServers</code> 寫要啟動哪些 stdio 程式，只給 Chat 分頁用、不跟帳號同步。</td>
+</tr>
+<tr>
+<td>initialize</td>
+<td>初始化（打招呼）</td>
+<td>MCP 連線的第一步，用戶端和 server 互相告知版本與支援的功能。</td>
+</tr>
+<tr>
+<td>tools/list</td>
+<td>工具清單查詢</td>
+<td>用戶端問 server「有哪些工具」的請求，回覆包含每個工具的名稱、說明和參數。</td>
+</tr>
+<tr>
+<td>scope（MCP 註冊）</td>
+<td>註冊範圍</td>
+<td><code>claude mcp add</code> 的 <code>--scope</code>，決定 server 給哪些 Claude Code 對話使用：<code>local</code>（預設）是目前專案、只有自己；<code>project</code> 寫進專案的 <code>.mcp.json</code>；<code>user</code> 是這台電腦全部。</td>
+</tr>
+<tr>
+<td>Bearer token</td>
+<td>持有者權杖</td>
+<td>放在 <code>Authorization</code> header 的通行證，誰拿到誰就能用；<code>claude mcp add --header</code> 會把它明文存進 <code>~/.claude.json</code>。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant U as 你的瀏覽器／手機
+  participant A as Anthropic 雲端
+  participant R as 遠端 MCP server
+  participant L as 你電腦上的 127.0.0.1
+  U-&gt;&gt;A: 在網頁版對話
+  A-&gt;&gt;R: 呼叫 Connector 工具（從雲端發出）
+  R--&gt;&gt;A: 回傳結果
+  A--xL: 連不到（不在同一台機器、也不在你的 tailnet）
+  A--&gt;&gt;U: 顯示回覆
+</code></pre>
+<p><em>圖說：</em> 網頁版的工具呼叫是由 Anthropic 雲端發出的，所以只能連到網路上公開可達的 server，連不到你電腦上的 <code>127.0.0.1</code>。</p>
+<pre><code class="language-mermaid">flowchart LR
+  C1[Claude Code] --&gt; S[一個 MCP server]
+  C2[桌面 App] --&gt; S
+  C3[其他公司的用戶端] --&gt; S
+  S --&gt; T1[download_video]
+  S --&gt; T2[check_job]
+  S --&gt; T3[gitbook_to_epub 等]
+</code></pre>
+<p><em>圖說：</em> 一個 server 可以提供多個工具，也可以同時被多個用戶端使用；用戶端連上時會自動取得整份工具清單。</p>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant D as 桌面 App（你的電腦）
+  participant B as 轉接程式 bridge
+  participant S as 工具箱 server 127.0.0.1:〈toolbox-port〉
+  D-&gt;&gt;B: 依設定檔啟動，用標準輸入輸出溝通
+  D-&gt;&gt;B: initialize（打招呼）
+  D-&gt;&gt;B: tools/list（有哪些工具？）
+  B-&gt;&gt;S: 轉問工具清單（HTTP）
+  S--&gt;&gt;B: 5 個工具的名稱、說明、參數
+  B--&gt;&gt;D: 原樣帶回
+  Note over D: 之後每個 Chat 對話都附上這份清單
+  D-&gt;&gt;B: 呼叫 download_video
+  B-&gt;&gt;S: 轉送呼叫
+  S--&gt;&gt;B: 工作編號
+  B--&gt;&gt;D: 帶回結果
+</code></pre>
+<p><em>圖說：</em> 桌面 App 只知道「怎麼啟動轉接程式」，工具清單和工具呼叫都由轉接程式轉給常駐的 server。整個過程在你的電腦內部，所以連得到 <code>127.0.0.1</code>。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li>一開始以為「讓網頁版先連 Tailscale」就能直連家裡電腦，行不通的原因是<strong>連線不是從你的裝置發出</strong>，這是理解 Connector 的關鍵。</li>
+<li>想從外面叫家裡電腦做事，有兩條路：自架並開放 server（要驗證、要維護），或用 Remote Control（不用開放任何入口）。這次選了先做本機版。</li>
+<li>「桌面 App 也讀帳號設定，那它應該也連不到電腦上的 server」是容易混淆的地方：帳號上的 Connector 確實連不到，但本機設定檔是<strong>桌面 App 自己在電腦上啟動程式</strong>，連線不經過雲端。判斷一個工具連不連得到電腦，看的是「連線從哪裡發出」，不是「在哪個 App 裡」。</li>
+<li>方案限制、Gmail／日曆在 Free 能否使用、能否直接寄信，查到的資料<strong>彼此不一致</strong>，以帳號設定頁實際看到的為準；可點上方「AI 引用的資料」查證。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/mcp/MCP-%E9%95%B7%E6%99%82%E9%96%93%E5%B7%A5%E4%BD%9C%E8%A8%AD%E8%A8%88-%E8%83%8C%E6%99%AF%E5%B7%A5%E4%BD%9C%E8%88%87-check_job/" rel="noopener">MCP 長時間工作設計：背景工作與 check_job</a>：多個工具放同一個 server 時的設計；來自同一個對話</li>
+<li><a href="../../../notes/mcp/local-mcp-toolbox-%E6%9C%AC%E6%A9%9F-MCP-%E5%B7%A5%E5%85%B7%E7%AE%B1%E5%AF%A6%E4%BD%9C%E7%B4%80%E9%8C%84/" rel="noopener">local-mcp-toolbox：本機 MCP 工具箱實作紀錄</a>：實際做出來的本機 HTTP server；來自同一個對話</li>
+<li><a href="../../../notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95/" rel="noopener">跨平台通用的 Skill 寫法</a>：MCP 是讓雲端也能用工具的方法之一；來自同一個對話</li>
+<li><a href="../../../notes/claude/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6/" rel="noopener">Claude Code Remote Control：從外面用家裡電腦</a>：不開放 server 也能在外面用到本機工具；來自同一個對話</li>
+<li><a href="../../../notes/mcp/Tool-%E8%88%87-Skill-%E7%9A%84%E5%88%86%E5%B7%A5/" rel="noopener">Tool 與 Skill 的分工</a>：在 server 裡新增 tool 的步驟，以及 tool 和 skill 各負責什麼</li>
+<li><a href="../../../notes/network/Android-%E7%A7%81%E4%BA%BA-DNS-%E8%88%87-Tailscale-DNS-%E7%9A%84%E6%9F%A5%E8%A9%A2%E8%B7%AF%E5%BE%91/" rel="noopener">Android 私人 DNS 與 Tailscale DNS 的查詢路徑</a>：手機用 Tailscale 名稱連電腦時，DNS 要怎麼設定</li>
+<li><a href="../../../notes/network/Tailscale-%E8%A8%AD%E5%AE%9A%E7%B8%BD%E8%A6%BD-%E9%9B%BB%E8%85%A6%E8%88%87%E6%89%8B%E6%A9%9F/" rel="noopener">Tailscale 設定總覽：電腦與手機</a>：Tailscale 在電腦和手機上的完整設定（筆記入口）</li>
+<li><a href="../../../notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">Plugin、Hook、Skill 與 Connector 的差別</a>：MCP／Connector 和 plugin、hook、skill 放在一起比較</li>
+<li><a href="../../../notes/gmail/Claude-Gmail-%E9%80%A3%E6%8E%A5%E5%99%A8-%E6%AC%8A%E9%99%90%E7%AF%84%E5%9C%8D%E8%88%87%E9%99%90%E5%88%B6%E6%96%B9%E5%BC%8F/" rel="noopener">Claude Gmail 連接器：權限範圍與限制方式</a></li>
+<li><a href="../../../notes/powershell/PowerShell-%E6%8C%87%E4%BB%A4%E6%AD%B7%E5%8F%B2%E6%9C%83%E7%95%99%E4%B8%8B%E5%AF%86%E9%91%B0-PSReadLine-%E6%AD%B7%E5%8F%B2%E6%AA%94%E8%88%87%E9%81%8E%E6%BF%BE%E8%A6%8F%E5%89%87/" rel="noopener">PowerShell 指令歷史會留下密鑰：PSReadLine 歷史檔與過濾規則</a>：在命令列打 <code>--header</code> 的 token 會留在歷史檔；來自同一個對話</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-10-25：建立（來源：Claude 對話（標題未公開））</li>
+<li>2026-10-25：加入「註冊在哪裡決定誰看得到」與改完 server 要重啟（來源：Claude 對話（標題未公開））</li>
+<li>2026-10-27：加入桌面 App 的兩種接法、轉接程式與工具清單取得流程，修正「Chat 分頁用不到工具箱」的過時說法（來源：Claude 對話（標題未公開））</li>
+<li>2026-12-07：補「真的要公開給雲端：條件與風險」（來源：claude.com 自訂 Connector 說明、Tailscale Funnel 官方文件）</li>
+<li>2026-12-07：確認 Chat 分頁經轉接程式可實際呼叫 <code>local-toolbox</code>（來源：使用者截圖，Claude Code 對話（標題未公開））</li>
+<li>2026-12-08：補 <code>local</code> 預設 scope、加入需要 token 的遠端 server、怎麼使用與管理指令（來源：Claude 對話（標題未公開）、Claude Code MCP 官方文件）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/mcp/MCP-%E5%9F%BA%E7%A4%8E-Server-%E7%94%A8%E6%88%B6%E7%AB%AF%E8%88%87-Connector.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

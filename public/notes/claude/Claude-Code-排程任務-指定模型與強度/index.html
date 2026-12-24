@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code 排程任務：指定模型與強度｜WhoTiger</title>
+<meta name="description" content="在 Code 分頁建立的排程任務，可以在它的 SKILL.md 開頭加 model: haiku 指定模型（實測有效）；加 effort: low 指定強度則沒有效，強度仍是預設的 medium。另外，一般對話的預設強度如果被固定住，是寫在 ~/.claude/settings.json 的 modelSettings">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>Claude Code 排程任務：指定模型與強度</h1>
+<div class="meta">Claude・建立 2026-10-25・更新 2026-10-27</div>
+<div class="tags"><span>#claude</span><span>#claude-code</span><span>#排程任務</span><span>#模型</span><span>#effort</span></div>
+<div class="summary">在 Code 分頁建立的排程任務，可以在它的 <code>SKILL.md</code> 開頭加 <code>model: haiku</code> 指定模型（實測有效）；加 <code>effort: low</code> 指定強度則<strong>沒有效</strong>，強度仍是預設的 medium。另外，<strong>一般對話</strong>的預設強度如果被固定住，是寫在 <code>~/.claude/settings.json</code> 的 <code>modelSettings</code>，刪掉那段就回到預設。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
+<p>另外參考了同一天稍早的另一個對話，那裡第一次討論這個問題、提出 <code>model: haiku</code> 的構想但沒有實測。</p>
+<h2>核心觀念</h2>
+<h3>排程任務存在哪裡</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>在哪裡建立</th>
+<th>存在哪裡</th>
+<th>能改設定檔嗎</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Code 分頁</strong></td>
+<td>本機 <code>C:\Users\&lt;user&gt;\.claude\scheduled-tasks\&lt;任務名稱&gt;\SKILL.md</code></td>
+<td>能，直接編輯這個檔案</td>
+</tr>
+<tr>
+<td><strong>Chat 分頁</strong></td>
+<td>不在這台電腦上（推測存在帳號上）</td>
+<td>不能，只能用 Chat 分頁的介面</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Code 分頁的排程任務<strong>借用 skill 的檔案格式</strong>：開頭的前置資料（frontmatter）放名稱、說明等設定，下面是每次執行要做的事。</li>
+<li>它<strong>不會被當成一般 skill 載入</strong>：一般 skill 只從 <code>~/.claude/skills/</code>、專案的 <code>.claude/skills/</code>、外掛和帳號載入，<code>scheduled-tasks\</code> 不在其中。只有排程功能在時間到時會去讀它。</li>
+<li>Chat 分頁的部分是推測：電腦上 Chat 分頁的排程紀錄檔（<code>local-agent-mode-sessions\...\scheduled-tasks.json</code>）是空的，最後修改是 9/26，但使用者當天確實在 Chat 分頁建了任務。</li>
+</ul>
+<h3>建立工具本身不能選模型</h3>
+<p>用 Claude 建立排程任務時，只能設定名稱、說明、執行內容、時間（每天幾點、只跑一次或只能手動）和要不要通知，<strong>沒有模型和強度的選項</strong>。沒有指定時，任務沿用 App 的預設，也就是輸入框旁模型選單上次選的模型。</p>
+<h3>實測結果</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>次數</th>
+<th><code>SKILL.md</code> 開頭加了什麼</th>
+<th>實際模型</th>
+<th>實際強度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第 1 次</td>
+<td><code>model: haiku</code></td>
+<td><code>claude-haiku-5-5</code></td>
+<td>medium</td>
+</tr>
+<tr>
+<td>第 2 次</td>
+<td><code>model: haiku</code>＋<code>effort: low</code></td>
+<td><code>claude-haiku-5-5</code></td>
+<td>medium（沒變）</td>
+</tr>
+</tbody>
+</table></div>
+<p>當時 App 預設是 Opus 5.5，所以 <code>model:</code> 確實生效；<code>effort:</code> 則完全沒作用，連實際送給模型的請求裡都還是 medium。</p>
+<p><strong>實用結論（排程任務）</strong>：像「每天查一次網頁」這種輕量任務，用 <code>model: haiku</code> 就能省下大部分用量，強度停在 medium 影響不大。比起換模型，<strong>把執行頻率設低</strong>（例如一天一次）效果更明顯。</p>
+<h3>全域預設強度：settings.json 的 modelSettings</h3>
+<p>每個新對話一開始都是同一個偏高的強度（例如 xhigh），原因是使用者層級設定檔 <code>C:\Users\&lt;user&gt;\.claude\settings.json</code> 裡有這一段：</p>
+<pre><code class="language-json">"modelSettings": {
+  "claude-opus-5-5": {
+    "effortLevel": "xhigh"
+  }
+},
+</code></pre>
+<ul>
+<li><code>modelSettings</code> 依<strong>模型 ID</strong> 分開設定，上面這段只影響 Opus 5.5。</li>
+<li><strong>要回到預設</strong>：把整段刪掉（含結尾逗號）。只對之後開的新對話有效，已經開著的對話維持原強度。</li>
+<li>這個檔案是 Claude Code（Code 分頁和終端機）共用的；網頁版 claude.ai 的強度是另外的設定。</li>
+<li>2026-10-27 已刪除這段，Opus 5.5 改回預設強度。</li>
+</ul>
+<p><strong>確認「真的都是預設」要檢查的地方</strong>（越上層越優先，任何一層有固定值都會蓋過預設）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>位置</th>
+<th>看什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>系統管理設定 <code>C:\Program Files\ClaudeCode\managed-settings.json</code></td>
+<td>有沒有 effort 相關設定（這台電腦沒有這個檔）</td>
+</tr>
+<tr>
+<td>使用者設定 <code>~/.claude/settings.json</code>、<code>~/.claude/settings.local.json</code></td>
+<td><code>modelSettings</code> 裡的 <code>effortLevel</code></td>
+</tr>
+<tr>
+<td>各專案 <code>&lt;專案&gt;/.claude/settings*.json</code></td>
+<td>同上</td>
+</tr>
+<tr>
+<td>環境變數（目前、使用者、系統三層）</td>
+<td>名稱含 <code>EFFORT</code> 的變數</td>
+</tr>
+<tr>
+<td><code>~/.claude/skills</code>、<code>~/.claude/agents</code> 的 <code>.md</code> 開頭</td>
+<td><code>effort:</code> 欄位</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>~/.claude.json</code> 裡也搜得到 effort 字樣，但那是 App 存的提示視窗文字和功能開關，不是強度設定，不用改。</p>
+<h3>怎麼確認實際用了哪個模型</h3>
+<p>不要只問模型「你是哪個模型」：模型對自己的回答不一定可靠，也看不到自己的強度設定。可靠的證據有兩個：</p>
+<ol>
+<li>
+<p><strong>App 記錄的對話設定</strong>：在任何 Code 對話請 Claude 用 session 工具查詢那次執行，會回傳 <code>model</code> 和 <code>effort</code> 欄位，還會標明是由哪個排程任務啟動的。</p>
+</li>
+<li>
+<p><strong>本機的對話紀錄檔</strong>：每個 Code 對話在 <code>C:\Users\&lt;user&gt;\.claude\projects\&lt;資料夾名稱&gt;\&lt;對話 ID&gt;.jsonl</code> 存一份紀錄。用記事本搜尋：</p>
+<ul>
+<li><code>"model"</code>：每一則回覆是哪個模型產生的。</li>
+<li><code>"effort"</code>：實際送出的請求裡寫著 <code>output_config</code> 的 <code>effort</code> 值。</li>
+</ul>
+<p><code>&lt;資料夾名稱&gt;</code> 是對話工作資料夾的路徑，把 <code>:</code>、<code>\</code> 換成 <code>-</code>。沒指定資料夾的對話，App 會自動為它建一個資料夾，紀錄檔一樣存在這裡。</p>
+</li>
+</ol>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>scheduled task</td>
+<td>排程任務</td>
+<td>在指定時間（或手動按「立即執行」）自動開一個新對話、執行固定指令的功能。</td>
+</tr>
+<tr>
+<td>effort</td>
+<td>推理強度</td>
+<td>模型回答前思考多深的設定（low、medium、high 等），越高越花用量。</td>
+</tr>
+<tr>
+<td>modelSettings</td>
+<td>模型個別設定</td>
+<td><code>settings.json</code> 裡依模型 ID 分開寫的設定區，<code>effortLevel</code> 可固定該模型新對話的預設強度。</td>
+</tr>
+<tr>
+<td>frontmatter</td>
+<td>前置資料</td>
+<td><code>SKILL.md</code> 最上方 <code>---</code> 包住的設定區，<code>model:</code> 就寫在這裡。</td>
+</tr>
+<tr>
+<td>transcript（.jsonl）</td>
+<td>對話紀錄檔</td>
+<td>Claude Code 每個對話的完整紀錄，一行一筆，含實際送出的請求參數。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p><strong>讓 Code 分頁的排程任務改用 Haiku</strong></p>
+<ol>
+<li>在 <strong>有指定資料夾的</strong> Code 對話裡建立排程任務（原因見下方注意事項）。</li>
+<li>打開 <code>C:\Users\&lt;user&gt;\.claude\scheduled-tasks\&lt;任務名稱&gt;\SKILL.md</code>，在開頭設定區加一行：<pre><code class="language-markdown">---
+name: model-setting-test
+description: 測試排程任務的 SKILL.md 裡 model: 欄位是否生效（只手動執行）
+model: haiku
+---
+</code></pre>
+</li>
+<li>手動執行一次（側邊欄「排程」→ 該任務 →「立即執行」）。</li>
+<li>請 Claude 查那次執行的模型與強度，或自己搜尋紀錄檔裡的 <code>"model"</code>。</li>
+</ol>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart TD
+  A[建立排程任務&lt;br&gt;建立工具沒有模型選項] --&gt; B[SKILL.md 開頭加 model: haiku]
+  B --&gt; C[手動執行一次]
+  C --&gt; D{查實際設定}
+  D --&gt;|model| E[claude-haiku-5-5：生效]
+  D --&gt;|effort| F[medium：維持預設]
+  B --&gt; G[再加 effort: low]
+  G --&gt; H[再執行一次]
+  H --&gt; I[effort 仍是 medium：無效]
+</code></pre>
+<p><em>圖說：</em> 這次的實驗流程。<code>model:</code> 改變了實際使用的模型；<code>effort:</code> 加了之後強度不變，所以目前沒有找到讓單一排程任務用 low 強度的方法。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>在沒指定資料夾的對話裡建排程任務，任務會綁在那個對話的臨時資料夾</strong>：任務本身（<code>SKILL.md</code>）和紀錄檔不會被刪，但刪掉那個對話時，臨時資料夾跟著消失，之後任務就跑不起來。要長期用的任務，請在有指定專案資料夾的對話裡建立。</li>
+<li>排程任務只在 Claude App 開著時執行；時間到了 App 沒開，會等下次開啟時補跑。每次執行都是全新的對話，不記得之前的內容，所以指令要寫完整。</li>
+<li>建立任務的對話如果是 Auto 權限模式，任務也會存成 Auto 模式，可以在 App 裡編輯任務改掉。</li>
+<li>一開始的說法是「<code>model:</code> 有機會生效、強度不確定」，經過兩次實測才確定，<strong>這類設定以實測為準</strong>。</li>
+<li>這次留了一個只能手動執行的測試任務「模型設定測試」（<code>model-setting-test</code>），不會自動執行；不需要時可以刪除。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D/" rel="noopener">Claude Skill 載入與可見範圍</a>：一般 skill 從哪些位置載入，排程任務為什麼不在其中</li>
+<li><a href="../../../notes/mcp/Tool-%E8%88%87-Skill-%E7%9A%84%E5%88%86%E5%B7%A5/" rel="noopener">Tool 與 Skill 的分工</a>：來自同一個對話</li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%AC%8A%E9%99%90%E8%A6%8F%E5%89%87-deny-ask-%E8%88%87%E8%87%AA%E5%8B%95%E6%A8%A1%E5%BC%8F/" rel="noopener">Claude Code 權限規則：deny、ask 與自動模式</a>：同一份 <code>~/.claude/settings.json</code> 裡的權限規則、<code>autoMode</code> 與 hook</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-10-25：建立（來源：Claude 對話（標題未公開））</li>
+<li>2026-10-27：新增「全域預設強度：settings.json 的 modelSettings」與設定分層檢查清單</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Code-%E6%8E%92%E7%A8%8B%E4%BB%BB%E5%8B%99-%E6%8C%87%E5%AE%9A%E6%A8%A1%E5%9E%8B%E8%88%87%E5%BC%B7%E5%BA%A6.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

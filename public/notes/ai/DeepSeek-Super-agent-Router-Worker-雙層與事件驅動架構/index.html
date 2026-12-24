@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepSeek Super-agent：Router／Worker 雙層與事件驅動架構｜WhoTiger</title>
+<meta name="description" content="同時跑很多個 AI 任務時，瓶頸是人的注意力，不是模型；DeepSeek 的解法是把「跟人溝通、派工」的 Router 和「實際動手」的 Worker 拆成兩層，用事件觸發取代人下指令，代價是 token 用量變成 2～4 倍。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
+<h1>DeepSeek Super-agent：Router／Worker 雙層與事件驅動架構</h1>
+<div class="meta">AI・建立 2026-11-15・更新 2026-12-10</div>
+<div class="tags"><span>#ai-agent</span><span>#agent-harness</span><span>#multi-agent</span><span>#deepseek</span><span>#架構設計</span></div>
+<div class="summary">同時跑很多個 AI 任務時，瓶頸是人的注意力，不是模型；DeepSeek 的解法是把「跟人溝通、派工」的 Router 和「實際動手」的 Worker 拆成兩層，用事件觸發取代人下指令，代價是 token 用量變成 2～4 倍。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁（二手解讀）</td>
+<td>Wisely Chen〈從對話框到全天候協作者：解構 DeepSeek Harness「Super-agent」架構與企業落地真相〉</td>
+<td>文章 2026-11-05，閱讀 2026-11-15</td>
+<td><a href="https://ai-coding.wiselychen.com/deepseek-harness-super-agent-architecture/" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁（原型程式碼）</td>
+<td>deepseek-ai/dsh-superagent-prototype README</td>
+<td>2026-11-15</td>
+<td><a href="https://github.com/deepseek-ai/dsh-superagent-prototype" rel="noopener">GitHub</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p><strong>原始論文</strong>：DeepSeek Harness 團隊〈Exploring Super-agent Design: Towards a More Autonomous Agent System〉，各報導寫 2026-10-31 或 11-01 發表。<strong>我沒找到論文原文的網址</strong>，二手文章只連到 <a href="https://x.com/DeepSeekHarness" rel="noopener">X 帳號首頁</a>。下面的數字都轉引自二手文章，<strong>未對原文核對</strong>。</p>
+<p>其他參考：<a href="https://www.inside.com.tw/article/42792-deepseek-super-agent-router-worker-ai-agent" rel="noopener">INSIDE 報導</a>、<a href="https://scmp.com/tech/article/3372884/deepseek-unveils-ai-super-agent-coding-race-openai-anthropic" rel="noopener">SCMP 報導</a>；二手文章列為延伸閱讀的 <a href="https://arxiv.org/abs/2610.32813" rel="noopener">HarnessMM（arXiv:2610.32813）</a> 是另一篇研究（重用已確定的決策來省 token），不是 Super-agent 的一部分。</p>
+<h2>核心觀念</h2>
+<h3>問題：多工時卡的是人</h3>
+<ul>
+<li>一次只做一件事時，瓶頸是<strong>模型夠不夠聰明</strong>；同時做很多件事時，瓶頸變成<strong>人的注意力</strong>。論文估計一個人大約只顧得了 <strong>3～5 個 session</strong>。</li>
+<li>現在的 coding agent（CLI、編輯器外掛）多半綁在<strong>單一 session</strong>：長任務會卡住前台、電腦關機任務就斷。</li>
+<li>論文要的四種特質：<strong>連續</strong>（跨 Slack、PR、Email 都是同一個有記憶的 agent）、<strong>高並發</strong>（前台不被後台卡住）、<strong>主動</strong>（看到事件自己動，不等人下指令）、<strong>常駐自癒</strong>（雲端迴圈和本機脫鉤，外部監控自動修復）。</li>
+</ul>
+<h3>架構重點</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>元件</th>
+<th>做什麼</th>
+<th>為什麼這樣設計</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Router（路由層）</strong></td>
+<td>長期存在，接所有管道的訊息，掌握全局記憶，負責派工</td>
+<td><strong>沒有工具、不執行</strong>（連 Bash 都沒有），所以可以用便宜、反應快的小模型</td>
+</tr>
+<tr>
+<td><strong>Worker（工作者層）</strong></td>
+<td>每個任務一個隔離 session，帶完整工具與強模型</td>
+<td><strong>不直接跟人說話</strong>：中間的推理和錯誤不外送，只交摘要給 Router 代發</td>
+</tr>
+<tr>
+<td><strong>事件觸發</strong></td>
+<td>輸入改成事件流：聊天、PR 留言、CI 失敗、行事曆提醒</td>
+<td>先用程式規則篩（<strong>Fast Path</strong>：來源群組、白名單、權限），大部分閒聊在呼叫模型前就丟掉；剩下的才交給模型判斷（<strong>Slow Path</strong>）</td>
+</tr>
+<tr>
+<td><strong>Pass-through（直通）</strong></td>
+<td>Worker 建好後直接訂閱它負責的 PR 或討論串，後續訊息不經 Router</td>
+<td>拿掉它，Router 決策次數多約 30%、token 多約 37%</td>
+</tr>
+<tr>
+<td><strong>批次處理</strong></td>
+<td>突發的多個事件在下一輪合併成一次請求</td>
+<td>事件從每分鐘 1 個增到 40 個時，每個決策的平均耗時從 6.4 秒降到 1.6 秒</td>
+</tr>
+<tr>
+<td><strong>上下文三招</strong></td>
+<td><strong>Inline</strong>：馬上會用到的直接放進 context；<strong>Spill</strong>：長資料放外部，只留指標；<strong>Chain of Recall</strong>：每個事件、討論串、Worker 都有全域 ID，需要時沿著 ID 一層層查</td>
+<td>把 context window 當快取用，借用虛擬記憶體的想法</td>
+</tr>
+<tr>
+<td><strong>非同步迴圈</strong></td>
+<td>動作拆成 <code>start()</code>（立刻回 Started）與 <code>stop()</code>，完成時以新事件回來</td>
+<td>傳統 ReAct 迴圈是「等工具做完才能說話」，這樣前台可以繼續對話、插隊</td>
+</tr>
+<tr>
+<td><strong>通道分級</strong></td>
+<td>即時群聊限 100 字、只報結論；PR、Email 才寫重現步驟與測試證據</td>
+<td>依讀者的注意力成本決定寫多長</td>
+</tr>
+<tr>
+<td><strong>BYOM</strong></td>
+<td>雲端 agent 迴圈透過本機輕量 daemon 在工程師電腦上執行指令</td>
+<td>能用到本機沒 commit 的程式碼、內網、特殊硬體；daemon 本身不存狀態</td>
+</tr>
+<tr>
+<td><strong>Watchdog</strong></td>
+<td>另一個 LLM 定期檢查 Worker 有沒有實質進展</td>
+<td>抓「反覆讀同一個檔又刪掉」這類空轉，和偏離目標（goal drift）；只看心跳沒有意義</td>
+</tr>
+</tbody>
+</table></div>
+<h3>實驗結果（轉引，未核對原文）</h3>
+<p>300 個混合事件（閒聊、追問、取消、CI 訊息，約 20 個真實需求），每種架構跑 5 次取平均：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>架構</th>
+<th>p50（分）</th>
+<th>p95（分）</th>
+<th>Cache-read token</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Super-agent 完整版</td>
+<td>12.4</td>
+<td>15.7</td>
+<td>23.2M</td>
+</tr>
+<tr>
+<td>拿掉 Pass-through</td>
+<td>12.6</td>
+<td>15.5</td>
+<td>31.8M</td>
+</tr>
+<tr>
+<td>單 session＋要求委派的提示詞</td>
+<td>13.8</td>
+<td>29.0</td>
+<td>10.8M</td>
+</tr>
+<tr>
+<td>單 session＋中立提示詞</td>
+<td>20.4</td>
+<td>29.5</td>
+<td>6.1M</td>
+</tr>
+</tbody>
+</table></div>
+<p>讀法：</p>
+<ul>
+<li><strong>只靠提示詞叫模型「把工作交出去」不可靠</strong>：中立提示詞下模型 5 次都自己動手，被新訊息打斷；強制委派也還有 1 次自己做，拖出長尾。雙層架構是<strong>從系統上拿走 Router 的執行權</strong>，p95 才穩。</li>
+<li><strong>快是用 token 換的</strong>：完整版是兩種單 session 的 2.1 倍與 3.8 倍。</li>
+</ul>
+<h3>原型的實際狀況</h3>
+<ul>
+<li><code>dsh-superagent-prototype</code>：MIT 授權、TypeScript／Node 生態（從設定檔推測），<strong>README 明寫是研究原型、不是 DeepSeek 正式產品</strong>。2026-11-15 查得 HEAD <code>8c32a9d</code>，頁面顯示只有 1 個 commit。</li>
+<li>README 首頁描述的是「針對單一 GitHub repo 的主動式 coding agent」：監聽 GitHub（可選接 Feishu）、開工作項目、在獨立 session 執行、回原對話（例如開 PR），網頁面板列出要人處理的事。</li>
+<li>README 首頁<strong>沒提到</strong> Router／Worker、Pass-through、BYOM、Watchdog 這些用語；報導說論文的部分設計是未來方向，原型還沒做。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Super-agent</td>
+<td>超級代理</td>
+<td>DeepSeek 提出的常駐、事件驅動、能同時處理多任務的 agent 系統設計。</td>
+</tr>
+<tr>
+<td>Router／Worker</td>
+<td>路由層／工作者層</td>
+<td>雙層架構：Router 只溝通與派工、沒有工具；Worker 隔離執行、不直接對人。</td>
+</tr>
+<tr>
+<td>Fast Path／Slow Path</td>
+<td>快速路徑／慢速路徑</td>
+<td>事件先用程式規則篩（快、便宜），通過的才給模型判斷（慢、花錢）。</td>
+</tr>
+<tr>
+<td>Pass-through</td>
+<td>直通</td>
+<td>Worker 直接訂閱自己負責的討論串，後續訊息不經 Router 轉手。</td>
+</tr>
+<tr>
+<td>Chain of Recall</td>
+<td>引用鏈回溯</td>
+<td>用全域 ID 把事件、討論串、Worker、PR 串成引用圖，需要時沿圖查找。</td>
+</tr>
+<tr>
+<td>Spill</td>
+<td>溢出到外部</td>
+<td>長資料存在 context 之外，context 只留指標。</td>
+</tr>
+<tr>
+<td>BYOM（Bring Your Own Machine）</td>
+<td>自帶機器</td>
+<td>雲端 agent 透過本機 daemon，在使用者自己的電腦上執行指令。</td>
+</tr>
+<tr>
+<td>Watchdog</td>
+<td>看門狗（語意監控）</td>
+<td>用另一個 LLM 檢查 Worker 是否空轉或偏離目標，不只是檢查有沒有在跑。</td>
+</tr>
+<tr>
+<td>goal drift</td>
+<td>目標漂移</td>
+<td>agent 做著做著偏離原本任務的現象。</td>
+</tr>
+<tr>
+<td>p50／p95</td>
+<td>中位數／第 95 百分位</td>
+<td>一半的任務在 p50 內完成；95% 的任務在 p95 內完成，用來看「最慢的那批」。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart LR
+  E[事件：聊天、PR 留言、CI 失敗] --&gt; F{Fast Path&lt;br/&gt;程式規則}
+  F -- 丟棄 --&gt; X[不處理]
+  F -- 通過 --&gt; R[Router&lt;br/&gt;小模型、無工具]
+  R -- 派工 --&gt; W1[Worker A&lt;br/&gt;隔離 session、完整工具]
+  R -- 派工 --&gt; W2[Worker B]
+  W1 -- 摘要 --&gt; R
+  W2 -- 摘要 --&gt; R
+  R -- 依通道分級回報 --&gt; H[人]
+  E -. 已訂閱的討論串直通 .-&gt; W1
+  WD[Watchdog&lt;br/&gt;另一個 LLM] -. 巡檢進展 .-&gt; W1
+  WD -. 巡檢進展 .-&gt; W2
+</code></pre>
+<p><em>圖說：</em> 事件先經程式規則過濾，再由沒有工具的 Router 決定派給哪個 Worker；Worker 只把摘要交回 Router，由 Router 依管道決定怎麼回報給人。已經有 Worker 負責的討論串，後續訊息直通該 Worker（虛線）。Watchdog 從旁檢查 Worker 有沒有實質進展。圖是依二手文章描述重畫，原型實際做到哪些尚未確認。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>對個人 AI 專案的意義</strong>（對話中的判斷，非來源內容）：
+<ul>
+<li>跟我的需求清單重疊多：Intake、Context／Memory、Agent execution、Human checkpoints、Governance、Evaluation、Build-vs-Buy。</li>
+<li>是「統一協調層＋現成 Harness」這種分層設計的一個公開例子：Router 不執行，Worker 可以換成不同的 harness。</li>
+<li>找不到論文時，原型文件只能支撐原型本身的主張，不能拿來證明二手文章寫的機制已經實作。</li>
+</ul>
+</li>
+<li><strong>BYOM 和我的規則衝突</strong>：它就是「雲端大腦遠端操作本機」，正好違反「雲端 session 不得操作使用者電腦」。二手文章也警告：雲端 agent 一直吃不受信任的輸入（公開群聊、PR 留言），容易被提示詞注入（prompt injection），被攻破後連著的開發機都變跳板；建議「憑證盲化」（模型看不到明文金鑰）和 daemon 指令白名單。只能當對照，不能當可採用的方向。</li>
+<li><strong>成本</strong>：token 是單 session 的 2～4 倍。個人 AI 是個人用、單一使用者，事件量遠比團隊少，要重新算值不值得；Fast Path 和小模型 Router 是省錢的關鍵。</li>
+<li><strong>長期記憶沒解決</strong>：Chain of Recall 適合幾天到幾週的範圍，報導說 DeepSeek 自己也承認長期記憶、多 agent 協作、安全隱私還在探索。記憶那條線要對照 <a href="../../../notes/ai/GSW-%E7%94%9F%E6%88%90%E5%BC%8F%E8%AA%9E%E6%84%8F%E5%B7%A5%E4%BD%9C%E5%8D%80-RAG-%E7%9A%84%E6%83%85%E7%AF%80%E8%A8%98%E6%86%B6%E5%8A%A0%E5%BC%B7%E7%89%88/" rel="noopener">GSW</a>。</li>
+<li><strong>跟我現在的做法有共通點</strong>：「Worker 不直接對人、只交摘要」很像我用腳本派工給 Codex、只收報告的做法；「通道分級」也和 LINE 通知要精簡、PR 才寫細節的習慣一致。</li>
+<li><strong>查證狀態</strong>：原型存在已確認；論文原文找不到，所有數字只是轉引。二手文章裡的資安分析、50 人團隊帳單推演是作者自己的判斷。重要結論引用前要先找到原文。</li>
+</ul>
+<h2>原文對照</h2>
+<p>二手文章是中文、原型 README 為英文。原型 README 的定位說明（依工具讀取結果，未逐字對照原始頁面）：</p>
+<blockquote>
+<p>"Research prototype for reference only, not an official DeepSeek product."
+僅供參考的研究原型，不是 DeepSeek 正式產品。</p>
+</blockquote>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/%E8%BB%9F%E9%AB%94%E5%B7%A5%E7%A8%8B%E8%88%87-AI-%E5%A4%9A%E4%BB%A3%E7%90%86%E8%A7%92%E8%89%B2-%E5%AE%9A%E7%BE%A9%E7%94%9F%E5%91%BD%E9%80%B1%E6%9C%9F%E8%88%87%E5%88%86%E5%B7%A5%E6%A8%A1%E5%BC%8F/" rel="noopener">軟體工程與 AI 多代理角色：定義、生命週期與分工模式</a>：Router／Worker 就是多代理軟體團隊的「垂直結構」；那份整理各種角色分工與實證</li>
+<li><a href="../../../notes/ai/Agent-Harness-%E6%A8%A1%E5%9E%8B%E5%A4%96%E9%9D%A2%E9%82%A3%E5%B1%A4%E8%BB%9F%E9%AB%94%E6%9C%83%E4%B8%8D%E6%9C%83%E6%B6%88%E5%A4%B1/" rel="noopener">Agent Harness：模型外面那層軟體會不會消失</a>：harness 的「在哪裡跑、能碰什麼、花多少錢」，Super-agent 是這三件事的一種具體設計</li>
+<li><a href="../../../notes/ai/GSW-%E7%94%9F%E6%88%90%E5%BC%8F%E8%AA%9E%E6%84%8F%E5%B7%A5%E4%BD%9C%E5%8D%80-RAG-%E7%9A%84%E6%83%85%E7%AF%80%E8%A8%98%E6%86%B6%E5%8A%A0%E5%BC%B7%E7%89%88/" rel="noopener">GSW 生成式語意工作區：RAG 的情節記憶加強版</a>：補 Super-agent 沒解決的長期記憶</li>
+<li><a href="../../../notes/ai/Claude-%E6%8C%87%E6%8F%AE-Codex-%E7%94%A8-codex-exec-%E5%81%9A%E5%94%AF%E8%AE%80%E6%B4%BE%E5%B7%A5/" rel="noopener">Claude 指揮 Codex：用 codex exec 做唯讀派工</a>：「派工者不動手、執行者只交報告」的實際例子</li>
+<li><a href="../../../notes/claude/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6/" rel="noopener">Claude Code Remote Control：從外面用家裡電腦</a>：BYOM 類「遠端操作本機」的風險與我的規則</li>
+<li><a href="../../../notes/ai/Hermes-Agent-%E8%A8%98%E6%86%B6%E8%88%87-Skill-%E6%A9%9F%E5%88%B6-%E5%B8%B8%E9%A7%90%E8%A8%98%E6%86%B6%E6%AA%94-%E6%AD%B7%E5%8F%B2%E6%90%9C%E5%B0%8B%E8%88%87%E6%A0%B8%E5%87%86%E8%A8%AD%E5%AE%9A/" rel="noopener">Hermes Agent 的記憶與 Skill 機制：常駐記憶檔、歷史搜尋與核准設定</a>：它的指令核准與黑名單可和 Watchdog 監控的做法對照</li>
+<li><a href="../../../notes/ai/%E6%8A%8A%E5%B7%A5%E4%BD%9C%E4%BA%A4%E7%B5%A6-AI-%E8%83%BD%E4%BA%A4%E4%BB%80%E9%BA%BC-%E6%80%8E%E9%BA%BC%E4%BA%A4%E8%BE%A6-%E5%85%88%E8%87%AA%E5%8B%95%E5%8C%96%E5%93%AA%E4%BB%B6/" rel="noopener">把工作交給 AI：能交什麼、怎麼交辦、先自動化哪件</a>：幕僚角色先過濾問題，和 Router 只派工的想法相近</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-15：建立（來源：Wisely Chen 解讀文、dsh-superagent-prototype README、Claude 對話（標題未公開））</li>
+<li>2026-11-15：補上正式登錄結果與 Governance 修訂重點（來源：同一對話中轉貼的 Governance 回報）</li>
+<li>2026-11-20：加入 Hermes Agent 筆記的相關連結</li>
+<li>2026-11-29：相關筆記加上〈把工作交給 AI：能交什麼、怎麼交辦、先自動化哪件〉</li>
+<li>2026-12-10：相關筆記加上〈軟體工程與 AI 多代理角色：定義、生命週期與分工模式〉</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/DeepSeek-Super-agent-Router-Worker-%E9%9B%99%E5%B1%A4%E8%88%87%E4%BA%8B%E4%BB%B6%E9%A9%85%E5%8B%95%E6%9E%B6%E6%A7%8B.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

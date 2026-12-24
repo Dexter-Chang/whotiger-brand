@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 評審的隔離與防偏誤：無痕對話、VM 與盲評｜WhoTiger</title>
+<meta name="description" content="讓 AI 當測試者或評審時，「隔離」要分機器層和帳號層兩層看；無痕對話雖然最乾淨，卻沒有程式執行功能，所以傳 ZIP 會失敗。防偏誤的盲評和交叉審查擋的是不同的錯，可以依成本取捨。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
+<h1>AI 評審的隔離與防偏誤：無痕對話、VM 與盲評</h1>
+<div class="meta">AI・建立 2026-11-28・更新 2026-12-11</div>
+<div class="tags"><span>#ai</span><span>#隔離</span><span>#盲評</span><span>#交叉審查</span><span>#claude</span><span>#無痕對話</span></div>
+<div class="summary">讓 AI 當測試者或評審時，「隔離」要分機器層和帳號層兩層看；無痕對話雖然最乾淨，卻沒有程式執行功能，所以傳 ZIP 會失敗。防偏誤的盲評和交叉審查擋的是不同的錯，可以依成本取捨。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>AI 在對話中引用的官方文件（重要的事可以點進去查證）：</p>
+<ul>
+<li><a href="https://support.claude.com/en/articles/12260368-use-incognito-chats" rel="noopener">Use incognito chats</a>：無痕對話裡 Claude 不能建立檔案或執行程式碼</li>
+<li><a href="https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude" rel="noopener">Create and edit files with Claude</a>：程式執行沙盒與對外網路設定</li>
+<li><a href="https://support.claude.com/en/articles/8241126-upload-files-to-claude" rel="noopener">Upload files to Claude</a>、<a href="https://support.claude.com/en/articles/18534325-send-files-to-connected-apps-and-save-files-from-them" rel="noopener">Send files to connected apps</a>：上傳上限（兩篇數字不一致）</li>
+<li><a href="https://code.claude.com/docs/en/mcp" rel="noopener">Connect Claude Code to tools via MCP</a>、<a href="https://code.claude.com/docs/en/authentication" rel="noopener">Authentication</a>：claude.ai 帳號登入時 connectors 會載入 CLI</li>
+<li>第 4 節補充資料：<a href="https://blog.google/products-and-platforms/products/gemini/temporary-chats-privacy-controls/" rel="noopener">Gemini 臨時對話與隱私控制</a>、<a href="https://support.google.com/gemini/answer/13594961?hl=en" rel="noopener">Gemini Apps Privacy Hub</a>、<a href="https://support.google.com/gemini/answer/16598469?hl=en" rel="noopener">過去對話個人化</a></li>
+</ul>
+<h2>核心觀念</h2>
+<h3>1. 無痕對話不能跑程式，所以 ZIP 打不開</h3>
+<ul>
+<li>〈研究專案〉 在 2026-10-17 用 Claude <strong>無痕對話（incognito chat）</strong> 上傳測試 ZIP，介面直接回「需要程式碼執行功能」。</li>
+<li>原因：無痕對話為了不留痕跡，把<strong>程式執行沙盒（code execution sandbox）</strong>也拿掉了。解壓縮、算 Hash、逐檔讀取都要靠程式，所以整條路走不通。這不是 ZIP 本身的問題，也不是網頁版做不到。</li>
+<li>解法：改用<strong>一般新對話</strong>，在送出第一則訊息前關閉「這個對話」的 Memory，並在帳號層關閉「搜尋與參照過去對話」。這樣保留了程式工具，同時擋掉記憶。</li>
+<li>改用一般對話的代價：對話會留在帳號歷史裡，之後其他對話可能搜尋到它，這一點要記成已知限制。</li>
+<li>另一個坑：當初試過把 ZIP 展開成 579 個檔直接上傳，被「一則訊息最多 20 個附件」擋下。單一 ZIP 加程式執行，比上傳大量散檔可行。</li>
+</ul>
+<h3>2. 隔離要分兩層看：機器層和帳號層</h3>
+<p>想讓測試方「讀不到專案內容」，要擋的管道不只一條：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>管道</th>
+<th>網頁版一般對話（Memory OFF）</th>
+<th>全新 VM 跑 Claude Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本機檔案（repo、<code>~/.claude</code>、記憶檔、CLAUDE.md）</td>
+<td>本來就碰不到</td>
+<td>新 VM 上什麼都沒有，擋住</td>
+</tr>
+<tr>
+<td>帳號記憶、搜尋過去對話</td>
+<td>靠關閉設定加截圖證明</td>
+<td>Claude Code 是否使用 claude.ai 的對話記憶：未查證</td>
+</tr>
+<tr>
+<td>帳號的 connectors（Gmail 等）</td>
+<td>要逐項核驗</td>
+<td><strong>官方確認</strong>：用 claude.ai 訂閱登入時會自動載入；改用 API key 或 <code>claude setup-token</code> 就不會</td>
+</tr>
+<tr>
+<td>帳號同步的 skill</td>
+<td>網頁版看得到</td>
+<td>會不會同步到 CLI：未查證</td>
+</tr>
+<tr>
+<td>隔離證據</td>
+<td>只能靠截圖</td>
+<td>VM 快照加啟動時的 <code>/status</code>、<code>/mcp</code>、工具清單，比較強</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>換 VM 只解決機器層。</strong> 只要用同一個 claude.ai 帳號登入，帳號層的東西還是會跟著進來。</li>
+<li>要真正乾淨，「全新 VM」要搭配「<strong>不帶歷史的身分</strong>」，例如另外開帳號或組織的 API key（另外付費；建立帳號和金鑰要本人操作，不寫進任何檔案）。</li>
+<li>VM 還要注意：不裝桌面 App（避免 Remote Control 與同步）、不和主機共用資料夾、只放核准的檔案。</li>
+<li>如果兩個平台要比較（例如 Claude 和 ChatGPT），兩邊的環境要對稱，否則結果不可比。</li>
+</ul>
+<pre><code class="language-mermaid">flowchart TB
+  T[測試方 AI] --&gt; M[機器層&lt;br/&gt;本機檔案、記憶檔、自動載入的設定]
+  T --&gt; A[帳號層&lt;br/&gt;connectors、同步 skill、對話歷史、記憶]
+  M --&gt;|全新 VM 可擋| OK1[已隔離]
+  A --&gt;|同帳號登入：擋不住| NG[仍可能接觸]
+  A --&gt;|改用不帶歷史的身分| OK2[已隔離]
+</code></pre>
+<p><em>圖說：</em> 測試方可能從兩層接觸到不該看的內容。全新 VM 只處理左邊的機器層；右邊的帳號層要靠換身分（或在網頁版逐項關閉並截圖）才擋得住。</p>
+<h3>3. 盲評和交叉審查擋的是不同的錯</h3>
+<ul>
+<li><strong>盲評（blind review）</strong>：評審不知道哪份是誰寫的。擋的是<strong>自家偏好偏誤（self-preference bias）</strong>：「我知道這是我家模型寫的，所以給高分」。</li>
+<li><strong>交叉審查（cross-model review）</strong>：讓另一家的模型檢查這一家的產出。擋的是「<strong>漏看或講錯</strong>」：一方沒看到的問題，另一方幫忙抓出來。</li>
+<li>盲評的成本很高：要匿名化、驗證匿名化（QA）、找人試著猜作者（線索測試）、再讓兩邊各自獨立評。每個角色看過的東西不同，所以每換一個角色就要開乾淨的新對話。一個研究案光這串就要指定 6～8 個彼此隔離的對話。</li>
+<li>某個研究案的取捨（2026-11-28）：拿掉匿名化和盲評，改成 Claude 具名比較，再由 OpenAI 家族的獨立對話審查。放棄了擋「自家偏好」，保留擋「漏看講錯」；而且兩家各自和其中一份報告的作者同家族，形成互相檢查。</li>
+<li><strong>取捨一定要白紙黑字寫出來</strong>：結果要標「具名比較，未經盲評」，不能事後被誤當成已通過盲評。</li>
+<li>能這樣縮小的前提：凍結的評分規則對匿名化只寫「可」，盲評是後來章程加的要求，所以只需修章程，不必動凍結檔。改流程前先查「這個要求寫在哪一層」，決定了要改哪份文件、誰有權改。</li>
+</ul>
+<h3>4. 第三家族當「意見人」，不當「裁判」（2026-11-28 增補）</h3>
+<ul>
+<li>比較 GPT 和 Claude 兩份研究時，Claude 當比較者、OpenAI 當審查者，兩者都和其中一方同家族。第三家族（例如 Gemini）是唯一和兩邊都不同家族的選項。</li>
+<li>使用者想讓 Gemini 當爭議的裁判。AI 的建議是只當<strong>意見人</strong>（給理由、不做決定），原因有三：
+<ul>
+<li><strong>責任要有人扛</strong>：AI 的帳號設定、模型版本與服務端紀錄都驗證不了，判錯沒有人負責；最終裁決留給人。</li>
+<li><strong>誰準備材料，誰就影響結果</strong>：中立的裁判讀到的若是利害關係人寫的摘要，就不中立了。所以要由沒有利害關係的一方交出雙方原文，不改寫、不摘要，原文和 Hash 都留下。</li>
+<li><strong>不設「沒有異議就採納」</strong>：要求「明確批准」的規則，靠沉默通過就失效了。可以只回一句「採意見第 2 案」，但一定要明講。</li>
+</ul>
+</li>
+<li>這個做法補上了一個實際漏洞：之前多數待裁決事項是 Claude 整理選項並推薦，使用者照建議裁決。在 Claude 有利害關係的事上，等於利害關係人同時出題又給答案。</li>
+<li>換家族不等於隔離：Gemini 的臨時對話仍會保留最多 72 小時，可能有人工審閱；被審閱的對話最多保留 3 年（Google 官方說明，不同版本頁面寫法不一致）。帳號層的過去對話個人化、連接的應用程式（Gmail、Drive）要關掉並留證，這和 Claude 開工前要先截圖證明記憶已關是同一件事。</li>
+<li>Gemini 臨時對話的官方限制（2026-11-28 查繁中電腦版說明）：入口在 gemini.google.com 側欄「新對話」旁的「臨時對話」圖示，進行中頂端會顯示「臨時對話」；只限個人 Google 帳戶，公司、學校帳戶不能用。臨時對話裡<strong>不能</strong>取得個人化回覆、不會存成日後個人化資料、不能用 Gem、不能用需要活動記錄的連結應用程式。保留期各頁寫法不一：部落格寫最多 72 小時，隱私權專區寫在帳戶中保留約兩個月，所以不能只引用其中一頁。個人化要看「設定」裡的「個人化記憶」開關，連結的應用程式在側欄「自訂」→「連接器」。官方說明沒寫 Gemini 能不能執行程式算 SHA-256，要自己實測。</li>
+<li>2026-11-28 實測（Gemini Windows 桌面 App、Pro 方案、臨時對話）：自動、4 Hydrogen、4 Neon 三種模式都說沒有程式執行工具，算不出 SHA-256；4 Carbon（程式編寫與複雜任務）鎖住沒測到。上傳檔案時它說只拿到「解析後的文字」，拿不到原始 bytes。這代表就算之後能算 Hash，算的也可能是轉換後的文字，不是你上傳的檔案；審查者看到的內容也可能和原檔有出入（例如表格、編碼）。</li>
+<li>2026-11-28 對照實測：Gemini 桌面 App 同一模式（Neon 高），<strong>臨時對話不能執行程式、一般對話可以</strong>，所以是臨時對話關掉了工具。但一般對話一開口就叫使用者的暱稱，還照自訂指令加了時間附註，證明過去對話與自訂指令都在影響回答。等於「有工具」和「乾淨隔離」在同一個 App 裡二選一，要兩者兼得，得另想辦法（關掉個人化記憶與自訂指令後再驗、改用不帶歷史的帳號，或改用 AI Studio）。</li>
+<li>同一個一般對話，給字串時會執行程式，附上傳檔時卻說沒有程式工具、只拿到轉換後的文字。測上傳檔要用含 BOM、CRLF 的檔案：純英數無換行的檔案，原始 bytes 和解析後文字的 Hash 一樣，通過了也證明不了什麼。</li>
+<li>臨時對話只是達成隔離的一種做法，不是唯一做法：要的是「不受過去對話與連結應用程式影響」，一般新對話關掉個人化記憶、不用連接器也能做到，只是要另外留證。而且「算不出 Hash」和「上傳檔只拿到解析後文字」不一定是臨時對話造成的：Gemini 官方列的臨時對話限制裡沒有程式執行，要另測一般對話才知道。ChatGPT 官方說明也沒寫臨時對話能不能用程式工具，所以不能說「每家的臨時對話都不能用工具」。另一條路是 Google AI Studio／Gemini API，有「程式碼執行」工具可以開，但隱私與資料使用條款要另查。</li>
+<li>實測 Hash 能力要用跟專案無關的隨機字串：SHA-256 不可能靠猜對，答案一致就證明它真的算了；換成專案檔，等於還沒核准就先把資料送出去。</li>
+<li>2026-11-28 ChatGPT 實測（網頁版、不帶個人化的臨時對話）：
+<ul>
+<li>「不帶個人化」要在送出第一則訊息前選，之後不能改；畫面會寫「此對話會忽略記憶、外掛程式和自訂指示」。官方只寫了關掉記憶、自訂指示與外掛，<strong>沒寫會關「參照過去對話」</strong>，要另外截設定頁。臨時對話不在對話紀錄裡，分頁關掉可能找不回來（官方沒寫），整個覆核期間都要開著。</li>
+<li>回傳的 SHA-256 和本機完全相符，但回覆裡找不到可展開的程式執行紀錄，模型後來還撤回「已實測」的說法。所以 Hash 相符只能證明「它拿到正確值」，證明不了它讀的是原始 bytes 還是重建的文字。<strong>要截到工具呼叫本身</strong>，光有模型文字不算數。</li>
+<li>網頁搜尋在個人帳號沒有找到技術上關閉的方法（自訂 GPT 可以關，但官方說個人帳號已不能建立新 GPT）。官方明寫搜尋會把改寫後的查詢送給第三方搜尋合作商，所以審查者一旦搜尋，查詢內容就可能外送；零呼叫紀錄只能事後發現、不能事先防止。</li>
+<li>官方明寫資料分析的 Python 環境「cannot make external web requests or API calls」（<a href="https://help.openai.com/articles/8437071" rel="noopener">Data analysis with ChatGPT</a>）；但有沒有可能讀到別的對話的檔案，官方沒寫。</li>
+<li>OpenAI 的客服第一線是 AI，回答多半是引用現有文件；文件沒寫的事，它會用「文件沒描述」推論出答案。要當作供應商的技術確認，得要求轉給真人。</li>
+</ul>
+</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>incognito chat</td>
+<td>無痕對話</td>
+<td>claude.ai 不保存、不進記憶的對話模式；但不能執行程式碼或建立檔案。</td>
+</tr>
+<tr>
+<td>code execution sandbox</td>
+<td>程式執行沙盒</td>
+<td>Claude 在雲端跑程式的隔離環境，解壓縮、算 Hash 都靠它；對外網路可另外關閉。</td>
+</tr>
+<tr>
+<td>blind review</td>
+<td>盲評</td>
+<td>評審不知道受評內容的作者，用來擋自家偏好偏誤。</td>
+</tr>
+<tr>
+<td>cross-model review</td>
+<td>跨模型互審</td>
+<td>讓另一家的模型審查這一家的產出，抓漏看與錯誤。</td>
+</tr>
+<tr>
+<td>self-preference bias</td>
+<td>自家偏好偏誤</td>
+<td>模型傾向給自己或同家族模型的產出較高評價。</td>
+</tr>
+<tr>
+<td>Connector</td>
+<td>連接器</td>
+<td>設定在 claude.ai 帳號層；用訂閱帳號登入 Claude Code 時也會載入。</td>
+</tr>
+<tr>
+<td>具名比較</td>
+<td>具名比較</td>
+<td>比較者知道各份報告作者的比較方式，結果須標明未經盲評。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>卡關時先回去看診斷證據，不要憑印象。</strong> 一開始以為是「網頁版不能解壓縮」，查了 10/17 的診斷報告才知道是「無痕對話不能跑程式」，而替代路徑早已核准，只是沒人執行。</li>
+<li><strong>「全新環境」不等於「全新身分」。</strong> 換電腦、換 VM 很直覺，但帳號層的 connectors 和同步內容會跟著登入進來。</li>
+<li><strong>兩則訊息的順序本身就是證據。</strong> 第一則只交代身分和規則、不給材料，截圖證明記憶已關；第二則才給材料。Hash 在對話外、對話內各算一次，證明上傳途中 bytes 沒變；模型從截圖讀出的 Hash 字串不算數。</li>
+<li><strong>ChatGPT Temporary Chat 能不能開 ZIP 還沒測過</strong>，可能踩到和 Claude 無痕一樣的坑；如果之後要兩平台對稱測試，先用不含資料的小 ZIP 試。</li>
+<li><strong>claude.ai 無痕對話仍會套用帳號的個人偏好設定（實測，非官方說明）。</strong> 2026-12-07 用無痕對話做示範案例，回覆結尾多了使用者在個人偏好裡要求的交接提示詞格式。要當「乾淨對照組」時，無痕只擋記憶與歷史，個人偏好要另外暫時清掉或在結果中註明。</li>
+<li>以上幾項官方行為（無痕不能跑程式、connectors 隨帳號載入）是 2026-11 的查證結果，產品會變，重要決定前再點上面的官方連結確認一次。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/%E8%BB%9F%E9%AB%94%E5%B7%A5%E7%A8%8B%E8%88%87-AI-%E5%A4%9A%E4%BB%A3%E7%90%86%E8%A7%92%E8%89%B2-%E5%AE%9A%E7%BE%A9%E7%94%9F%E5%91%BD%E9%80%B1%E6%9C%9F%E8%88%87%E5%88%86%E5%B7%A5%E6%A8%A1%E5%BC%8F/" rel="noopener">軟體工程與 AI 多代理角色：定義、生命週期與分工模式</a>：多代理軟體團隊的審查者角色；那份整理角色分工與 AI 審查的實證限制</li>
+<li><a href="../../../notes/claude/Claude-Code-%E8%87%AA%E5%8B%95%E8%BC%89%E5%85%A5%E7%9A%84-git-%E7%8B%80%E6%85%8B%E8%88%87-includeGitInstructions/" rel="noopener">Claude Code 自動載入的 git 狀態與 includeGitInstructions</a>：機器層會自動帶進對話的另一個管道</li>
+<li><a href="../../../notes/ai/A-B-Test-%E7%94%A8%E5%AF%A6%E9%A9%97%E6%AF%94%E8%BC%83%E5%85%A9%E7%A8%AE%E6%96%B9%E6%A1%88%E5%93%AA%E5%80%8B%E5%A5%BD/" rel="noopener">A/B Test：用實驗比較兩種方案哪個好</a>：同樣在處理「比較要公平」，那份講隨機分組，這份講評審隔離</li>
+<li><a href="../../../notes/ai/OpenAI-agent-%E5%85%A5%E4%BE%B5-Hugging-Face-%E4%BA%8B%E4%BB%B6-%E5%BD%B1%E7%89%87%E6%95%98%E8%BF%B0%E8%88%87%E4%B8%80%E6%89%8B%E8%B3%87%E6%96%99%E5%B0%8D%E7%85%A7/" rel="noopener">OpenAI agent 入侵 Hugging Face 事件：影片敘述與一手資料對照</a>：METR 用 AI 分析 agent 紀錄，並自承分析 agent 可能偏袒同類</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>
+<p>2026-12-11：相關筆記加入 OpenAI agent 入侵 Hugging Face 事件查證</p>
+</li>
+<li>
+<p>2026-12-10：相關筆記加上〈軟體工程與 AI 多代理角色：定義、生命週期與分工模式〉</p>
+</li>
+<li>
+<p>2026-12-07：補充 claude.ai 無痕對話仍套用個人偏好的實測（來源：示範案例操作）</p>
+</li>
+<li>
+<p>2026-11-28：補充 ChatGPT 不帶個人化臨時對話的實測：參照過去對話未載明、Hash 相符不等於讀到原始 bytes、網頁搜尋無法關閉且查詢會外送、Python 不能上網、AI 客服只引用文件（來源：Claude 對話（標題未公開）、OpenAI 說明頁 8914046、9237897、8437071、8554397）</p>
+</li>
+<li>
+<p>2026-11-28：補充一般對話與臨時對話的對照實測：臨時對話關掉程式工具，一般對話有工具但帶入個人化（來源：Claude 對話（標題未公開）使用者截圖）</p>
+</li>
+<li>
+<p>2026-11-28：補充「臨時對話不是唯一隔離做法」、工具限制不一定來自臨時對話，以及 AI Studio 程式碼執行工具（來源：Gemini API Code execution 文件、OpenAI Temporary chat 說明）</p>
+</li>
+<li>
+<p>2026-11-28：補充 Gemini 桌面 App 實測：三種模式都不能執行程式，上傳檔只拿到解析後文字（來源：Claude 對話（標題未公開）使用者截圖）</p>
+</li>
+<li>
+<p>2026-11-28：補充 Gemini 臨時對話的官方限制、保留期說法不一致，以及用隨機字串測 Hash 能力的理由（來源：Google Gemini 繁中說明頁 13275745、16598469、13695044、16836988）</p>
+</li>
+<li>
+<p>2026-11-28：新增「第三家族當意見人，不當裁判」（來源：Claude 對話（標題未公開）與 Google 官方說明）</p>
+</li>
+<li>
+<p>2026-11-28：建立（來源：Claude 對話（標題未公開），對照內部文件）</p>
+</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/AI-%E8%A9%95%E5%AF%A9%E7%9A%84%E9%9A%94%E9%9B%A2%E8%88%87%E9%98%B2%E5%81%8F%E8%AA%A4-%E7%84%A1%E7%97%95%E5%B0%8D%E8%A9%B1VM%E8%88%87%E7%9B%B2%E8%A9%95.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

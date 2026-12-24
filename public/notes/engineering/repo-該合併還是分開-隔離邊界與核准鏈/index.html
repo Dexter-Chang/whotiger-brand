@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>repo 該合併還是分開：隔離邊界與核准鏈｜WhoTiger</title>
+<meta name="description" content="repo（git 儲存庫）不只是放檔案的地方，也決定了「誰看得到、能推到哪裡、核准用的路徑和雜湊會不會變」；兩個專案在這幾件事上的需求不一樣，就該分開，有關聯用連結表達就好。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#engineering">軟體工程</a></div>
+<h1>repo 該合併還是分開：隔離邊界與核准鏈</h1>
+<div class="meta">軟體工程・建立 2026-11-23</div>
+<div class="tags"><span>#git</span><span>#repo</span><span>#隔離</span><span>#盲測</span><span>#專案結構</span><span>#核准</span></div>
+<div class="summary">repo（git 儲存庫）不只是放檔案的地方，也決定了「誰看得到、能推到哪裡、核准用的路徑和雜湊會不會變」；兩個專案在這幾件事上的需求不一樣，就該分開，有關聯用連結表達就好。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>想合併的直覺 vs 真正要看的事</h3>
+<p>兩個專案主題接近（都跟「Claude 和 Codex 一起工作」有關）、都在同一台電腦、都要追蹤，很自然會想「乾脆放一起」。但<strong>主題相近不是合併的理由</strong>。要看的是 repo 邊界實際管著的四件事：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>邊界管的事</th>
+<th>要問的問題</th>
+<th>這次的例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>看得到什麼</strong></td>
+<td>在這個資料夾工作的人或 AI，會不會讀到不該讀的東西？</td>
+<td>研究專案放著實驗的標準答案，在那裡開過的對話一律當作看過答案、不能當盲測 Agent</td>
+</tr>
+<tr>
+<td><strong>推得到哪裡</strong></td>
+<td>兩邊的 remote（遠端）規則一樣嗎？</td>
+<td>研究 repo 規定永不 push；派工 repo 只是「先問」，以後可能要備份到 GitHub</td>
+</tr>
+<tr>
+<td><strong>核准依附的路徑與位元組</strong></td>
+<td>有沒有東西用「路徑」或「雜湊」認定版本？搬了會不會失效？</td>
+<td>有些流程用 SHA-256 認定腳本的核准版本，核對工具寫死 <code>src/dispatch.ps1</code>；兩邊 <code>.gitattributes</code> 的範圍也不同</td>
+</tr>
+<tr>
+<td><strong>生命週期</strong></td>
+<td>兩邊是不是一起前進、卡在同一件事？</td>
+<td>研究卡在幾個待決定事項，派工卡在工具自動升版，彼此無關</td>
+</tr>
+</tbody>
+</table></div>
+<p>四件事裡只要有一件需求不同，合併後就只能<strong>全部照最嚴的那邊</strong>，或者<strong>放寬某一邊的保護</strong>。兩種結果通常都不好。</p>
+<h3>為什麼「看得到什麼」最重要（AI 時代特別明顯）</h3>
+<ul>
+<li>人寫程式時，資料夾裡有什麼不代表都會打開來看；但 AI agent 常常<strong>會掃整個工作資料夾</strong>來找上下文。</li>
+<li>唯讀沙箱（例如 <code>codex exec --sandbox read-only</code>）<strong>只擋寫入、不擋讀取</strong>。所以「放在同一個 repo，但叫 AI 不要看」不是隔離。</li>
+<li>一旦受測的 AI 讀到標準答案，實驗結果就不能用，而且無法事後補救。這叫<strong>盲測汙染</strong>。</li>
+<li>結論：要保護的資料（標準答案、私人資料、金鑰）應該靠<strong>資料夾邊界</strong>擋，不靠提示詞或規則叮嚀。這和「一定要擋的事用 hook，不靠 CLAUDE.md」是同一個原則。</li>
+</ul>
+<h3>「核准鏈」為什麼怕搬家</h3>
+<ul>
+<li>有些專案的版本不是靠 git tag 認定，而是靠<strong>檔案路徑＋SHA-256</strong>。例如某條文核准的是「部署位置那支腳本、這個雜湊值」。</li>
+<li>合併 repo 通常會把一邊搬進子資料夾（例如 <code>dispatch/src/...</code>），結果：核對工具的路徑要改、tag 指的內容意思變了，<strong>下一次部署要重新走一輪核准</strong>。</li>
+<li>換行轉換也會改位元組：全域 <code>core.autocrlf=true</code> 會把 LF 改成 CRLF，雜湊就對不上。兩個 repo 的 <code>.gitattributes</code> 設定範圍不同時，合併後要重新決定規則。</li>
+</ul>
+<h3>有關聯時，用「連結」而不是「合併」</h3>
+<p>這次兩個專案真正的關係是：派工研究學到的經驗（事件流盲點、版本固定、stderr 白名單、沙箱行為），以後可以當 Multi-Agent 研究設計實驗 harness 的參考。這是<strong>單向的參考關係</strong>，用下面的方式表達就夠了：</p>
+<ul>
+<li>進度紀錄互相連結（<code>related_records</code>、「相關資源」）。</li>
+<li>想一眼看到兩條線，就在知識庫做一份並排的總覽，repo 維持分開。</li>
+<li>真的要共用程式時，<strong>複製一份到需要的那邊</strong>（並記下來源版本與雜湊），不要讓受保護的 repo 去引用另一個 repo 的路徑。這次研究要的 harness 也要在乾淨 VM 裡另寫，不是直接用現成的派工腳本。</li>
+</ul>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart TD
+  A[兩個專案想合併] --&gt; B{有沒有一邊含要保護的資料&lt;br/&gt;標準答案、私人資料、金鑰}
+  B -- 有 --&gt; X[分開：靠資料夾邊界隔離]
+  B -- 沒有 --&gt; C{remote 規則一樣嗎}
+  C -- 不一樣 --&gt; X
+  C -- 一樣 --&gt; D{有沒有用路徑或雜湊&lt;br/&gt;認定的核准版本}
+  D -- 有，搬了會失效 --&gt; X
+  D -- 沒有 --&gt; E{兩邊是不是一起前進、&lt;br/&gt;常常同時改}
+  E -- 不是 --&gt; F[分開也可以：用連結表達關聯]
+  E -- 是 --&gt; G[可以考慮合併]
+</code></pre>
+<p><em>圖說：</em> 判斷順序由嚴重到輕。前三題任何一題答「需求不同」就直接分開；都通過後才看兩邊是不是真的一起演進。這次兩個專案在第一題就停在「分開」。判斷順序是依這次對話的分析整理的，不是業界標準流程。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>在上層資料夾開的對話看得到所有子專案。</strong> 這次對話在 <code>C:\Projects</code> 根目錄開，技術上兩邊都讀得到；分析時刻意沒有打開研究 repo 的 <code>sources/</code>。要做跟受保護專案無關的事，盡量在該專案自己的資料夾開對話。</li>
+<li><strong>「之前說過要分開」要確認是誰說的。</strong> 11/17 的對話已經由 Claude 建議兩條研究線分開，但使用者當時只回覆了另一個問題（方案 B），這一點從沒被逐項確認。AI 的建議寫進紀錄後，很容易被後來的對話誤當成已決定。</li>
+<li><strong>想合併的真正原因常是「追蹤很累」。</strong> 這種情況改善的是總覽（知識庫的進度表），不是 repo 結構。</li>
+<li>這份筆記的分析是 Claude 讀兩個 repo 的文件與設定後得出的判斷，不是實測合併後出了什麼問題。</li>
+</ul>
+<h3>monorepo 與 polyrepo（補充，非來源內容）</h3>
+<ul>
+<li><strong>monorepo</strong>：很多專案放在同一個 repo。好處是一次改多個專案、共用設定方便；大公司常用。</li>
+<li><strong>polyrepo</strong>：一個專案一個 repo。好處是權限、發布、歷史各自獨立。</li>
+<li>兩種都不是絕對比較好。個人專案裡最常決定結果的，是上面那張表的「看得到什麼」和「推得到哪裡」，因為 git 本身沒辦法只對 repo 的一部分設定「這個資料夾不准 push」或「這個資料夾 AI 不准讀」。</li>
+<li>真的要合併時，可以用 <code>git subtree add</code> 或 <code>git merge --allow-unrelated-histories</code> 保留兩邊的歷史；但 tag 名稱可能衝突，路徑也會改變，所以依賴路徑的核對工具一樣要改。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>repo（repository）</td>
+<td>儲存庫</td>
+<td>git 管理的一個專案資料夾，包含所有檔案與歷史。</td>
+</tr>
+<tr>
+<td>remote</td>
+<td>遠端</td>
+<td>repo 在別處（例如 GitHub）的副本；push 就是把本機的 commit 送過去。</td>
+</tr>
+<tr>
+<td>Oracle</td>
+<td>標準答案</td>
+<td>實驗裡事先封存、用來評分的正確答案；受測者看到就失去盲測資格。</td>
+</tr>
+<tr>
+<td>盲測汙染</td>
+<td>blind-test contamination</td>
+<td>受測的人或 AI 事先接觸到標準答案或評分資料，實驗結果因此不能用。</td>
+</tr>
+<tr>
+<td>隔離邊界</td>
+<td>isolation boundary</td>
+<td>用機制（資料夾、權限、VM）而不是叮嚀，把不該接觸的資料擋在外面的界線。</td>
+</tr>
+<tr>
+<td>核准鏈</td>
+<td>approval chain</td>
+<td>從「使用者核准哪個版本」到「實際執行的是哪個檔案」的一連串對應，例如條文、路徑、SHA-256、核對工具。</td>
+</tr>
+<tr>
+<td>monorepo</td>
+<td>單一儲存庫</td>
+<td>很多專案放在同一個 repo 的做法（補充）。</td>
+</tr>
+<tr>
+<td>polyrepo</td>
+<td>多儲存庫</td>
+<td>一個專案一個 repo 的做法（補充）。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/Claude-%E6%8C%87%E6%8F%AE-Codex-%E7%94%A8-codex-exec-%E5%81%9A%E5%94%AF%E8%AE%80%E6%B4%BE%E5%B7%A5/" rel="noopener">Claude 指揮 Codex：用 codex exec 做唯讀派工</a>：派工腳本的設計；唯讀沙箱只擋寫不擋讀，是這次判斷的關鍵</li>
+<li><a href="../../../notes/git/Git-%E6%A0%B8%E5%BF%83%E8%A7%80%E5%BF%B5-%E5%BF%AB%E7%85%A7%E8%88%87%E4%B8%89%E7%A8%AE%E7%8B%80%E6%85%8B/" rel="noopener">Git 核心觀念：快照與三種狀態</a>：remote 與 LF→CRLF 轉換；這兩件事都會影響 repo 能不能合併</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-23：建立（來源：Claude 對話（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/engineering/repo-%E8%A9%B2%E5%90%88%E4%BD%B5%E9%82%84%E6%98%AF%E5%88%86%E9%96%8B-%E9%9A%94%E9%9B%A2%E9%82%8A%E7%95%8C%E8%88%87%E6%A0%B8%E5%87%86%E9%8F%88.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

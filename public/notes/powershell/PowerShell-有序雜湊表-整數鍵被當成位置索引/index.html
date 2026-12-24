@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PowerShell 有序雜湊表：整數鍵被當成位置索引｜WhoTiger</title>
+<meta name="description" content="用 [ordered]@{ 3 = ...; 2049 = ... } 建的有序雜湊表，$h[3] 取的是「第 4 個項目」，不是「鍵為 3 的項目」；超出項目數時也不報錯，只回傳空值。要用整數當鍵，就改用一般的 @{}、把鍵改成字串，或寫成 $h[[object]3]。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#powershell">PowerShell</a></div>
+<h1>PowerShell 有序雜湊表：整數鍵被當成位置索引</h1>
+<div class="meta">PowerShell・建立 2026-11-28</div>
+<div class="tags"><span>#powershell</span><span>#hashtable</span><span>#OrderedDictionary</span><span>#踩坑</span></div>
+<div class="summary">用 <code>[ordered]@{ 3 = ...; 2049 = ... }</code> 建的有序雜湊表，<code>$h[3]</code> 取的是「第 4 個項目」，不是「鍵為 3 的項目」；超出項目數時也不報錯，只回傳空值。要用整數當鍵，就改用一般的 <code>@{}</code>、把鍵改成字串，或寫成 <code>$h[[object]3]</code>。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>內容來自實際寫腳本時踩到的坑，以及事後在 PowerShell 7.6.10 與 Windows PowerShell 5.1.26100 的實測，兩版結果相同。</p>
+<h2>核心觀念</h2>
+<h3>發生了什麼</h3>
+<p>要產生一份「只替換 6 行」的定稿檔，腳本用行號當鍵，存每一行的原文和新文：</p>
+<pre><code class="language-powershell">$repl = [ordered]@{
+    3    = @('原文 3', '新文 3')
+    4    = @('原文 4', '新文 4')
+    6    = @('原文 6', '新文 6')
+    2049 = @('原文 2049', '新文 2049')
+    # ...
+}
+foreach ($k in $repl.Keys) {
+    if ($lines[$k - 1] -cne $repl[$k][0]) { throw "line $k original text mismatch" }
+}
+</code></pre>
+<p>跑起來第一圈就丟出 <code>line 3 original text mismatch</code>。原因是 <code>$repl[3]</code> 拿到的不是鍵 3 的內容，而是排在第 4 個位置的 <code>2049</code> 那一筆。</p>
+<h3>為什麼：同一個中括號，兩種意思</h3>
+<p><code>[ordered]@{}</code> 建出來的不是一般的 <code>Hashtable</code>，而是 .NET 的 <code>System.Collections.Specialized.OrderedDictionary</code>。這個類別有兩個索引子（indexer，就是 <code>$h[...]</code> 這種中括號取值）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>寫法</th>
+<th>被選中的索引子</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$h[3]</code>（參數是 <code>int</code>）</td>
+<td><code>this[int index]</code></td>
+<td>依<strong>位置</strong>取第 index 個（從 0 起算）</td>
+</tr>
+<tr>
+<td><code>$h['3']</code>、<code>$h[[object]3]</code></td>
+<td><code>this[object key]</code></td>
+<td>依<strong>鍵</strong>取值</td>
+</tr>
+</tbody>
+</table></div>
+<p>PowerShell 看到參數是整數，就選了比較精確的 <code>int</code> 版本，於是變成依位置取值。一般的 <code>@{}</code>（<code>Hashtable</code>）只有依鍵取值的索引子，所以沒有這個問題。</p>
+<h3>實測結果</h3>
+<p>建立 <code>$o = [ordered]@{ 3 = 'three'; 4 = 'four'; 6 = 'six'; 2049 = 'x' }</code> 後：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>寫法</th>
+<th>結果</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$o[3]</code></td>
+<td><code>x</code></td>
+<td>第 4 個項目（鍵 2049）</td>
+</tr>
+<tr>
+<td><code>$o[0]</code></td>
+<td><code>three</code></td>
+<td>第 1 個項目</td>
+</tr>
+<tr>
+<td><code>$o[[object]3]</code></td>
+<td><code>three</code></td>
+<td>強制轉成 object，依鍵取值</td>
+</tr>
+<tr>
+<td><code>$o.Contains(3)</code></td>
+<td><code>True</code></td>
+<td>鍵確實存在，只是取值方式錯了</td>
+</tr>
+<tr>
+<td><code>$o[2049]</code></td>
+<td>（空值）</td>
+<td>位置超出範圍，<strong>不報錯</strong></td>
+</tr>
+<tr>
+<td><code>@{3='three'}[3]</code></td>
+<td><code>three</code></td>
+<td>一般雜湊表依鍵取值</td>
+</tr>
+<tr>
+<td><code>[ordered]@{'3'='three'}['3']</code></td>
+<td><code>three</code></td>
+<td>字串鍵依鍵取值</td>
+</tr>
+</tbody>
+</table></div>
+<p>最危險的是最後一種情況：位置超出範圍時只回傳空值。如果腳本沒有先比對原文，就會默默把空值當成「沒有要替換的內容」，或寫出錯誤的檔案。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hashtable</td>
+<td>雜湊表</td>
+<td>用鍵（key）找值（value）的資料結構；PowerShell 的 <code>@{}</code>，不保證項目順序。</td>
+</tr>
+<tr>
+<td>OrderedDictionary</td>
+<td>有序字典</td>
+<td><code>[ordered]@{}</code> 實際建立的 .NET 類別，會記住加入順序，可以依鍵也可以依位置取值。</td>
+</tr>
+<tr>
+<td>indexer</td>
+<td>索引子</td>
+<td>讓物件可以用 <code>$x[...]</code> 取值的成員；同一個類別可以有好幾個，依參數型別決定用哪個。</td>
+</tr>
+<tr>
+<td>overload resolution</td>
+<td>多載解析</td>
+<td>同名方法有好幾個版本時，依參數型別挑出要呼叫的那一個；PowerShell 會優先挑型別最吻合的。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<ol>
+<li><strong>需要整數鍵、又不在乎順序</strong>：直接用 <code>@{}</code>，要依序處理時對鍵排序。<pre><code class="language-powershell">$repl = @{ 3 = 'a'; 2049 = 'b' }
+foreach ($k in ($repl.Keys | Sort-Object)) { $repl[$k] }
+</code></pre>
+</li>
+<li><strong>需要保留順序</strong>：鍵改用字串，取值時也用字串。<pre><code class="language-powershell">$repl = [ordered]@{ '3' = 'a'; '2049' = 'b' }
+$repl['3']
+</code></pre>
+</li>
+<li><strong>非用整數鍵加 <code>[ordered]</code> 不可</strong>：取值時強制轉型。<pre><code class="language-powershell">$repl[[object]$k]
+</code></pre>
+</li>
+</ol>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>會改檔的腳本，先驗證、後寫入。</strong> 這次能在第一圈就發現問題，是因為腳本在替換前先逐行比對原文、不符就 <code>throw</code>。如果直接替換，<code>$repl[3]</code> 拿到的是另一行的內容，寫出來的檔看起來也很正常。</li>
+<li><strong>不要覆寫既有檔。</strong> 腳本寫檔前先 <code>if (Test-Path $dst) { throw }</code>，所以第一次失敗後重跑也不會蓋掉任何東西；第一次是在寫檔前就停了，也沒有留下半成品。</li>
+<li><strong>寫完再反向驗證一次。</strong> 從寫出的檔讀回，把替換的行改回原文，全檔 Hash 要等於原檔。這一步能抓到「改到不該改的行」，和取值方式無關，一定要做。</li>
+<li><strong>看起來像陣列的取值，先確認物件型別。</strong> <code>$x.GetType().FullName</code> 一查就知道是 <code>Hashtable</code> 還是 <code>OrderedDictionary</code>；同樣的中括號，在不同型別上的意思可能不同。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/powershell/PowerShell-%E7%9B%B8%E5%B0%8D%E8%B7%AF%E5%BE%91%E9%99%B7%E9%98%B1-NET-%E6%96%B9%E6%B3%95%E4%B8%8D%E8%B7%9F%E8%91%97-Set-Location/" rel="noopener">PowerShell 相對路徑陷阱：.NET 方法不跟著 Set-Location</a>：同樣是 PowerShell 與 .NET 規則不一致造成的坑，也是在 〈研究專案〉 寫改檔腳本時遇到</li>
+<li><a href="../../../notes/powershell/PowerShell-%E7%B7%A8%E7%A2%BC%E9%99%B7%E9%98%B1-%E7%84%A1-BOM-UTF-8-%E8%85%B3%E6%9C%AC%E8%AE%8A%E4%BA%82%E7%A2%BC/" rel="noopener">PowerShell 編碼陷阱：無 BOM UTF-8 腳本變亂碼</a>：用 PowerShell 腳本改中文檔時的另一個坑</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-28：建立（來源：Claude 對話（標題未公開）實際踩坑與實測）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/powershell/PowerShell-%E6%9C%89%E5%BA%8F%E9%9B%9C%E6%B9%8A%E8%A1%A8-%E6%95%B4%E6%95%B8%E9%8D%B5%E8%A2%AB%E7%95%B6%E6%88%90%E4%BD%8D%E7%BD%AE%E7%B4%A2%E5%BC%95.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

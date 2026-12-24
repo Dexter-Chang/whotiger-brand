@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>把資料交給 AI 前：資料分級與外流四條路｜WhoTiger</title>
+<meta name="description" content="資料送進 AI 之前先分綠、黃、紅三級：綠燈直接用，黃燈先去識別化，紅燈不送，不確定就當紅燈。資料外流常見四條路：個人帳號的訓練設定、分享連結、自動化工具露出金鑰、雲端硬碟權限沒鎖。對外的 AI 說了什麼，責任都在自己。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#security">資安</a></div>
+<h1>把資料交給 AI 前：資料分級與外流四條路</h1>
+<div class="meta">資安・建立 2026-11-29・更新 2026-12-13</div>
+<div class="tags"><span>#資料安全</span><span>#資料分級</span><span>#去識別化</span><span>#ai</span><span>#隱私</span></div>
+<div class="summary">資料送進 AI 之前先分綠、黃、紅三級：綠燈直接用，黃燈先去識別化，紅燈不送，不確定就當紅燈。資料外流常見四條路：個人帳號的訓練設定、分享連結、自動化工具露出金鑰、雲端硬碟權限沒鎖。對外的 AI 說了什麼，責任都在自己。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>課程錄影逐字稿</td>
+<td>Summer《決策者的 AI 進化論》說明會</td>
+<td>2026-11-29 讀</td>
+<td>本機逐字稿（未公開）</td>
+</tr>
+<tr>
+<td>課程錄影逐字稿</td>
+<td>Raymond《超級 AI 個體》體驗課</td>
+<td>2026-11-29 讀</td>
+<td>本機逐字稿（未公開）</td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>逐字稿是自動語音辨識。講者提到的判例、罰則和學員案例都沒有查證；各家 AI 的資料使用政策會變動，要以官方當下的條款為準。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>送出前先分級</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>等級</th>
+<th>例子</th>
+<th>怎麼處理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>綠燈</td>
+<td>已經公開的資訊</td>
+<td>可以直接用</td>
+</tr>
+<tr>
+<td>黃燈</td>
+<td>內部資料、客戶資料</td>
+<td>先去識別化，並確認有授權才用</td>
+</tr>
+<tr>
+<td>紅燈</td>
+<td>信用卡帳單、身分證號、金鑰、醫療紀錄</td>
+<td>不送 AI</td>
+</tr>
+</tbody>
+</table></div>
+<p>截圖裡另外寫了三條規則：</p>
+<ul>
+<li>不確定是哪一級，就當紅燈。</li>
+<li>沒有經過核准的資料，不送進 AI。</li>
+<li>API 金鑰一律算紅燈。</li>
+</ul>
+<p><strong>去識別化</strong>的做法是把名字換成代號（例如某商務客戶寫成「S」），金額改成區間（例如 125 萬寫成 100～150 萬）。但名字拿掉不代表認不出來，其他線索拼起來還是可能認出是誰。</p>
+<p>講者用一個小測驗說明：信用卡帳單交給 AI，等於交給陌生人。從消費紀錄就能看出消費習慣、常去的地區，連付了小孩學費都看得出你有小孩在上學。客戶詢價表則會透露公司名稱和客戶資料。</p>
+<h3>資料外流的四條路</h3>
+<pre><code class="language-mermaid">flowchart LR
+  D[你的資料] --&gt; A[個人帳號&lt;br/&gt;沒關「拿去訓練」]
+  D --&gt; B[分享連結&lt;br/&gt;隨手轉出去]
+  D --&gt; C[自動化工具&lt;br/&gt;原始碼露出金鑰或密碼]
+  D --&gt; E[團隊雲端硬碟&lt;br/&gt;設成知道連結的人都能看]
+  A --&gt; O[流到外面]
+  B --&gt; O
+  C --&gt; O
+  E --&gt; O
+</code></pre>
+<p><em>圖說：</em> 依截圖 26 重畫，資料最常從這四個地方流出去。</p>
+<ul>
+<li><strong>個人帳號</strong>：設定裡有「拿去改善模型」之類的選項，預設常是開的，要記得關掉。講者認為公司分配的商用帳號比較安全。</li>
+<li><strong>分享連結</strong>：對話或文件的分享連結轉出去，就可能被別人看到。</li>
+<li><strong>自動化工具</strong>：自己用 AI 寫的小程式，要是金鑰或帳號密碼寫在原始碼裡，別人一看就拿到了。</li>
+<li><strong>團隊雲端硬碟</strong>：權限設成「知道連結的所有人」。講者提到一個判例：公司告員工洩漏資料，但資料夾本來就沒上鎖，最後判公司敗訴。</li>
+</ul>
+<h3>對外的 AI 說了什麼，責任在自己</h3>
+<ul>
+<li>講者提到加拿大航空的案例：客服機器人答應旅客可以事後申請喪親優惠，航空公司事後不認，最後被判要負責。（補充，非來源內容）這是 2024 年加拿大卑詩省民事糾紛法庭的 Moffatt 案，細節以原始判決為準（未查證）。</li>
+<li>講者的學員讓 AI 寫好報價單直接寄出，結果少寫 5 萬元。信是從公司信箱寄出的，只能自己吞下來。對外的東西一定要人看過才送。</li>
+<li>對外的 AI 客服要防濫用（Raymond）：
+<ul>
+<li>從第三則訊息開始要驗證身分，避免陌生人一直聊、把 token 燒光。</li>
+<li>有人假裝是工程師朋友來問系統提示詞或 API 金鑰時，要拒絕。</li>
+</ul>
+</li>
+</ul>
+<h3>指令裡也寫安全規則</h3>
+<p>Summer 建議在指令裡直接寫：</p>
+<ul>
+<li>附上來源。</li>
+<li>不確定的地方標「不確定」，不要自己補數字。</li>
+<li>敏感資料先遮蔽，人工抽查後才進下一步。</li>
+<li>不能上傳的資料，一開始就不要給。</li>
+</ul>
+<p>講者的說法是，AI 的「幻覺」常常是因為資料沒給清楚，它只好用拼湊的方式補成一個回答。</p>
+<h3>AI 的「刪除」是永久的</h3>
+<p>Raymond 提醒：人說「刪除」，通常是指丟進垃圾桶、還撿得回來；AI 執行刪除，常常是直接抹掉、救不回來。他的做法是先把刪除指令攔下來，改成移到可以復原的地方，另外再做好備份。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>資料分級</td>
+<td>—</td>
+<td>依敏感程度把資料分成綠、黃、紅三級，決定能不能、要怎麼送進 AI。</td>
+</tr>
+<tr>
+<td>去識別化（脫敏）</td>
+<td>—</td>
+<td>把可以認出是誰的資訊換成代號或區間，再交給 AI 處理。</td>
+</tr>
+<tr>
+<td>商用帳號</td>
+<td>—</td>
+<td>由公司分配額度的企業版帳號，相對於個人付費訂閱的帳號。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li>使用者層規則本來就禁止把金鑰、密碼、token 寫進檔案，也用 hook 擋高風險動作，等於已經涵蓋紅燈裡的金鑰和「刪除」。</li>
+<li>自己的個人 AI 專案，記憶檔和日誌會貼給其他 AI 測試可攜，所以規定不放敏感個資、金鑰和帳號資料，這就是紅燈原則的應用。</li>
+<li>「商用帳號才安全」是講者的說法。各家個人方案能不能關閉訓練、資料保留多久，要看當下的官方條款，不能一概而論。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/security/%E7%A7%81%E4%BA%BA%E7%AD%86%E8%A8%98%E5%85%AC%E9%96%8B%E5%89%8D%E7%9A%84%E5%8E%BB%E8%AD%98%E5%88%A5%E5%8C%96-%E5%96%AE%E5%90%91%E5%8C%AF%E5%87%BA-allowlist-%E8%88%87%E4%BA%8B%E5%BE%8C%E6%8E%83%E6%8F%8F/" rel="noopener">私人筆記公開前的去識別化：單向匯出、allowlist 與事後掃描</a>：公開筆記前的去識別化實作：allowlist、替換與事後掃描</li>
+<li><a href="../../../notes/ai/%E6%8A%8A%E5%B7%A5%E4%BD%9C%E4%BA%A4%E7%B5%A6-AI-%E8%83%BD%E4%BA%A4%E4%BB%80%E9%BA%BC-%E6%80%8E%E9%BA%BC%E4%BA%A4%E8%BE%A6-%E5%85%88%E8%87%AA%E5%8B%95%E5%8C%96%E5%93%AA%E4%BB%B6/" rel="noopener">把工作交給 AI：能交什麼、怎麼交辦、先自動化哪件</a>：同一位講者，談哪些工作能交、怎麼交</li>
+<li><a href="../../../notes/ai/AI-%E7%9F%A5%E8%AD%98%E5%BA%AB%E5%89%8D%E8%99%95%E7%90%86-%E8%BD%89-Markdown-%E6%AE%B5%E8%90%BD%E6%91%98%E8%A6%81%E8%88%87%E5%9C%96%E8%A1%A8%E8%BD%89%E6%96%87%E5%AD%97/" rel="noopener">AI 知識庫前處理：轉 Markdown、段落摘要與圖表轉文字</a>：資料放進知識庫前要先分級</li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%AC%8A%E9%99%90%E8%A6%8F%E5%89%87-deny-ask-%E8%88%87%E8%87%AA%E5%8B%95%E6%A8%A1%E5%BC%8F/" rel="noopener">Claude Code 權限規則：deny、ask 與自動模式</a>：用權限規則擋住高風險動作</li>
+<li><a href="../../../notes/ai/%E8%AE%93-AI-%E6%87%82%E4%BD%A0%E7%9A%84%E8%A8%98%E6%86%B6%E7%B3%BB%E7%B5%B1-%E4%B8%89%E5%B1%A4%E8%A8%98%E6%86%B6-%E5%85%AD%E7%A8%AE%E8%A8%98%E6%86%B6%E8%88%87%E8%AA%AA%E6%98%8E%E6%9B%B8/" rel="noopener">讓 AI 懂你的記憶系統：三層記憶、六種記憶與說明書</a>：記憶裡哪些資料該放、哪些不該放</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-29：建立（來源：Summer 說明會、Raymond 體驗課逐字稿與截圖說明）</li>
+<li>2026-12-13：相關筆記加上「私人筆記公開前的去識別化：單向匯出、allowlist 與事後掃描」</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/security/%E6%8A%8A%E8%B3%87%E6%96%99%E4%BA%A4%E7%B5%A6-AI-%E5%89%8D-%E8%B3%87%E6%96%99%E5%88%86%E7%B4%9A%E8%88%87%E5%A4%96%E6%B5%81%E5%9B%9B%E6%A2%9D%E8%B7%AF.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

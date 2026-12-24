@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code Remote Control：從外面用家裡電腦｜WhoTiger</title>
+<meta name="description" content="Remote Control 讓你從手機或任何瀏覽器（包括外出的筆電）操控在家裡電腦上執行的 Claude Code session，所以本機的檔案、程式和 MCP 工具在外面也用得到，而且不必開放任何對外入口。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>Claude Code Remote Control：從外面用家裡電腦</h1>
+<div class="meta">Claude・建立 2026-10-25・更新 2026-11-20</div>
+<div class="tags"><span>#claude</span><span>#claude-code</span><span>#remote-control</span><span>#手機</span><span>#筆電</span></div>
+<div class="summary">Remote Control 讓你從手機或任何瀏覽器（包括外出的筆電）操控<strong>在家裡電腦上執行</strong>的 Claude Code session，所以本機的檔案、程式和 MCP 工具在外面也用得到，而且不必開放任何對外入口。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p><strong>AI 引用的資料：</strong> <a href="https://code.claude.com/docs/en/remote-control.md" rel="noopener">Remote Control（Claude Code Docs）</a></p>
+<blockquote>
+<p>圖片出處：使用者在對話中提供的自己的畫面截圖（2026-10-25）。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>運作方式</h3>
+<pre><code>家裡電腦：Claude Code session 執行中（檔案、程式、MCP server 都在這台）
+     ▲
+     │  Remote Control
+     │
+外面：手機的 Claude App（Code）或任何瀏覽器開 claude.ai/code
+</code></pre>
+<p>外面的裝置只是<strong>一扇看進家裡 session 的窗</strong>，實際執行、下載、存檔都在家裡那台電腦上。所以外出用筆電時，<strong>筆電上不需要安裝 Claude Code</strong>，用瀏覽器就行。</p>
+<h3>使用條件（AI 依官方文件整理）</h3>
+<ul>
+<li>家裡電腦要<strong>開著</strong>，那個 session 也要一直執行；電腦進入睡眠就會斷線，要調整睡眠設定。</li>
+<li>方案：Pro、Max、Team、Enterprise。<strong>Free 不能用。</strong> Team／Enterprise 預設關閉，要管理員開啟。</li>
+<li>不支援用 API 金鑰登入的方式，要用 claude.ai 帳號。</li>
+</ul>
+<h3>網頁版和手機的畫面為什麼不一樣</h3>
+<p>兩邊功能一樣，只是<strong>預設顯示的頁面不同</strong>：</p>
+<ul>
+<li><strong>手機（Code 頁面）</strong>：首頁直接列出「裝置」（例如 MyPC，綠點代表在線）和「工作階段」，每個標示「已連接 • Remote control」，點進去就能接續。</li>
+<li><strong>網頁版（claude.ai/code）</strong>：打開時停在「新增工作階段」頁面。已有的工作階段要點<strong>左上角的方框圖示</strong>展開側邊欄才看得到；要在家裡電腦開新 session，從「選擇環境」選 <strong>Remote Control → 裝置名稱</strong>。</li>
+</ul>
+<p>「選擇環境」選單裡的選項：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>選項</th>
+<th>在哪裡執行</th>
+<th>什麼時候用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本機（僅限桌面版應用程式）</td>
+<td>你<strong>正在使用的這台</strong>電腦</td>
+<td>坐在那台電腦前用桌面 App 時</td>
+</tr>
+<tr>
+<td>雲端</td>
+<td>Anthropic 的機器</td>
+<td>不需要碰你電腦的工作，碰不到家裡電腦</td>
+</tr>
+<tr>
+<td>Remote Control</td>
+<td>清單裡選的那台裝置（例如家裡的 MyPC）</td>
+<td><strong>在外面要用家裡電腦時</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h3>跟 skill、MCP 工具的關係</h3>
+<p>skill <strong>不會</strong>自動幫你切換到 Remote Control，入口要由你選：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>入口</th>
+<th>執行位置</th>
+<th>看得到帳號裡的 skill</th>
+<th>有電腦上註冊的 MCP 工具</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一般對話（網頁、桌面 Chat、手機 Chat）</td>
+<td>Anthropic 雲端</td>
+<td>是</td>
+<td><strong>否</strong></td>
+</tr>
+<tr>
+<td>Code session（桌面 App Code 分頁，或從外面用 Remote Control 連回來）</td>
+<td>你的電腦</td>
+<td>是</td>
+<td><strong>是</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>所以要在外面用家裡電腦的工具，流程是：<strong>先用 Remote Control 進到家裡電腦的 Code session，再下指令。</strong></p>
+<h3>筆電的另一條路：Tailscale</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Remote Control</th>
+<th>筆電 Claude Code ＋ Tailscale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>筆電要裝什麼</td>
+<td>只要瀏覽器</td>
+<td>Claude Code ＋ Tailscale</td>
+</tr>
+<tr>
+<td>方案要求</td>
+<td>Pro 以上</td>
+<td>跟一般 Claude Code 相同</td>
+</tr>
+<tr>
+<td>對話在哪裡跑</td>
+<td>家裡電腦</td>
+<td>筆電（工具仍在家裡電腦執行）</td>
+</tr>
+<tr>
+<td>手機能用嗎</td>
+<td>能</td>
+<td>不能</td>
+</tr>
+<tr>
+<td>server 設定</td>
+<td>只綁 <code>127.0.0.1</code> 即可</td>
+<td>要改成也綁在 Tailscale 網路介面上</td>
+</tr>
+</tbody>
+</table></div>
+<p>有 Pro 以上方案時，Remote Control 最簡單，家裡的 MCP server 也能維持只綁 <code>127.0.0.1</code>，最安全。</p>
+<h2>安全性：誰連得進來、「不啟動」是什麼意思</h2>
+<blockquote>
+<p>依官方文件整理（<a href="https://code.claude.com/docs/en/remote-control.md" rel="noopener">Remote Control</a>，2026-11-02 查閱）；標「判斷」的是對話中的推論，不是官方說法。</p>
+</blockquote>
+<h3>連線方式</h3>
+<ul>
+<li>電腦上的 session <strong>只對外發出 HTTPS 連線，不開任何對內連接埠</strong>；向 Anthropic API 登記後等人連入，流量走 TLS，連線用多個短效、各自限定用途的憑證。</li>
+<li>外面的手機或瀏覽器只是「窗」，指令實際在你的電腦上跑，用的是你電腦的檔案、工具與 MCP。</li>
+</ul>
+<h3>誰連得進來</h3>
+<ul>
+<li>自動連線用你自己的 claude.ai 帳號，session 只出現在<strong>你自己帳號</strong>的 App 與 claude.ai/code，不會給別人存取權。</li>
+<li>官方有「受信任裝置」機制（Trusted Devices，beta）：每個裝置登記、登入超過 18 小時要 Face ID／指紋／Windows Hello／passkey 再確認；撤銷入口在 claude.ai/settings/account。<strong>2026-11-04 查證：Pro、Max、Ultra 的個人帳號也適用</strong>，預設關閉，要自己在 Cowork 或 Account 頁開「Require trusted devices」（中文介面：「要求使用受信任的裝置」）。它沒有專案層級的範圍，是整個帳號一起套用；管的是「哪些<strong>裝置</strong>能控制你的電腦或啟動雲端工作階段」，雲端專案本身不是裝置，不會被登錄。</li>
+<li>帳號登入只有 Google 或 email 連結兩種，<strong>不能設專用密碼</strong>（<a href="https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account" rel="noopener">登入說明</a>）；說明頁沒提 Claude 自己的兩步驟驗證。判斷：實際防線是 Google 帳號與 Gmail 的兩步驟驗證。</li>
+<li>判斷：「別人」連進來的實際路徑是<strong>帳號被盜</strong>（密碼外洩、沒開兩步驟驗證）、<strong>登入的裝置遺失或沒鎖</strong>、<strong>自動化程式借用你的帳號</strong>（例如雲端排程被網頁裡的惡意指令影響，也就是提示詞注入）。所以保護重點在帳號本身。</li>
+</ul>
+<h3>「不啟動它」是什麼意思</h3>
+<p>Remote Control 預設是關的，只有下列方式會打開它：</p>
+<ol>
+<li>終端機執行 <code>claude remote-control</code>（伺服器模式，第一次會問 <code>Enable Remote Control? (y/n)</code>）。</li>
+<li>終端機執行 <code>claude --remote-control</code>（或 <code>--rc</code>）。</li>
+<li>在 session 裡輸入 <code>/remote-control</code>。</li>
+<li><strong>自動連線</strong>：<code>/config</code> 的「Enable Remote Control for all sessions」；VS Code 擴充套件與電腦版 App（Settings → Code 的「Connect new sessions to Remote Control」）也各有一個開關。開了之後每個新 session 都自動開放。</li>
+</ol>
+<p>「不啟動」就是平常不執行 1～3，並確認 4 沒有被打開。</p>
+<h3>實際檢查的結果（唯讀，2026-11-02；2026-11-04 的調整見下一節）</h3>
+<ul>
+<li>電腦版 App 設定檔有 <code>ccRemoteControlDefaultEnabled: true</code>（鍵名對應畫面上哪個開關是推論，官方沒寫鍵名）、<code>remoteControlExcludedFolders</code>（被排除的資料夾不連）、<code>remoteSessionFolderGrants</code>（遠端 session 可存取的資料夾，含整個 <code>C:\Projects</code>）。</li>
+<li>命令列的 <code>settings.json</code> 沒有相關設定；<code>.claude.json</code> 的 <code>hasUsedRemoteControl: true</code> 表示以前用過。</li>
+<li>判斷：要保留「外出也能處理工作」，就做好帳號保護（兩步驟驗證或 passkey、手機螢幕鎖、定期看受信任裝置），再把不想暴露的資料夾加入排除清單、縮小可存取的資料夾範圍。</li>
+</ul>
+<h3>實際做的調整（2026-11-04，使用者自己操作，我只唯讀驗證）</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>調整前</th>
+<th>調整後</th>
+<th>驗證</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>電腦版 App「Connect new sessions to Remote Control」</td>
+<td>開</td>
+<td><strong>關</strong></td>
+<td>唯讀確認：App 設定顯示 Off，設定檔 <code>ccRemoteControlDefaultEnabled</code> 為 false</td>
+</tr>
+<tr>
+<td>「要求使用受信任的裝置」</td>
+<td>關（列表只是紀錄）</td>
+<td>使用者回報已開</td>
+<td>未驗證（我沒有登入帳號頁）</td>
+</tr>
+<tr>
+<td>「受信任的裝置」列表</td>
+<td>兩筆「Electron on Windows · 〈城市〉」（2026-10-11）</td>
+<td>使用者回報已處理</td>
+<td>未驗證</td>
+</tr>
+<tr>
+<td>登入裝置、Google 兩步驟驗證</td>
+<td>—</td>
+<td>使用者回報已檢查</td>
+<td>未驗證</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>「Electron on Windows」</strong>：Electron 是做桌面程式的框架，Claude 桌面版就是用它做的，所以這個名稱最可能是桌面版 App（判斷，文件沒明講）；城市名稱是依 IP 推估的大概位置。每個瀏覽器、手機、桌面 App 各登記一個憑證，終端機登入 CLI 時也會自動取得一個，所以同一台電腦可能出現兩筆。移除後憑證立刻失效，之後可重新登記。</li>
+<li><strong>「密碼金鑰」（passkey）</strong>：Settings → 帳戶的「受信任的裝置」下方有「新增通行密鑰」，畫面說明是「用來確認是您本人，無需重新登入」。它不是 Claude 登入用的 passkey，而是受信任裝置「18 小時內要確認本人」的方式：有 passkey 用 Windows Hello 驗證，沒有就要重新登入（官方文件寫明可擇一）。是否新增是方便性取捨，我的建議是這台自己的電腦可以新增；這是畫面與官方文件對照後的判斷。</li>
+<li><strong>登錄檔</strong>：<code>%APPDATA%\Claude\remote-control-state.json</code> 列了曾登錄的資料夾（含系統資料夾與整個專案根目錄），檔案沒有時間戳。對照 <code>~/.claude/projects</code> 的本機對話紀錄，<code>C:\Windows</code> 在 2026-10-26～27 有 6 份對話，是這台電腦上開的，沒有外部連入跡象；改關自動連線後這份登錄檔沒有變動（它是歷史登錄，不是目前連線）。</li>
+<li><strong>排除／釘選資料夾</strong>：App 設定檔有 <code>remoteControlExcludedFolders</code>、<code>remoteControlPinnedFolders</code>，但官方文件（desktop.md）<strong>沒有說明</strong>這兩個欄位，行為未確認，不要當唯一防線。2026-11-04 出門後的實際觀察見下一則。</li>
+<li><strong>出門後發現：遠端可連的清單還是很多（2026-11-04，唯讀查證）</strong>
+<ul>
+<li>事實（本機實際讀到）：<code>ccRemoteControlDefaultEnabled</code> 已是 false，但電腦上 10/31～11/2 開的許多 session 仍標示「遠端控制中」；桌面版 App 從 10/31 起沒重開過；<code>remote-control-state.json</code> 登記了 6 個資料夾（知識庫、<code>C:\temp</code>、<code>C:\Windows</code>、<code>C:\Projects</code>、line-ai-customer-service、<code>C:\&lt;handoff-dir&gt;</code>）；另有一個 <code>claude remote-control</code> 程式（伺服器模式）在跑，看不出它的資料夾。</li>
+<li>手機「選擇環境」清單剛好 = 4 個釘選資料夾 ＋ 有過去 session 的 <code>C:\Windows</code>（4 個）、<code>C:\Projects</code>（3 個）；排除清單裡的兩個專案 沒有出現在清單。這是對照畫面與設定檔的推論，不是官方說明。</li>
+<li>推論（未驗證）：「自動連線」開關只決定<strong>新開的</strong> session 要不要連，不會讓已連著的舊 session 斷線；重開 App 或結束舊 session 是否會斷，沒有試過。被排除資料夾裡也有舊 session 標示連著，兩者關係未確認。</li>
+<li>風險提醒（我的建議）：<code>C:\Windows</code> 是系統資料夾，<code>C:\Projects</code> 涵蓋所有專案；從手機在這兩處新開 session，Claude 的工作範圍就很大，建議不要讓它們出現在清單。</li>
+<li><strong>排除資料夾要在哪設定？沒有找到畫面入口。</strong> 我在官方文件、網路搜尋與本機 App 的介面文字（ion-dist 裡的字串，只有「排除資料夾」是程式碼審查用的選項，與 Remote Control 無關）都沒找到設定這個清單的畫面；使用者表示自己沒設定過，該清單的來源（App 自動寫入或先前某個 AI 對話改的）也不明。可行做法：把不想出現的資料夾裡的舊 session 在桌面版封存或關掉遠端控制，看清單是否消失（推論，未試）；直接改 <code>claude_desktop_config.json</code> 屬於未文件化的做法，要先關 App、備份，並由本人操作。</li>
+</ul>
+</li>
+<li><strong>兩種來源的環境：桌面版 App vs 終端機（2026-11-04 實測）</strong>
+<ul>
+<li>手機「選擇環境」清單把兩種來源混在一起，看不出差別：
+<ul>
+<li><strong>桌面版 App</strong>：登記在 <code>%APPDATA%\Claude\remote-control-state.json</code> 的 <code>folders</code>（當天有 6 個）。App 開著就持續顯示在線（綠點），即使底下沒有任何工作階段。</li>
+<li><strong>終端機</strong>：每執行一次 <code>claude remote-control</code> 就是一個獨立程式，<strong>不寫進</strong>上面的登記檔。例：〈某個自己的專案〉 出現在手機清單，但登記檔裡沒有。</li>
+</ul>
+</li>
+<li>登記檔裡有某個資料夾（例如 <code>C:\temp</code>），<strong>不代表</strong>終端機也開了它；兩邊互不對應。</li>
+<li>怎麼查終端機開了幾個：<code>Get-CimInstance Win32_Process</code> 篩 <code>claude.exe</code> 且命令列含 <code>remote-control</code>，只看得到數量與啟動時間；看資料夾要回到終端機視窗看提示列，或查它底下子工作階段的 cwd（<code>~/.claude/sessions/&lt;pid&gt;.json</code>，該程式還沒開過工作階段時查不到）。</li>
+<li><strong>關終端機的實測</strong>：關掉後該程式消失（查到 0 個），手機清單上 〈某個自己的專案〉 變成灰色「已中斷連線」，<strong>但那一筆沒有立刻從清單消失</strong>，要留多久不明；另外 6 個桌面版登記的綠點不受影響。結論：關終端機能讓連線確實斷掉，但清不掉桌面版的登記。較穩的關法是先 Ctrl+C 再關視窗，用上面的指令確認程式已不在。</li>
+<li>伺服器模式啟動時會自動開一個工作階段（畫面的 <code>Capacity: 1/32</code> 就是它，名稱自動產生，例如 <code>blue-happy-fairy</code>）；第一次在某專案啟動會問 spawn mode：[1] same-dir（預設，所有新工作階段共用該資料夾）、[2] worktree（每個新工作階段一份獨立 git 工作副本）；之後可用 <code>--spawn</code> 或畫面上按 <code>w</code> 切換。個人單人使用維持預設即可（官方畫面說明，是否另有影響未測）。</li>
+</ul>
+</li>
+<li><strong>桌面版 App 關掉後，從手機傳訊息會怎樣？（2026-11-04 實測）</strong>
+<ul>
+<li>做法與看到的現象：使用者關閉桌面版 App，工作管理員搜尋 <code>claude</code> 沒有程序（只有 Edge，因為搜尋也比對分頁標題，推論是開著 claude.ai 分頁）。接著在手機對 MyPC 上的一個對話送出一張截圖加一句話，手機下方一直輪播「computing、cogitating、noodling、pondering」等字樣，轉了約 4 分鐘；使用者把手機 App 從背景關掉、強制停止再重開，列表時間從 4 分鐘變 6 分鐘，對話裡只有自己的訊息，<strong>沒有回覆</strong>。之後使用者打開桌面版，只是切到那個對話，結果出現，回手機看訊息也同步了。</li>
+<li>我的理解（推論，官方沒逐字寫排隊機制）：
+<ol>
+<li>那個輪播字樣只是手機端「等待回覆」的動畫，<strong>不代表電腦正在處理</strong>；桌面版關著時，訊息沒有被取走，動畫就一直轉。</li>
+<li>訊息和對話紀錄存放在 Anthropic 伺服器（官方明載：連線期間逐字稿存在伺服器，用來讓各裝置同步），所以訊息沒有遺失，桌面版開啟後才被接手處理、回覆再同步回手機。</li>
+<li>這個結果和官方「本機程序必須持續執行：關掉終端機或退出桌面版，session 就離線」一致：<strong>桌面版關掉時，電腦端沒有執行任何東西</strong>；強制停止手機 App 也不影響，因為執行本來就不在手機上。</li>
+</ol>
+</li>
+<li><strong>未解的矛盾</strong>：桌面版已關閉、工作管理員也沒有 claude 程序，手機的裝置列「MyPC」仍顯示<strong>綠點</strong>（列表中另有一個對話顯示斜線圖示，代表已中斷）。官方文件只說離線的 session 會顯示 <code>Remote Control disconnected</code>／<code>Can't reach</code>，並提醒這兩個訊息<strong>不代表</strong>電腦上是否還在工作；<strong>沒有寫</strong>裝置綠點多久才會變灰。可能是雲端還沒更新的快取，也可能有別的程序（例如 <code>node.exe</code>）撐著，目前無法區分。</li>
+<li>之後驗證：過一陣子看綠點是否自己變灰；在工作管理員「詳細資料」或用 <code>Get-Process node,claude -ErrorAction SilentlyContinue</code> 確認沒有殘留程序。</li>
+<li>實用結論：<strong>手機上看到轉圈，不能當作電腦在工作的證據</strong>；要確認電腦端有沒有在跑，看桌面版或程序列表。想確保從外面一定連得到，電腦要開著、App 要開著、不能睡眠（官方：睡眠或斷網後，session 會在電腦恢復連線時自動重連）。</li>
+</ul>
+</li>
+<li><strong>手機遺失時（建議，部分為官方明載）</strong>：① 電腦版網頁的 Settings → Account 全部登出（官方：只限網頁版，手機 App 沒有此選項，會一併登出 Claude Code）；② 到 claude.ai/settings/account#trusted-devices 移除該手機；③ 從 Google 帳號登出那支手機。平時可在 Settings → Account 的 Active sessions（新版叫「Where you're logged in」）看裝置、大約位置與最後使用時間，不認得的用 ⋮ → Terminate。</li>
+<li><strong>雲端專案借用本機瀏覽器？做不到。</strong> Remote Control 的方向是「人從別的裝置操控本機 session」，不是讓雲端專案接管本機；官方文件查不到雲端可連本機，且已定規則禁止。雲端專案若要用本機已登入的網站（例如 104），做法是在本機新建排程，不是開遠端連線。</li>
+</ul>
+<h3>雲端能不能啟動 Remote Control？hook 擋得住嗎？</h3>
+<ul>
+<li>官方文件把它寫成「人從手機或瀏覽器接續本機 session」，<strong>沒有查到「雲端 session 或排程自動啟動它」的說明</strong>，是否支援沒有確認。即使可行也不建議：雲端要讀不可信的外部網頁，一旦被注入指令，就可能間接驅動你的電腦。</li>
+<li>hook 擋不了連線本身（那是電腦主動向外發起的），只能攔「session 裡要執行的動作」，所以只能管到 LINE 這類特定動作，其他靠 ask／deny 規則、權限模式與「不啟動」。</li>
+</ul>
+<h2>外出使用前的準備（2026-11-04 對話整理，依官方文件，標「判斷」「建議」者為推論）</h2>
+<h3>每台遠端裝置各自登記一次</h3>
+<ul>
+<li>手機、平板、筆電、其他電腦的瀏覽器或 App，<strong>每個各登記一個憑證</strong>（官方明載）；App 與瀏覽器算不同筆。</li>
+<li>開啟「要求使用受信任的裝置」後，<strong>第一次在該裝置查看或操作遠端 session 時會提示登記</strong>；登記只在剛完整登入後提供。官方沒有手機專用的設定頁，介面按鈕名稱以畫面為準。</li>
+<li>開啟設定<strong>之前</strong>已在跑的 session 不受保護，要用開啟之後新建的。</li>
+<li>登記步驟（手機）：① 電腦上開一個 session 並 <code>/remote-control</code>（自動連線已關，必須自己開）；② 手機 App 用 Google 剛登入後，Code → 點標示「已連接 • Remote control」的 session；③ 出現登記提示就確認並用生物辨識；④ 到 Settings → 帳戶 →「受信任的裝置」確認多一筆。提示沒出現時，先確認開關已開、session 是開啟後建的；登出重登入再試是推論。</li>
+<li>沒有生物辨識的裝置：官方說可用硬體安全金鑰，或每次過期重新登入。</li>
+<li>借來或公用的電腦<strong>不建議登記</strong>；用完要到受信任的裝置移除，並在 Active sessions 終止登入。</li>
+<li>判斷：出門前先在家把會用到的每一台登記好；不用的裝置就移除（移除立即失效，可重新登記）。passkey 是否能在多台裝置間同步、裝置數量上限，官方文件沒寫，未確認。</li>
+</ul>
+<h3>臨時用外部（借來或公用）電腦能不能連回家？（2026-11-19 對話整理，依上面官方資訊推論，外部電腦實際流程未實測）</h3>
+<ul>
+<li><strong>不是完全不行，但「要求使用受信任的裝置」開著時會變麻煩</strong>：沒登記的裝置預設被擋；登記提示只在剛完整登入後出現，要用生物辨識或 passkey 確認。外部電腦通常沒有你的指紋或 Windows Hello，可能卡在這一步（官方只寫沒有生物辨識時可用硬體安全金鑰，或每次過期重新登入；外部電腦實際會怎麼走，未確認）。</li>
+<li>三種做法：</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>做法</th>
+<th>怎麼做</th>
+<th>取捨</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用手機當入口（建議）</td>
+<td>手機已登記，直接操作家裡電腦；外部電腦只當螢幕，資料請 Claude 整理好用手機看或轉傳</td>
+<td>最安全，不必在外部電腦登入帳號</td>
+</tr>
+<tr>
+<td>登記後用完移除</td>
+<td>外部電腦登入並登記，辦完到 <code>claude.ai/settings/account#trusted-devices</code> 移除，再到 Active sessions 終止登入，清瀏覽器資料</td>
+<td>登記是在「剛完整登入後」提供，拿到你 Google 登入的人也能登記新裝置（推論）；可能卡在生物辨識</td>
+</tr>
+<tr>
+<td>暫時關掉受信任裝置要求</td>
+<td>帳號設定關閉後，外部電腦用 Google 登入即可連</td>
+<td>整個帳號防護降低，不建議，除非是信任的電腦</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>建議：公用或借來的電腦盡量走手機；真要登入才用「登記後移除」。出門前可先在家用沒登記過的瀏覽器試一次，看登記提示長什麼樣、會不會被生物辨識卡住。</li>
+<li><strong>官方文件確認（2026-11-20 逐字讀 <code>remote-control</code> 頁）</strong>：沒有 Face ID、Touch ID、Windows Hello 的裝置，文件明寫「可以用 hardware security key，或重新登入」；文件沒點名 YubiKey／FIDO2、沒寫金鑰登記步驟、沒寫能登記幾把。所以外部電腦靠安全金鑰是官方允許的路，但你的金鑰實際會不會被接受要實測。金鑰與 OpenAI 進階帳號安全的完整整理見 <a href="../../../notes/security/%E7%94%A8%E5%AE%89%E5%85%A8%E9%87%91%E9%91%B0%E4%BF%9D%E8%AD%B7-Claude-%E8%88%87-Codex-%E5%B8%B3%E8%99%9F-%E5%AE%98%E6%96%B9%E8%A6%8F%E5%89%87%E6%95%B4%E7%90%86/" rel="noopener">用安全金鑰保護 Claude 與 Codex 帳號：官方規則整理</a>。</li>
+</ul>
+<h3>外面對話太長，要怎麼繼續</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>做法</th>
+<th>說明</th>
+<th>取捨</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同一個 session 內處理</td>
+<td>在 session 輸入 <code>/clear</code>（連線不斷，各裝置同步重置）；變長時壓縮，手機會顯示進度（官方明載）</td>
+<td>不用準備；前面細節可能被壓縮或清掉</td>
+</tr>
+<tr>
+<td>伺服器模式</td>
+<td>出門前在專案資料夾執行 <code>claude remote-control</code>；在手機「新增工作階段」選家裡電腦就能新開 session，預設最多 32 個並行</td>
+<td>終端機要一直開著、電腦不能睡眠；專案資料夾要選對；它是終端機功能，桌面版與 VS Code 只有 <code>/remote-control</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>伺服器模式常用旗標（官方明載）：<code>--name</code> 設標題、<code>--spawn worktree</code> 讓每個新 session 用獨立 git worktree（需 git 儲存庫）、<code>--capacity &lt;N&gt;</code> 並行上限、<code>--permission-mode</code> 設起始權限模式（我的建議：維持詢問，不要在手機上連按允許）。啟動時要先答一次 <code>Enable Remote Control? (y/n)</code>。</li>
+<li>停掉伺服器（Ctrl+C）後，session 約四小時內可用 <code>claude remote-control --continue</code> 或 <code>--session-id</code> 接回。</li>
+<li>桌面版 App 開的 session 從手機新開時能否指定其他資料夾：文件沒寫，未確認。</li>
+</ul>
+<h3>驗證層與限制（判斷）</h3>
+<ol>
+<li>受信任裝置：擋沒登記的裝置。2. 18 小時內本人確認（Face ID／指紋／Windows Hello／passkey）。3. Google 兩步驟驗證：目前最根本的第二因子（Claude 本身查不到原生 2FA）。</li>
+</ol>
+<ul>
+<li>不是絕對的本人驗證：登記在「剛完整登入後」提供，理論上拿到你 Google 登入的人也能登記新裝置；所以 Google 兩步驟驗證才是根本防線。這是推論，官方沒有這樣說。</li>
+<li>出門前清單：每台要用的裝置已登記並設好螢幕鎖與生物辨識；電腦不睡眠並接電源；要處理的 session 或伺服器模式已開好，並在 claude.ai/code 看得到；回家後關掉不用的 Remote Control。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Remote Control</td>
+<td>遠端操控</td>
+<td>從手機或瀏覽器操控在自己電腦上執行的 Claude Code session。</td>
+</tr>
+<tr>
+<td>Trusted Devices</td>
+<td>受信任裝置</td>
+<td>要求遠端操作前，裝置先登記、且 18 小時內確認過本人的機制（beta）；個人 Pro／Max／Ultra 也能開，整個帳號一起套用。</td>
+</tr>
+<tr>
+<td>passkey</td>
+<td>通行密鑰（密碼金鑰）</td>
+<td>用裝置的指紋、臉部或 Windows Hello 證明本人，取代輸入密碼；在這裡用於受信任裝置的本人確認。</td>
+</tr>
+<tr>
+<td>伺服器模式（<code>claude remote-control</code>）</td>
+<td>伺服器模式</td>
+<td>在終端機一直執行、可同時服務多個遠端 session，從手機能新開 session。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p><strong>在家裡電腦上開啟（已有 session 時）</strong></p>
+<ol>
+<li>在 session 裡輸入：<pre><code>/remote-control
+</code></pre>
+（或簡寫 <code>/rc</code>），會出現網址和 QR code，對話內容會一起帶過去。</li>
+<li>用手機掃 QR code，或之後直接在 <code>claude.ai/code</code> 的清單裡選它。</li>
+</ol>
+<p><strong>外出時用筆電</strong></p>
+<ol>
+<li>瀏覽器打開 <code>claude.ai/code</code>。</li>
+<li>接續既有的：點左上角方框圖示展開側邊欄，選標示 Remote control 的工作階段。</li>
+<li>開新的：「選擇環境」→ <strong>Remote Control</strong> → 選家裡的電腦（例如 MyPC）。</li>
+</ol>
+<p><strong>外出時用手機</strong></p>
+<ol>
+<li>打開 Claude App 的 <strong>Code</strong>。</li>
+<li>「工作階段」清單點標示「已連接 • Remote control」的那個，或按「新增工作階段」選家裡的電腦。</li>
+</ol>
+<h2>圖解</h2>
+<p><img src="../../../assets/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6/01-%E7%B6%B2%E9%A0%81%E7%89%88-%E9%81%B8%E6%93%87%E7%92%B0%E5%A2%83.png" alt="網頁版 claude.ai/code 的新增工作階段頁面"></p>
+<p><em>圖說：</em> 網頁版 <code>claude.ai/code</code> 的「新增工作階段」頁面，展開了「選擇環境」選單：本機（標示「僅限桌面版應用程式」）、雲端、Remote Control、新增環境。在外面要用家裡電腦，就選 Remote Control。左上角的方框圖示可以展開已有工作階段的清單。</p>
+<p><em>（截圖未公開：手機 Claude App 的 Code 頁面）</em></p>
+<p><em>圖說：</em> 手機 Claude App 的 Code 頁面。上方「裝置」列出家裡的電腦 MyPC（綠點表示在線），下方「工作階段」清單的項目都標示「已連接 • Remote control」或「已連接 • MyPC」，點進去就是接續在家裡電腦上執行的對話。右下角是「新增工作階段」。</p>
+<p><strong>桌面版關掉後從手機傳訊息的實測（2026-11-04，對應「桌面版 App 關掉後，從手機傳訊息會怎樣？」）</strong></p>
+<p><em>（截圖未公開：工作管理員搜尋 claude 只有 Microsoft Edge）</em></p>
+<p><em>圖說：</em> 桌面版 App 關閉後，Windows 工作管理員「處理程序」搜尋 <code>claude</code>，只剩一列 Microsoft Edge（104.7 MB）。沒有 Claude 桌面版的程序；Edge 會出現，推論是搜尋也比對分頁標題。這張只看了「處理程序」分頁，沒查「詳細資料」裡的 <code>node.exe</code>、<code>claude.exe</code>。</p>
+<p><em>（截圖未公開：手機上桌面版關閉時送出的訊息，沒有回覆）</em></p>
+<p><em>圖說：</em> 在手機上強制停止 Claude App 再重開後的對話畫面：只有使用者送出的截圖與一句話，下面沒有任何回覆。送出後手機曾轉了約 4 分鐘的「computing、cogitating」動畫，但那不代表電腦在處理。</p>
+<p><em>（截圖未公開：手機 Code 頁面：裝置 MyPC 仍是綠點）</em></p>
+<p><em>圖說：</em> 同一時間手機的 Code 頁面。最上面那個對話（時間顯示 6 分鐘）剛送出訊息；裝置列的 MyPC 與多數對話仍是<strong>綠點</strong>，只有其中幾個對話例外。桌面版明明已經關了，綠點卻沒消失，這是筆記中「未解的矛盾」的畫面。</p>
+<pre><code class="language-mermaid">flowchart TD
+  A[想在外面用家裡電腦的工具] --&gt; B{用什麼裝置？}
+  B --&gt;|手機| C[Claude App → Code&lt;br&gt;選 Remote control 工作階段]
+  B --&gt;|筆電| D[瀏覽器開 claude.ai/code]
+  D --&gt; E{接續還是新開？}
+  E --&gt;|接續| F[左上角展開側邊欄選工作階段]
+  E --&gt;|新開| G[選擇環境 → Remote Control → 家裡電腦]
+  C --&gt; H[在家裡電腦的 Code session 裡下指令&lt;br&gt;本機檔案、程式、MCP 工具都能用]
+  F --&gt; H
+  G --&gt; H
+</code></pre>
+<p><em>圖說：</em> 不論用手機或筆電，目的都是進到家裡電腦上的 Code session；在那裡下的指令就是在家裡電腦執行。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li>一開始以為網頁版和手機的 Remote Control 不一樣，其實只是網頁版預設停在「新增工作階段」頁，工作階段清單藏在側邊欄。</li>
+<li>「本機」選項的「本機」是指<strong>正在用的那台電腦</strong>，在筆電上選它不會跑到家裡電腦。</li>
+<li>能用 Remote Control，就代表帳號是 Pro 以上方案。</li>
+<li>方案與功能條件來自官方文件，可能更新；可點上方連結查證。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/DeepSeek-Super-agent-Router-Worker-%E9%9B%99%E5%B1%A4%E8%88%87%E4%BA%8B%E4%BB%B6%E9%A9%85%E5%8B%95%E6%9E%B6%E6%A7%8B/" rel="noopener">DeepSeek Super-agent：Router／Worker 雙層與事件驅動架構</a>：BYOM 是「雲端大腦操作本機」的設計，和這裡的遠端控制風險相同</li>
+<li><a href="../../../notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D/" rel="noopener">Claude Skill 載入與可見範圍</a>：哪些入口看得到 skill、在哪裡執行</li>
+<li><a href="../../../notes/mcp/MCP-%E5%9F%BA%E7%A4%8E-Server-%E7%94%A8%E6%88%B6%E7%AB%AF%E8%88%87-Connector/" rel="noopener">MCP 基礎：Server、用戶端與 Connector</a>：為什麼網頁版連不到電腦上的 server；來自同一個對話</li>
+<li><a href="../../../notes/mcp/local-mcp-toolbox-%E6%9C%AC%E6%A9%9F-MCP-%E5%B7%A5%E5%85%B7%E7%AE%B1%E5%AF%A6%E4%BD%9C%E7%B4%80%E9%8C%84/" rel="noopener">local-mcp-toolbox：本機 MCP 工具箱實作紀錄</a>：透過 Remote Control 在外面使用的本機工具；來自同一個對話</li>
+<li><a href="../../../notes/network/Android-%E7%A7%81%E4%BA%BA-DNS-%E8%88%87-Tailscale-DNS-%E7%9A%84%E6%9F%A5%E8%A9%A2%E8%B7%AF%E5%BE%91/" rel="noopener">Android 私人 DNS 與 Tailscale DNS 的查詢路徑</a>：手機透過 Tailscale 連回電腦時的 DNS 設定</li>
+<li><a href="../../../notes/network/Tailscale-%E8%A8%AD%E5%AE%9A%E7%B8%BD%E8%A6%BD-%E9%9B%BB%E8%85%A6%E8%88%87%E6%89%8B%E6%A9%9F/" rel="noopener">Tailscale 設定總覽：電腦與手機</a>：Tailscale 在電腦和手機上的完整設定（筆記入口）</li>
+<li><a href="../../../notes/claude/Claude-%E6%A1%8C%E9%9D%A2%E7%89%88-11-%E9%A0%85%E6%9B%B4%E6%96%B0-session-%E7%AE%A1%E7%90%86-Artifacts-%E8%88%87-Mods/" rel="noopener">Claude 桌面版 11 項更新：session 管理、Artifacts 與 Mods</a>：session rail 裡的 Remote Control 開關，與其他桌面版更新</li>
+<li><a href="../../../notes/browser/%E7%80%8F%E8%A6%BD%E5%99%A8%E8%87%AA%E5%8B%95%E5%8C%96%E8%A2%AB%E7%B6%B2%E7%AB%99%E6%93%8B%E4%B8%8B-%E5%B0%88%E7%94%A8profile-%E7%9C%9F%E5%AF%A6Edge%E8%88%87%E5%A4%96%E6%8E%9B%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">瀏覽器自動化被網站擋下：專用 profile、真實 Edge 與外掛的差別</a></li>
+<li><a href="../../../notes/claude/Claude-%E5%B0%8D%E8%A9%B1%E8%88%87-Code-%E7%9A%84%E5%88%86%E5%B7%A5-%E8%A8%98%E6%86%B6%E8%88%87%E6%AC%8A%E9%99%90%E4%B8%8D%E5%85%B1%E7%94%A8/" rel="noopener">Claude 對話與 Code 的分工：記憶與權限為什麼不共用</a></li>
+<li><a href="../../../notes/line/LINE-Messaging-API-%E6%8E%A8%E6%92%AD-Token-%E5%A5%BD%E5%8F%8B%E6%A2%9D%E4%BB%B6%E8%88%87%E5%AE%98%E6%96%B9%E5%B8%B3%E8%99%9F%E8%A8%AD%E5%AE%9A/" rel="noopener">LINE Messaging API 推播：Token、好友條件與官方帳號設定</a></li>
+<li><a href="../../../notes/security/%E7%94%A8%E5%AE%89%E5%85%A8%E9%87%91%E9%91%B0%E4%BF%9D%E8%AD%B7-Claude-%E8%88%87-Codex-%E5%B8%B3%E8%99%9F-%E5%AE%98%E6%96%B9%E8%A6%8F%E5%89%87%E6%95%B4%E7%90%86/" rel="noopener">用安全金鑰保護 Claude 與 Codex 帳號：官方規則整理</a>：受信任裝置的官方細節、OpenAI 進階帳號安全；來自同一個對話</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-10-25：建立（來源：Claude 對話（標題未公開））</li>
+<li>2026-11-02：新增「安全性」一節（連線方式、誰連得進來、不啟動的意思、本機設定檢查、雲端與 hook 的限制；來源：Claude Code 對話（標題未公開），對照官方 Remote Control 文件）</li>
+<li>2026-11-04：查證受信任裝置適用個人帳號（Pro/Max/Ultra）、範圍是整個帳號；新增「實際做的調整」（自動連線已關並驗證、Electron on Windows 說明、登錄檔判讀、手機遺失步驟、雲端不能借用本機瀏覽器）；更正受信任裝置「未確認」的舊說法（來源：Claude Code 對話（標題未公開），對照官方 Remote Control／desktop 文件與 support.claude.com）</li>
+<li>2026-11-04：補「兩種來源的環境」（桌面版登記檔 vs 終端機 remote-control、關終端機後手機顯示已中斷連線但仍留在清單、伺服器模式自動開的工作階段與 spawn mode）</li>
+<li>2026-11-04：補「出門後遠端清單仍很多」的唯讀查證（舊 session 仍連著、清單來源、排除資料夾找不到設定畫面）</li>
+<li>2026-11-04：補「桌面版關掉後從手機傳訊息」的實測（轉圈動畫不代表電腦在處理、訊息存在伺服器、開桌面版後才回覆並同步、裝置綠點未消失的矛盾待驗證；對照官方 Remote Control 文件）</li>
+<li>2026-11-04：「圖解」補三張實測截圖（工作管理員、手機無回覆畫面、手機工作階段清單）</li>
+<li>2026-11-04：補「外出使用前的準備」（多台裝置登記與移除、手機登記步驟、對話太長的兩種做法、驗證層與限制、出門前清單）與三個名詞</li>
+<li>2026-11-19：補「臨時用外部電腦能不能連回家」（受信任裝置開著時的限制與三種做法；推論，未實測外部電腦流程）</li>
+<li>2026-11-20：補官方文件確認（硬體安全金鑰可替代生物辨識、文件沒寫的項目）與新筆記連結（來源：Claude 對話（標題未公開），逐字讀官方 Remote Control 文件）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

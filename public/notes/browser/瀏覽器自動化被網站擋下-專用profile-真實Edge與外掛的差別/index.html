@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>瀏覽器自動化被網站擋下：專用 profile、真實 Edge 與外掛的差別｜WhoTiger</title>
+<meta name="description" content="同樣是讀 104 人力銀行，用腳本驅動的「專用空白 profile」會被擋，用使用者平常登入的 Edge 加 Claude in Chrome 外掛則沒被擋；遇到擋下就停手，不去繞過。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#browser">瀏覽器</a></div>
+<h1>瀏覽器自動化被網站擋下：專用 profile、真實 Edge 與外掛的差別</h1>
+<div class="meta">瀏覽器・建立 2026-11-05・更新 2026-12-10</div>
+<div class="tags"><span>#playwright</span><span>#edge</span><span>#瀏覽器自動化</span><span>#機器人偵測</span><span>#claude-in-chrome</span><span>#computer-use</span></div>
+<div class="summary">同樣是讀 104 人力銀行，用腳本驅動的「專用空白 profile」會被擋，用使用者平常登入的 Edge 加 Claude in Chrome 外掛則沒被擋；遇到擋下就停手，不去繞過。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>本筆記內容全部來自這次對話的實測與觀察，沒有對照網站或工具的官方說明；各種「為什麼被擋」的原因都是推測，已標示。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<p><strong>三種讓 AI 操作瀏覽器的方式，結果不同（本次對 104 的實測）：</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>方式</th>
+<th>用的瀏覽器環境</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Playwright 腳本，用 <code>channel=msedge</code> 開 Edge 156，專案專屬空白 profile</td>
+<td>全新 profile、沒有 cookie、自動化啟動</td>
+<td>第一次請求 HTTP 200，之後連續四次 403</td>
+</tr>
+<tr>
+<td>普通 Edge 視窗，專屬 profile 加 <code>--remote-debugging-port</code>（不經 Playwright）</td>
+<td>全新 profile、沒登入</td>
+<td>104 首頁本身就是錯誤頁，兩次都一樣</td>
+</tr>
+<tr>
+<td>Claude in Chrome 外掛，連到使用者平常登入的 Edge</td>
+<td>真實 profile、有登入、有歷史</td>
+<td>約 10 次頁面操作（間隔數秒）沒被擋</td>
+</tr>
+<tr>
+<td>Claude 桌面 App 內建瀏覽器（2026-12-07 補）</td>
+<td>App 內嵌的獨立瀏覽器，沒登入 104</td>
+<td>職缺頁 <code>/job/&lt;id&gt;</code> 兩次都被導到 <code>/error/404</code>；同一職缺 ChatGPT、Codex 讀得到，使用者貼出全文、職缺仍在</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>被擋的原因沒有確認。</strong> 可能是請求頻率（第一次後在一分鐘內連開四次）、自動化瀏覽器的特徵、全新 profile 沒有信任記錄，或是它們的組合。第二、三列說明光是「專用 profile」就可能被擋，不一定是 Playwright 的特徵。</p>
+<p><strong>遇到網站防護，不要繞過。</strong> 隱藏自動化特徵、換 IP、模擬真人，都屬於規避機器人偵測；而且連續重試還可能讓使用者自己的 IP 被連帶限制，影響使用者手動使用。正確做法是停手、記錄、告訴使用者，改走網站允許的路（例如寄信通知、使用者自己操作）。</p>
+<p><strong>能讀公開資料檔，就不要操作瀏覽器</strong>（2026-11-14 補）。網站的選單、分類、下拉清單，常常是頁面載入一份公開的靜態資料檔（JSON）畫出來的。直接讀那份檔：</p>
+<ul>
+<li>不用登入、不用開瀏覽器，也就不會碰到機器人偵測，更不會讓使用者帳號被連帶限制。</li>
+<li>一次拿到完整、結構化的資料，比一頁頁點選單、截圖可靠，也能用程式處理（例如 Python 轉成 Markdown 清單）。</li>
+<li>實例：某網站的分類選單來自一個公開的 JSON 檔，用 <code>curl</code> 下載後以 Python 轉成三層清單（18 類／44 組／619 項），整理在 職缺收集專案的文件。</li>
+<li>限制：公開檔「應該」和登入後頁面用同一份資料，但不保證（可能有版本差、頁面另外過濾）。拿它當<strong>對照依據</strong>，真正要在頁面上操作時，以頁面實際顯示為準，不一致就停下來確認。</li>
+<li>只讀不需登入的公開檔；需要登入的 API 或 cookie 才拿得到的資料不屬於這條路。</li>
+</ul>
+<p><strong>電腦操作工具（computer-use）對瀏覽器只給唯讀層級。</strong> 工具說明寫明瀏覽器只能「看畫面」，不能點擊或輸入，這是系統限制。要點擊必須改用外掛。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Playwright</td>
+<td>瀏覽器自動化函式庫</td>
+<td>用程式驅動瀏覽器開頁、點擊、讀內容。可用 <code>channel="msedge"</code> 驅動已安裝的 Edge。</td>
+</tr>
+<tr>
+<td>persistent profile（<code>user-data-dir</code>）</td>
+<td>持久化設定檔</td>
+<td>瀏覽器存放 cookie、登入狀態、歷史的資料夾。專用資料夾是全新、空白的，和你平常用的不同。</td>
+</tr>
+<tr>
+<td>CDP / <code>--remote-debugging-port</code></td>
+<td>遠端除錯連接埠</td>
+<td>讓程式從外面連上正在執行的瀏覽器。本次綁定 <code>127.0.0.1</code>，只有本機連得到。</td>
+</tr>
+<tr>
+<td>bot detection</td>
+<td>機器人偵測</td>
+<td>網站判斷請求是不是自動程式的防護機制，擋下後常回 403 或錯誤頁。</td>
+</tr>
+<tr>
+<td>tier「read」</td>
+<td>唯讀層級</td>
+<td>computer-use 對瀏覽器類應用程式的權限：只能截圖，不能點擊或輸入。</td>
+</tr>
+<tr>
+<td>static JSON（公開靜態資料檔）</td>
+<td>公開資料檔</td>
+<td>網站放在靜態網址、給頁面畫選單用的 JSON 檔，不需登入就能下載；可取代操作瀏覽器來取得選單、分類等資料。</td>
+</tr>
+<tr>
+<td><code>userAgentData.brands</code></td>
+<td>瀏覽器品牌資訊</td>
+<td>在網頁裡執行 JavaScript 可查到，Edge 會含 <code>Microsoft Edge</code>，用來確認現在操作的真的是 Edge。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程：用外掛前先確認是 Edge</h2>
+<ol>
+<li>載入外掛工具，建立一個新分頁（外掛會開一個新的工作分頁群組）。</li>
+<li>開一個中性網頁（例如 <code>https://example.com</code>，不要先碰目標網站），執行：<pre><code class="language-javascript">navigator.userAgent + ' | ' + navigator.userAgentData.brands.map(b =&gt; b.brand + '/' + b.version).join(', ')
+</code></pre>
+</li>
+<li>結果含 <code>Edg/</code> 與 <code>Microsoft Edge</code> 才繼續；看起來是 Chrome 或無法確認就停下來問。</li>
+<li>本次結果：<code>Edg/156.0.0.0</code>、<code>Microsoft Edge/156</code>。</li>
+<li>用完關閉自己開的分頁。</li>
+</ol>
+<pre><code class="language-mermaid">flowchart TD
+  S[要拿網站上的資料] --&gt; P{有公開的靜態資料檔？}
+  P --&gt;|有| Q[直接下載讀取 不開瀏覽器]
+  P --&gt;|沒有| A
+  A[要用 AI 操作你的瀏覽器] --&gt; B{只要看畫面？}
+  B --&gt;|是| C[computer-use 唯讀截圖]
+  B --&gt;|要點擊輸入| D[外掛 先驗證是 Edge]
+  D --&gt; E{網站擋下？}
+  E --&gt;|是| F[停手 記錄 告訴使用者 不繞過]
+  E --&gt;|否| G[低頻率 只讀 間隔數秒]
+</code></pre>
+<p><em>圖說：</em> 選工具與遇到擋下時的決策流程；最上面先問「有沒有公開資料檔」（2026-11-14 補）。圖是整理者畫的，並非來源內容。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>看網址不能判斷瀏覽器。</strong> 外掛回報的分頁網址在 Edge 裡也會寫成 <code>chrome://newtab/</code>，那是外掛的回報方式，不代表連到的是 Chrome。要用上面的 User-Agent 檢查。</li>
+<li><strong>規則寫法要分清楚「瀏覽器」與「外掛」。</strong> 這次的全域規則原本把「Chrome 瀏覽器」和「Claude in Chrome 外掛」寫在一起排除，使用者的本意只是不要用 Chrome 瀏覽器；規則已於 2026-11-05 修正為「外掛連到 Edge 即可用，每次先驗證」。</li>
+<li><strong>工具可能擋下含 cookie 的輸出。</strong> 用 JavaScript 讀頁面 HTML 時，有兩次被外掛工具以「Cookie/query string data」為由擋下；改成只讀頁面文字就能避開，也比較安全。</li>
+<li><strong>404 不一定代表職缺已關閉</strong>（2026-12-07）：內建瀏覽器看到 104 的「找不到頁面」，但職缺其實還在。原因未確認，可能是 104 對內嵌瀏覽器另眼看待。改讀 104 的職缺資料介面，則被 Claude Code 自己的權限分類器擋下（不是 104 擋的），沒有繞過。下次要讀 104 職缺，先改用外掛連 Edge（先驗證 User-Agent），或請使用者貼上全文。</li>
+<li><strong>這是 104 的特定經驗，不要外推：</strong> 不同網站的防護不同，這份結果只代表 104 在 2026-11-05 的行為。</li>
+<li><strong>雲端專案進不了電腦：</strong> 雲端 session 不能連回使用者電腦的瀏覽器，因此「雲端叫電腦的 Edge 讀 104」這條路已經不存在，只能由本機主動收集。見 <a href="../../../notes/claude/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6/" rel="noopener">Claude Code Remote Control：從外面用家裡電腦</a>。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6/" rel="noopener">Claude Code Remote Control：從外面用家裡電腦</a>：雲端與本機連線邊界的背景</li>
+<li><a href="../../../notes/browser/Claude-in-Chrome-javascript_tool-%E9%9D%9E%E5%90%8C%E6%AD%A5%E7%B5%90%E6%9E%9C%E8%88%87%E7%A2%BA%E8%AA%8D%E8%AB%8B%E6%B1%82%E6%98%AF%E5%90%A6%E9%80%81%E5%87%BA/" rel="noopener">Claude in Chrome 的 javascript_tool：非同步結果與確認請求是否送出</a>：同樣用外掛讀 104，執行 JS 時結果遺失的陷阱</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-05：建立（來源：Claude 對話（標題未公開））</li>
+<li>2026-11-14：補「能讀公開資料檔就不要操作瀏覽器」（104 職務類別 JSON 實例）、名詞、決策圖第一步（來源：〈職缺收集專案〉 的 Claude Code 對話）</li>
+<li>2026-12-07：補 App 內建瀏覽器開 104 職缺頁被導到 404、但職缺仍在的觀察（來源：Claude Code 對話（標題未公開））</li>
+<li>2026-12-10：相關筆記加上 javascript_tool 非同步結果那份</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/browser/%E7%80%8F%E8%A6%BD%E5%99%A8%E8%87%AA%E5%8B%95%E5%8C%96%E8%A2%AB%E7%B6%B2%E7%AB%99%E6%93%8B%E4%B8%8B-%E5%B0%88%E7%94%A8profile-%E7%9C%9F%E5%AF%A6Edge%E8%88%87%E5%A4%96%E6%8E%9B%E7%9A%84%E5%B7%AE%E5%88%A5.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

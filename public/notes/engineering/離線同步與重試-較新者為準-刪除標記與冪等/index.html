@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>離線同步與重試：較新者為準、刪除標記與冪等｜WhoTiger</title>
+<meta name="description" content="手機離線、程式中途失敗都是常態，資料要設計成「同一件事做兩次結果一樣」，而且刪除要留下痕跡，舊資料才不會復活。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#engineering">軟體工程</a></div>
+<h1>離線同步與重試：較新者為準、刪除標記與冪等</h1>
+<div class="meta">軟體工程・建立 2026-11-07・更新 2026-12-10</div>
+<div class="tags"><span>#同步</span><span>#離線</span><span>#冪等</span><span>#資料設計</span><span>#背景程式</span></div>
+<div class="summary">手機離線、程式中途失敗都是常態，資料要設計成「同一件事做兩次結果一樣」，而且刪除要留下痕跡，舊資料才不會復活。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 4 段私人 AI 對話作為來源，未公開。</p>
+<p>例子都來自 <code>C:\Projects\&lt;project&gt;</code> 的記帳功能（<code>server.py</code>、<code>static/expenses.js</code>、<code>tools/expense-ocr/expense_watcher.py</code>）。</p>
+<h2>核心觀念</h2>
+<h3>較新者為準（last write wins）</h3>
+<p>每筆資料帶 <code>updatedAt</code>（毫秒時間）。收到更新時，手上的比較新就不寫入，並把手上的版本回傳。手機離線時改的東西晚點才送到，也不會蓋掉後來的修改。</p>
+<p><strong>取捨：</strong> 規則簡單，但兩邊同時改時有一邊的修改會消失；個人使用的記帳可以接受。另外它依賴時鐘，手機時鐘比電腦快時，電腦寫的資料可能被判定較舊，所以監看程式合併時寫的是 <code>max(現在, 原本的 updatedAt + 1)</code>。</p>
+<h3>刪除要留標記（tombstone）</h3>
+<p>真的把資料移除的話，還沒同步的手機會以為「這筆是我有、server 沒有」，再送回去，刪掉的資料就復活了。所以刪除只標 <code>deleted: true</code>，查詢也照樣回傳，由畫面過濾。</p>
+<p>這個標記還有第二個用途：監看程式看到某則通知的編號已經在被刪除的紀錄裡，就不會重新建立。</p>
+<h3>冪等（idempotent）：同一件事做兩次，結果和做一次一樣</h3>
+<p>一張長圖有兩則通知，第一則送出後斷線，重試時第一則不能再記一次。做法是<strong>編號由內容算出來</strong>，不用隨機編號：</p>
+<pre><code class="language-python">notice_id = f"{sha256(image_bytes)[:16]}-{index}"
+</code></pre>
+<p>重試時算出同樣的編號，先查是否已存在就跳過。隨機編號做不到這點，每次重試都是新的一筆。</p>
+<h3>用內容雜湊認檔案，不用檔名</h3>
+<p>手機傳來的檔名每次都不同（<code>tmp_1700000000000.jpg</code>），「檔名＋大小」認不出同一張圖重傳。改記 SHA-256，換檔名也認得出來。</p>
+<p><strong>例外：</strong> 同一則通知重新截圖一次，位元組不同，雜湊也不同，會當成新的一筆。這種由畫面標「疑似重複」、合計先多算，交給人判斷；自動丟掉有可能吃掉真實的消費。</p>
+<h3>暫時性失敗和永久性失敗要分開</h3>
+<p>「失敗三次移到失敗資料夾」只適用於這張圖本身有問題的情況。server 沒開時每張圖都會失敗，如果也算次數，電腦重開機一次就把正常的圖全部隔離。所以連線錯誤用獨立的例外類別，不計次數、等下一輪再試。</p>
+<h3>讀改寫要排隊</h3>
+<p>一天一個檔案的存法，改一筆就是「讀整個檔、改、寫回去」。<code>ThreadingHTTPServer</code> 每個請求一條執行緒，兩個請求同時做，後寫的會蓋掉先寫的，所以這段要用 <code>threading.Lock</code> 包起來。這次用 20 個同時送出的請求測試，20 筆都留下來。</p>
+<h3>送出後、回應回來前又被修改（2026-11-17 掃描發現）</h3>
+<p>「待同步清單」只記「哪幾筆還沒送」是不夠的。過程是這樣：</p>
+<ol>
+<li>手機把某一天的紀錄送出去，正在等 server 回應。</li>
+<li>這時使用者又改了同一天（例如再打一個勾）。這一天本來就在清單裡，所以清單沒有變化。</li>
+<li>回應回來，程式把這一天從清單移除。</li>
+<li>第 2 步的修改從此不在清單裡，畫面顯示「已同步」，server 上卻是舊內容，要等下一次修改才會補送。</li>
+</ol>
+<p>修法是<strong>送出前記下當時的 <code>updatedAt</code>，回應回來後確認它沒有變大，才從清單移除</strong>：</p>
+<pre><code class="language-js">const sent = days[date].updatedAt;
+// …送出、合併回應…
+if (days[date].updatedAt &lt;= sent) pending.delete(date); // 送出途中又改過就留到下一輪
+</code></pre>
+<p><code>static/expenses.js</code> 已經這樣寫，<code>static/app.js</code> 在掃描時還沒有（掃描報告 B1）。同一段同步邏輯寫了兩份，修了一份忘了另一份，是重複程式常見的後果。</p>
+<p>2026-12-01 修好 <code>app.js</code>，實作時多處理了一種情況：<strong>server 回的版本比手上的還新</strong>（別支手機剛改過）。合併後本地的 <code>updatedAt</code> 會變成 server 那份的時間，比 <code>sent</code> 大，照上面的寫法會被誤判成「送出途中又改過」，多送一輪。所以判斷改成和兩者中較大的比：</p>
+<pre><code class="language-js">const saved = await res.json();
+merge(saved);
+if (days[date].updatedAt &lt;= Math.max(sent, saved.updatedAt || 0)) pending.delete(date);
+</code></pre>
+<p>留下來的那一天在這一輪結束時馬上再排一次同步，不用等下一次修改。</p>
+<h3>永久失敗會卡住整個佇列</h3>
+<p>上面「暫時性失敗和永久性失敗要分開」講的是監看程式；網頁端的待同步清單也有同樣的問題，而且後果更隱蔽。</p>
+<p>清單依固定順序一筆一筆送，任何一筆不成功就丟例外、整輪中斷。如果某一筆是 server <strong>永遠不會接受</strong>的（回 400，例如金額超過上限），它每一輪都排在最前面，後面所有正常的資料都送不出去；畫面寫的又是「連不到家裡電腦」，看不出真正原因。</p>
+<p>分法：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>回應</th>
+<th>意思</th>
+<th>處理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>連不上、逾時、5xx</td>
+<td>暫時的，之後可能會好</td>
+<td>留在清單，下一輪再試</td>
+</tr>
+<tr>
+<td>4xx</td>
+<td>這筆資料本身有問題，重送也不會好</td>
+<td>移出清單、另外記到「被拒絕」清單，畫面明講有幾筆要修改，然後繼續送下一筆</td>
+</tr>
+</tbody>
+</table></div>
+<p>這項是掃描報告 B2，2026-12-01 在首頁與記帳頁都改好，實作細節：</p>
+<ul>
+<li><strong>408（逾時）、429（太多請求）雖然是 4xx，仍算暫時性</strong>，留在清單重試；其他 4xx 才移到被拒絕清單（<code>rejected</code>／<code>rejectedExpenses</code>，存在手機 <code>localStorage</code>）。</li>
+<li>被拒絕的那筆<strong>再修改一次就從被拒絕清單拿掉、重新排入</strong>，給 server 再判斷一次。</li>
+<li>畫面用警示色寫出是哪一天或哪一筆（例如「11/30 超商 $45」），不再說「連不到家裡電腦」。</li>
+<li>能在輸入時就擋的（記帳金額超過 server 的上限）直接在表單擋下，不要等送出才被拒。</li>
+<li>怎麼測：用 Node 的 <code>vm</code> 載入頁面 script、假 fetch 控制回應時機，見 <a href="../../../notes/javascript/%E7%94%A8-Node-%E5%85%A7%E5%BB%BA%E6%B8%AC%E8%A9%A6%E8%B7%91%E7%B6%B2%E9%A0%81-script-vm-%E8%BC%89%E5%85%A5%E8%88%87%E5%81%87-fetch/" rel="noopener">用 Node 內建測試跑網頁 script</a>。</li>
+</ul>
+<h3>Windows 上「換檔」和「讀檔」撞在一起會失敗（2026-11-17 實測）</h3>
+<p>「先寫暫存檔再用 <code>os.replace</code> 換上去」可以避免留下寫一半的檔案，但在 Windows 上，<strong>換檔的當下如果有別的執行緒正開著那個檔在讀，換檔會失敗</strong>；反過來，讀的那一邊也可能在換檔當下開不了檔。</p>
+<p>實測（Python 3.12、Windows 11，暫存資料夾）：3 個執行緒不停讀同一個檔，主執行緒做 3,000 次換檔，結果寫入失敗 2,928 次、讀取失敗 384 次，全部是 <code>PermissionError</code>。這是刻意製造的壓力，平常同時發生的機率很低，但 server 的讀取（GET）沒有拿鎖，手機同步和截圖監看程式同時動作時就有機會撞到。</p>
+<ul>
+<li>原因是我們的推測（未對照官方文件）：Windows 上一般方式開啟的檔案，預設不允許別人在它開著時刪除或取代。</li>
+<li>修法：讀取也拿同一把鎖；資料量很小，排隊的代價可以忽略。</li>
+<li>另一個相關的洞：寫入時暫存檔名是固定的（<code>日期.tmp</code>），兩個請求同時寫同一天會共用同一個暫存檔。暫存檔名要每次不同，或整段寫入放在鎖裡。</li>
+</ul>
+<p>上面「讀改寫要排隊」原本只鎖了記帳的寫入；每日紀錄的寫入和所有讀取都沒有鎖（掃描報告 B3）。2026-12-01 改好：</p>
+<ul>
+<li><strong>所有讀寫 <code>data/</code> 共用一把鎖</strong>（<code>data_lock</code>），GET 也拿。「讀現有 → 比 <code>updatedAt</code> → 寫入」整段在鎖裡，不然兩個請求可能都讀到舊的、各自判斷「我比較新」，最後留下的反而是較舊的那份。</li>
+<li>暫存檔名用 <code>tempfile.mkstemp(dir=..., prefix=..., suffix=".tmp")</code>，每次不同；寫入失敗時清掉這次自己建的暫存檔，不留垃圾。</li>
+<li>壓力測試改寫成 <code>tests/</code>：6 條執行緒同時 GET 與 PUT 共 400 次，全部要回 200、資料夾不留 <code>.tmp</code>；另一個測試同時送 60 個打亂順序的版本，最後留下的必須是 <code>updatedAt</code> 最大的。<strong>修改前跑這個測試，確實出現 <code>PermissionError</code>（WinError 32、5）</strong>，修改後連跑三次都過。</li>
+<li><strong>限制：</strong> 鎖只管得到同一個行程裡的執行緒。備份腳本這類另一個行程直接讀檔時仍可能撞到，只是機率很低；撞到時那次請求回 500，由用戶端重試。要完全避免得用跨行程的機制（例如寫入失敗時短暫等待再重試），這次沒有做。</li>
+</ul>
+<h3>一個壞檔不要拖垮整段查詢</h3>
+<p>手機一次查 30 天，server 逐天讀檔。其中一天的 JSON 壞掉（例如被手動改壞），整個請求就變成 500，30 天全部拿不到。讀檔失敗時應該記一行 log、把壞檔改名保留（例如 <code>*.json.bad</code>）、那一天當作沒有資料，繼續回其他天（掃描報告 B5）。2026-12-01 實作在 <code>datafile.py</code> 的 <code>read_json_file</code>（<code>server.py</code> 與 <code>ticktick_sync.py</code> 共用），實作時想清楚的幾點：</p>
+<ul>
+<li><strong>「壞」不只是 JSON 解不開</strong>：結構不對也算，例如記帳檔少了 <code>expenses</code>、某一筆缺 <code>id</code>、<code>date</code> 或 <code>updatedAt</code>。後面的程式會直接用這些欄位，結構不對一樣會變成 500。所以讀檔時傳一個 <code>valid</code> 檢查函式進去。編碼不是 UTF-8 也算壞（<code>UnicodeDecodeError</code> 和 <code>JSONDecodeError</code> 都是 <code>ValueError</code> 的子類別，一起接住）。</li>
+<li><strong>改名失敗時不能當作沒有資料</strong>：如果改不了名、又回傳「這天沒資料」，下一次寫入會直接把壞檔蓋掉，裡面可能還救得回來的內容就沒了。所以改名失敗就讓這次請求失敗（記 log、丟例外），寧可這次查不到，也不要掉資料。</li>
+<li><strong>不覆寫舊的 <code>.bad</code></strong>：同一天第二次壞掉時，第一個 <code>X.json.bad</code> 已經存在，就改成 <code>X.&lt;時間&gt;.json.bad</code>。</li>
+<li><strong>只接住內容問題</strong>：讀檔本身的 <code>OSError</code>（例如權限）照常丟出，那是暫時性的，回 500 讓用戶端重試，不該把好好的檔案改名。</li>
+<li><code>ticktick.json</code>（TickTick 任務編號）壞掉時一樣改名保留、當作空的，代價是隔天的任務會重新建立一個。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>last write wins</td>
+<td>較新者為準</td>
+<td>衝突時以最後修改時間較新的版本為準。</td>
+</tr>
+<tr>
+<td>tombstone</td>
+<td>刪除標記（墓碑）</td>
+<td>刪除時留下一筆「已刪除」紀錄，讓其他裝置知道它被刪了。</td>
+</tr>
+<tr>
+<td>idempotent</td>
+<td>冪等</td>
+<td>同一個操作做一次或做多次，結果都一樣。</td>
+</tr>
+<tr>
+<td>SHA-256</td>
+<td>雜湊函數</td>
+<td>把任意內容算成固定長度的指紋，內容相同指紋就相同。</td>
+</tr>
+<tr>
+<td>race condition</td>
+<td>競爭條件</td>
+<td>兩個流程同時改同一份資料，結果取決於誰先誰後。</td>
+</tr>
+<tr>
+<td>head-of-line blocking</td>
+<td>隊頭阻塞</td>
+<td>排在最前面的那一筆過不去，後面全部跟著卡住。</td>
+</tr>
+<tr>
+<td>atomic replace</td>
+<td>原子替換</td>
+<td>先寫暫存檔、再一步換成正式檔；別人只會看到舊檔或新檔，不會看到寫一半的。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant P as 手機
+  participant S as server
+  P-&gt;&gt;S: 刪除 A（updatedAt=200）
+  S--&gt;&gt;P: 留下 deleted 標記
+  Note over P: 另一台離線裝置還有舊的 A
+  P-&gt;&gt;S: 更新 A（updatedAt=150）
+  S--&gt;&gt;P: 手上的較新，回傳 deleted 版本
+</code></pre>
+<p><em>圖說：</em> 刪除標記加上較新者為準，舊資料送來也無法讓 A 復活。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li>這些設計的共同點是<strong>假設會失敗</strong>：先寫資料、最後才搬檔案，中途掛掉時圖還在原位，下一輪重來也不會重複。</li>
+<li>刪除標記會一直留在檔案裡；個人記帳量小，不用清。資料量大或多人使用時要另外設計清理時機。</li>
+<li>測試這類邏輯時要真的模擬中途失敗（例如第二次呼叫才丟錯），只測成功路徑看不出問題。</li>
+<li><strong>畫面說「已同步」不代表真的同步了</strong>：2026-11-17 掃描發現的漏送，畫面完全正常。要驗證同步，得比對 server 上的檔案內容，或寫測試控制回應的時機（在回應前再改一次）。</li>
+<li>2026-11-17 增補的四個小節是掃描時讀程式或實測得到的。四項都已於 2026-12-01 實作並用測試驗證：「送出途中又修改」「永久失敗卡住佇列」在網頁端，「Windows 讀寫衝突」「壞檔處理」在 server 端（Windows 讀寫衝突的測試在修改前會失敗）。</li>
+<li>先補測試再改程式：每日紀錄 API 原本完全沒有測試（掃描報告 C1），先把現有行為固定下來，加鎖、改讀檔時改壞了才看得出來。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/engineering/SQLite-%E5%86%AA%E7%AD%89%E8%BC%89%E5%85%A5%E8%88%87-SQL-%E9%A9%97%E8%AD%89%E6%9F%A5%E8%A9%A2-%E5%90%8C%E4%B8%80%E6%89%B9%E8%B3%87%E6%96%99%E9%87%8D%E8%B7%91%E4%B8%8D%E9%87%8D%E8%A4%87/" rel="noopener">SQLite 冪等載入與 SQL 驗證查詢：同一批資料重跑不重複</a>：同樣講冪等；這篇是資料載入的情境（主鍵 upsert、重跑不重複）</li>
+<li><a href="../../../notes/security/%E6%9C%AC%E6%A9%9F-server-%E5%8F%AA%E7%B6%81-127.0.0.1-%E9%82%84%E4%B8%8D%E5%A4%A0-%E7%B0%A1%E5%96%AE%E8%AB%8B%E6%B1%82%E8%88%87-DNS-rebinding/" rel="noopener">本機 server 只綁 127.0.0.1 還不夠：瀏覽器簡單請求與 DNS rebinding</a>：同一次掃描，講同一個 server 在瀏覽器這一面的缺口</li>
+<li><a href="../../../notes/python/%E7%94%A8-RapidOCR-%E8%A7%A3%E6%9E%90%E6%89%8B%E6%A9%9F%E6%88%AA%E5%9C%96-%E6%96%87%E5%AD%97%E6%A1%86%E8%88%87%E5%B8%B8%E8%A6%8B%E8%BE%A8%E8%AD%98%E9%8C%AF%E8%AA%A4/" rel="noopener">用 RapidOCR 解析手機截圖：文字框與常見辨識錯誤</a>：同一個對話，講截圖怎麼變成資料</li>
+<li><a href="../../../notes/engineering/%E8%A8%98%E5%B8%B3%E9%85%8D%E5%B0%8D-%E5%85%A9%E7%A8%AE%E9%80%9A%E7%9F%A5%E5%90%88%E6%88%90%E4%B8%80%E7%AD%86%E8%88%87%E7%96%91%E4%BC%BC%E5%90%8C%E4%B8%80%E7%AD%86%E6%8F%90%E7%A4%BA/" rel="noopener">記帳配對：兩種通知合成一筆與疑似同一筆提示</a>：同一個專案，講兩種通知怎麼配成一筆、重複截圖怎麼處理</li>
+<li><a href="../../../notes/javascript/%E7%94%A8-Node-%E5%85%A7%E5%BB%BA%E6%B8%AC%E8%A9%A6%E8%B7%91%E7%B6%B2%E9%A0%81-script-vm-%E8%BC%89%E5%85%A5%E8%88%87%E5%81%87-fetch/" rel="noopener">用 Node 內建測試跑網頁 script：vm 載入與假 fetch</a>：同一個對話，講怎麼測這裡的同步時序</li>
+<li><a href="../../../notes/powershell/PowerShell-%E5%A2%9E%E9%87%8F%E5%82%99%E4%BB%BD%E5%88%B0-NAS-%E9%9B%9C%E6%B9%8A%E6%AF%94%E5%B0%8D%E8%88%8A%E7%89%88%E4%BF%9D%E7%95%99%E8%88%87-UNC-%E8%B7%AF%E5%BE%91/" rel="noopener">PowerShell 增量備份到 NAS：雜湊比對、舊版保留與 UNC 路徑</a>：同一個對話，同一個專案的 <code>data/</code> 備份</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-07：建立（來源：Claude Code（標題未公開））</li>
+<li>2026-11-14：相關筆記加入「記帳配對」</li>
+<li>2026-11-17：加入送出途中又修改、永久失敗卡住佇列、Windows 換檔與讀檔衝突（實測）、壞檔處理（來源：Claude Code（標題未公開））</li>
+<li>2026-12-01：送出途中又修改與永久失敗兩節改成已實作，補 server 版本較新的判斷、408／429、被拒絕的那筆怎麼重新排入（來源：Claude Code（標題未公開））</li>
+<li>2026-12-01：Windows 讀寫衝突、壞檔兩節改成已實作：共用一把鎖含 GET、不重複的暫存檔名、壓力測試、壞檔的判斷範圍、改名失敗不當作沒資料（來源：Claude Code（標題未公開））</li>
+<li>2026-12-10：相關筆記加入「SQLite 冪等載入與 SQL 驗證查詢」</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/engineering/%E9%9B%A2%E7%B7%9A%E5%90%8C%E6%AD%A5%E8%88%87%E9%87%8D%E8%A9%A6-%E8%BC%83%E6%96%B0%E8%80%85%E7%82%BA%E6%BA%96-%E5%88%AA%E9%99%A4%E6%A8%99%E8%A8%98%E8%88%87%E5%86%AA%E7%AD%89.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

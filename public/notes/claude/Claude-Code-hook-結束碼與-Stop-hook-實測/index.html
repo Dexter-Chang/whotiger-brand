@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code hook 結束碼與 Stop hook 實測｜WhoTiger</title>
+<meta name="description" content="hook 的結束碼有明確約定：exit 2 硬擋、exit 0 加 JSON 才能「詢問」、exit 1 只是非阻擋錯誤；Stop hook 在 Claude 收工時跑，exit 2 會把 Claude 退回去繼續做，要靠 stophookactive 防止無限迴圈。這份知識庫的 stopcheckkb.py 已實測有">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>Claude Code hook 結束碼與 Stop hook 實測</h1>
+<div class="meta">Claude・建立 2026-11-18・更新 2026-11-23</div>
+<div class="tags"><span>#claude-code</span><span>#hook</span><span>#stop-hook</span><span>#exit-code</span><span>#知識庫</span></div>
+<div class="summary">hook 的結束碼有明確約定：exit 2 硬擋、exit 0 加 JSON 才能「詢問」、exit 1 只是非阻擋錯誤；Stop hook 在 Claude 收工時跑，exit 2 會把 Claude 退回去繼續做，要靠 <code>stop_hook_active</code> 防止無限迴圈。這份知識庫的 <code>stop_check_kb.py</code> 已實測有效。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Claude Code Hooks reference</td>
+<td>2026-11-18</td>
+<td><a href="https://code.claude.com/docs/en/hooks" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Claude Code Hooks reference（Markdown 原文版，Stop 段落）</td>
+<td>2026-11-23</td>
+<td><a href="https://code.claude.com/docs/en/hooks.md" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>本機原始碼</td>
+<td>hookify plugin 0.1.0</td>
+<td>2026-11-23</td>
+<td><code>~/.claude/plugins/cache/&lt;user&gt;-local/hookify/0.1.0/</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>結束碼的三種意義</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>結束碼</th>
+<th>效果</th>
+<th>適合用在</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>放行；若 stdout 印 JSON <code>permissionDecision: "ask"</code>，會改成跳出詢問</td>
+<td>要讓使用者確認</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>阻擋</strong>；stderr 的文字會交給 Claude 當原因</td>
+<td>要硬擋動作</td>
+</tr>
+<tr>
+<td>其他（含 1）</td>
+<td>非阻擋錯誤，動作照常進行</td>
+<td>一般腳本的失敗，不能拿來擋</td>
+</tr>
+</tbody>
+</table></div>
+<p>一般腳本習慣「0 成功、1 失敗」，但登記在 <code>settings.json</code> 的 hook 腳本要擋就必須用 2，否則形同沒擋。</p>
+<h3>Stop hook</h3>
+<ul>
+<li>在 Claude <strong>準備結束一輪</strong>時觸發。exit 2 的意思是「不准收工」：Claude 繼續工作，stderr 就是給它的新指示。</li>
+<li>輸入的 JSON 含 <code>stop_hook_active</code>：當 Claude Code 已經是「因為 Stop hook 擋住才繼續」時為 <code>true</code>。hook 看到 <code>true</code> 就該放行，否則條件永遠不成立時會一直擋。</li>
+<li>系統另有保險：連續被 Stop hook 擋 8 次後，下一次的擋住會被覆蓋、強制結束（環境變數 <code>CLAUDE_CODE_STOP_HOOK_BLOCK_CAP</code> 可調）。</li>
+<li><code>onFailure: "block"</code> 對 Stop <strong>無效</strong>：Stop 的 exit 2 本來就是叫 Claude 回去工作，hook 自己壞掉時擋住只會讓 Claude 卡死。所以 hook 腳本要自己處理：被檢查的程式當掉時放行並在 stderr 留警告。</li>
+</ul>
+<h3>Stop hook 的輸入與輸出細節（2026-11-23 查證官方原文）</h3>
+<ul>
+<li><strong>輸入欄位</strong>：共通欄位（<code>session_id</code>、<code>transcript_path</code>、<code>cwd</code>、<code>permission_mode</code>、<code>hook_event_name</code>）之外，Stop 另有 <code>stop_hook_active</code>、<code>last_assistant_message</code>、<code>background_tasks</code>、<code>session_crons</code>。</li>
+<li><strong><code>last_assistant_message</code></strong>：Claude 最後一則回覆的文字內容。要檢查「剛剛回了什麼」就用它，不要去解析 <code>transcript_path</code>：官方明說 Stop 觸發時 transcript 檔<strong>不保證已寫入最後一則訊息</strong>，讀 transcript 可能拿到更早的內容。
+<ul>
+<li>它只是「最後一段」文字；Claude 在工具呼叫之前寫的那段正文不在裡面（依欄位說明推論，未實測）。</li>
+</ul>
+</li>
+<li><strong><code>background_tasks</code>、<code>session_crons</code></strong>：讓 hook 分辨「真的做完了」和「暫停等背景工作或排程叫醒」。</li>
+<li><strong>兩種讓 Claude 繼續的輸出</strong>：</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>輸出</th>
+<th>效果</th>
+<th>顯示方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>exit 2 + stderr，或 JSON <code>{"decision":"block","reason":"…"}</code></td>
+<td>不准收工，原因交給 Claude 當下一步指示（兩者路徑相同）</td>
+<td>hook 錯誤</td>
+</tr>
+<tr>
+<td>JSON <code>hookSpecificOutput.additionalContext</code></td>
+<td><strong>一樣會讓對話繼續一輪</strong>，Claude 依內容行動</td>
+<td>「Stop hook feedback」，不顯示錯誤</td>
+</tr>
+</tbody>
+</table></div>
+<p>所以 <code>additionalContext</code> 不是「只提醒、不續行」的選項；兩者都受 <code>stop_hook_active</code> 與連續上限保護。</p>
+<ul>
+<li><strong>連續上限的細節</strong>：stop hook 連續讓同一輪繼續 8 次後，第 9 次的擋住被覆蓋、結束這一輪；<strong>Claude 只要呼叫任何工具，計數就歸零</strong>。</li>
+<li><strong>Stop 不支援 matcher</strong>（寫了會被默默忽略）；<strong><code>if</code> 欄位只在工具事件生效</strong>，Stop 上設了 <code>if</code> 的 hook 永遠不會執行。要限定範圍只能在腳本裡自己判斷（例如看 <code>cwd</code>）。</li>
+<li>使用者中斷不會觸發 Stop；API 錯誤改觸發 <code>StopFailure</code>。</li>
+<li>除了 command，Stop 也能用 <code>type: "prompt"</code>（送給模型做單輪判斷，回傳 <code>ok</code>／<code>reason</code>）或 <code>type: "agent"</code>（實驗性，可用 Read、Grep 等工具）。代價是<strong>每次收工都多一次模型呼叫</strong>；<code>/goal</code> 指令就是內建的 prompt 型 Stop hook。</li>
+</ul>
+<h3>同時登記好幾支 Stop hook 時</h3>
+<ul>
+<li>官方說法：<code>stop_hook_active</code> 只表示「這一輪已經是因為 Stop hook 才繼續」，<strong>不分是哪一支 hook 擋的</strong>；同一個事件的多支 hook 會<strong>平行執行</strong>。</li>
+<li>推論（未實測）：登記了 A、B 兩支 Stop hook，A 擋下後 Claude 續寫，續寫完收工時 B 看到的是 <code>true</code>。照「看到 <code>true</code> 就放行」的寫法，B 這時只能放行或提醒使用者，不能再擋。也就是說，<strong>每支 hook 只在「第一次收工」時擋得住</strong>，在別支 hook 擋下後的續寫裡出現的問題會漏掉。</li>
+<li>這份知識庫的 <code>stop_check_kb.py</code> 與規劃中的第二支 Stop hook 就是這種組合，設計時要把它列為已知漏洞。</li>
+</ul>
+<h3>Stop hook 會不會耗額度</h3>
+<ul>
+<li><strong>command 型 hook 在本機跑，不呼叫模型，本身不耗訂閱額度</strong>。在腳本裡做字串比對、排除某些情況，都是免費的。</li>
+<li>會耗額度的是「擋下之後」：Claude 被退回、多跑一輪才耗額度。要 Claude 補的東西越短（例如只補一行），多花的越少。誤擋一次就多花一輪，所以誤擋率要壓低。</li>
+<li>prompt 型、agent 型 hook 則是<strong>每次收工都多一次模型呼叫</strong>，不管最後有沒有擋。</li>
+</ul>
+<h3>用 hookify 做 Stop 規則的限制（讀 0.1.0 原始碼）</h3>
+<p>hookify 是用 <code>.local.md</code> 規則檔產生 hook 的 plugin，本身已登記 Stop hook。但拿來做「檢查最後回覆」這類規則有幾個限制：</p>
+<ol>
+<li><strong>規則檔只對目前專案有效</strong>：用相對路徑 <code>.claude/hookify.*.local.md</code> 找檔，依 Claude Code 當下的工作資料夾而定，做不到全域規則。</li>
+<li><strong>Stop 只能比對 <code>transcript</code>（整份 transcript 檔）或 <code>reason</code></strong>，沒有 <code>last_assistant_message</code>。比對整份 transcript 的話，舊訊息出現過一次就會每次都觸發。</li>
+<li><strong>沒有處理 <code>stop_hook_active</code></strong>：條件一直成立時，會擋到官方連續上限才停。</li>
+<li>條件是 regex 的 AND 組合，表達不了「每個區塊之前要有某段文字」這類結構判斷。</li>
+</ol>
+<p>適合 hookify 的是「工具指令出現某字串就警告或擋」這類單純規則；需要結構判斷或全域生效時，自己寫 command hook 腳本較合適。</p>
+<h2>實測紀錄（2026-11-18）</h2>
+<p>目標：確認 <code>~/.claude/settings.json</code> 登記的 <code>stop_check_kb.py</code> 真的在跑。</p>
+<ol>
+<li>唯讀確認 <code>settings.json</code> 的 <code>hooks.Stop</code> 已登記，指令路徑存在。</li>
+<li>用 <code>git add -N</code>（intent-to-add，只登記「打算新增」）加入一個壞連結、不在 index、缺 frontmatter 的暫存筆記。因為 <code>check_kb.py</code> 只看 <code>git ls-files</code>，<strong>未追蹤的檔案不會被檢查</strong>，這是第一次沒觸發的原因。</li>
+<li>結束一輪後收到 Stop hook 退回：訊息列出 3 個錯誤，並附「若不是你造成的就不要修、回報使用者」。</li>
+<li>還原（<code>git rm --cached</code> 加刪檔）後，<code>check_kb.py</code> 回到 0 錯誤；用 <code>{"stop_hook_active": true}</code> 餵給 hook 確認放行。</li>
+</ol>
+<h2>心得與注意事項</h2>
+<ul>
+<li><code>/hooks</code> 是終端機對話框，Code 桌面 App 用不了；確認 hook 有沒有載入，最可靠的是真的觸發一次。</li>
+<li>測試用的壞狀態要用「可還原的小改動」，且先想清楚檢查程式看什麼（這次是 git 追蹤清單）。</li>
+<li>hook 是全域登記的，別的專案的對話收工也會被這個檢查擋；所以退回訊息特別寫明「不是你造成的就別修，回報使用者」。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">Plugin、Hook、Skill 與 Connector 的差別</a>：hook 是什麼、跟 skill 的差別</li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%AC%8A%E9%99%90%E8%A6%8F%E5%89%87-deny-ask-%E8%88%87%E8%87%AA%E5%8B%95%E6%A8%A1%E5%BC%8F/" rel="noopener">Claude Code 權限規則：deny、ask 與自動模式</a>：硬擋與詢問的另一種機制</li>
+<li><a href="../../../notes/engineering/%E6%96%87%E4%BB%B6%E5%9E%8B%E5%B0%88%E6%A1%88%E5%81%A5%E6%AA%A2-%E7%8B%80%E6%85%8B%E6%BC%82%E7%A7%BB%E8%88%87%E5%96%AE%E4%B8%80%E4%BA%8B%E5%AF%A6%E4%BE%86%E6%BA%90/" rel="noopener">文件型專案健檢：狀態漂移與單一事實來源</a>：<code>check_kb.py</code> 為什麼存在</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-18：建立（來源：官方 Hooks 文件與本機實測）</li>
+<li>2026-11-23：增補 Stop 輸入欄位（<code>last_assistant_message</code> 等）、<code>additionalContext</code> 也會續行、連續上限遇工具呼叫歸零、Stop 不支援 matcher 與 <code>if</code>、prompt／agent 型 Stop hook，以及 hookify 做 Stop 規則的限制（來源：官方 <code>hooks.md</code> 原文、hookify 原始碼）；同日再補「多支 Stop hook 共用 <code>stop_hook_active</code>」與「Stop hook 會不會耗額度」（來源：本對話的設計討論）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Code-hook-%E7%B5%90%E6%9D%9F%E7%A2%BC%E8%88%87-Stop-hook-%E5%AF%A6%E6%B8%AC.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

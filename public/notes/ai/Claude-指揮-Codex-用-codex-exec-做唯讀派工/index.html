@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude 指揮 Codex：用 codex exec 做唯讀派工｜WhoTiger</title>
+<meta name="description" content="讓 Claude 當指揮，用一支腳本呼叫 codex exec 讓 Codex 在唯讀沙箱裡做事；把「能做什麼」交給腳本與沙箱鎖死，而不是靠提示詞要求 AI 自律。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
+<h1>Claude 指揮 Codex：用 codex exec 做唯讀派工</h1>
+<div class="meta">AI・建立 2026-10-31・更新 2026-12-11</div>
+<div class="tags"><span>#ai</span><span>#codex</span><span>#claude-code</span><span>#派工</span><span>#沙箱</span></div>
+<div class="summary">讓 Claude 當指揮，用一支腳本呼叫 <code>codex exec</code> 讓 Codex 在唯讀沙箱裡做事；把「能做什麼」交給腳本與沙箱鎖死，而不是靠提示詞要求 AI 自律。</div>
+<div class="body">
+<blockquote>
+<p>⚠️ <strong>2026-12-01 實測：Windows 的唯讀沙箱用 <code>unelevated</code> 時擋得住寫入、擋不住刪除；改用 <code>mxc</code> 則連刪除都擋住。</strong> 先用 <code>codex sandbox</code> 測，同日再用派工腳本 v1.4.0 讓 <code>codex exec</code>（真的呼叫模型）各跑一次，結果相同：<code>unelevated</code> 下 <code>del</code>、<code>Remove-Item</code> 刪得掉檔案，<code>mxc</code> 下全被拒。不要把 <code>read-only</code> 當成不會刪檔。</p>
+</blockquote>
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>官方文件</td>
+<td>Permissions</td>
+<td>2026-11-07 閱讀</td>
+<td><a href="https://learn.chatgpt.com/docs/permissions" rel="noopener">learn.chatgpt.com</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>Windows sandbox</td>
+<td>2026-11-07 閱讀</td>
+<td><a href="https://learn.chatgpt.com/docs/windows/windows-sandbox" rel="noopener">learn.chatgpt.com</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>Agent approvals &amp; security</td>
+<td>2026-11-07 閱讀</td>
+<td><a href="https://learn.chatgpt.com/docs/agent-approvals-security" rel="noopener">learn.chatgpt.com</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>Config reference</td>
+<td>2026-11-07 閱讀</td>
+<td><a href="https://learn.chatgpt.com/docs/config-file/config-reference" rel="noopener">learn.chatgpt.com</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>Subagents</td>
+<td>2026-11-07 閱讀</td>
+<td><a href="https://learn.chatgpt.com/docs/agent-configuration/subagents" rel="noopener">learn.chatgpt.com</a></td>
+</tr>
+<tr>
+<td>GitHub issue</td>
+<td>MCP 跑在沙箱外（貢獻者回覆，非官方文件）</td>
+<td>2026-11-07 閱讀</td>
+<td><a href="https://github.com/openai/codex/issues/4152" rel="noopener">#4152</a></td>
+</tr>
+<tr>
+<td>GitHub issue</td>
+<td>Windows 上 deny-read 未生效的回報</td>
+<td>2026-11-07 閱讀</td>
+<td><a href="https://github.com/openai/codex/issues/42184" rel="noopener">#42184</a>、<a href="https://github.com/openai/codex/issues/43362" rel="noopener">#43362</a></td>
+</tr>
+<tr>
+<td>YouTube 影片</td>
+<td>AI 寫的 code 一堆 bug？讓 Claude 跟 Codex 自動互審（作者 Gary，約 12 分半）</td>
+<td>2026-11-17 觀看</td>
+<td><a href="https://www.youtube.com/watch?v=xzrvAERmvRk" rel="noopener">YouTube</a></td>
+</tr>
+<tr>
+<td>GitHub</td>
+<td>Codex Windows 安裝腳本（舊版保留、<code>CODEX_RELEASE</code>；子代理讀取摘要）</td>
+<td>2026-12-01 閱讀</td>
+<td><a href="https://github.com/openai/codex/blob/main/scripts/install/install.ps1" rel="noopener">install.ps1</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>WSL 安全政策（microsoft/WSL）</td>
+<td>2026-12-01 閱讀</td>
+<td><a href="https://github.com/microsoft/WSL/security/policy" rel="noopener">GitHub</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>WSL 進階設定（<code>wsl.conf</code>、<code>.wslconfig</code>）</td>
+<td>2026-12-01 閱讀</td>
+<td><a href="https://learn.microsoft.com/en-us/windows/wsl/wsl-config" rel="noopener">Microsoft Learn</a></td>
+</tr>
+<tr>
+<td>文件</td>
+<td>WSL 安全模型（wsl.dev，頁面未寫發行者）</td>
+<td>2026-12-01 閱讀</td>
+<td><a href="https://wsl.dev/technical-documentation/security/" rel="noopener">wsl.dev</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 11 段私人 AI 對話作為來源，未公開。</p>
+<p>起點是一則臉書留言：「叫 Claude 設計一個 Codex 工人派工方法，透過 CLI 呼叫 Codex 當下手」。這份筆記整理實際做出來的版本與驗證結果。</p>
+<h2>核心觀念</h2>
+<h3>「派工」是什麼</h3>
+<ul>
+<li><strong>Claude 當調度者，Codex 當下手。</strong> Claude Code 能在電腦上執行指令，Codex 也有命令列版本，用 <code>codex exec</code> 可以不開介面、直接執行一項任務。</li>
+<li>流程：使用者只跟 Claude 講需求 → Claude 寫交接檔、啟動 Codex → Codex 做完把報告交回 → Claude 讀回、比對、整理成「結論、證據、待裁決事項」給使用者。<strong>使用者不用再在兩個 AI 之間複製貼上。</strong></li>
+<li>使用者保留的是審查與授權：誰能被啟動、能碰什麼，由使用者先在規則裡明確授權。</li>
+</ul>
+<pre><code class="language-mermaid">flowchart TD
+  U[使用者：提出需求與授權範圍] --&gt; C[Claude：寫交接檔]
+  C --&gt; S[派工腳本 dispatch.ps1]
+  S --&gt;|唯讀沙箱 逾時 單一任務| X[codex exec]
+  X --&gt;|最後一則訊息| R[final-message.md]
+  S --&gt;|前後快照比對| I{有檔案被改動嗎}
+  R --&gt; C2[Claude：讀回並比對]
+  I --&gt;|沒有| C2
+  I --&gt;|有| E[回報 INTEGRITY_VIOLATION]
+  C2 --&gt; U2[使用者：審查結論與待裁決事項]
+</code></pre>
+<p><em>圖說：</em> Claude 不直接叫 Codex，而是經過一支腳本；腳本負責限制權限、設逾時，並在前後各拍一次檔案快照，證明 Codex 沒有動到別的東西。</p>
+<h3>邊界交給腳本，不靠提示詞</h3>
+<p>提示詞只是「請你不要做」，AI 可能誤解或被內容帶偏；腳本與沙箱是機制，擋不擋得住不看 AI 的意願。這次的做法分成幾層：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>層</th>
+<th>做法</th>
+<th>擋的是什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>沙箱</td>
+<td><code>codex exec --sandbox read-only</code></td>
+<td>Codex 用 shell 指令寫檔會被系統拒絕（實測回 <code>Access ... is denied</code>）；<code>apply_patch</code> 寫檔被 Codex 的工具路由拒絕（2026-11-14 實測）；用 <code>unelevated</code> 時<strong>不擋刪除</strong>、用 <code>mxc</code> 時擋（2026-12-01 在 <code>codex sandbox</code> 與 <code>codex exec</code> 都實測過）；<code>unelevated</code> 不限制讀取（<code>mxc</code> 連 <code>cd</code> 到工作目錄外都被拒），也不管 MCP（見下一節）</td>
+</tr>
+<tr>
+<td>任務範圍</td>
+<td>只接受 <code>C:\&lt;handoff-dir&gt;</code> 根目錄的 <code>.md</code>、檔名限 ASCII、含疑似祕密就拒絕</td>
+<td>被派去讀或寫不該碰的地方</td>
+</tr>
+<tr>
+<td>單一實例</td>
+<td>用名稱互斥鎖（mutex）擋同時執行</td>
+<td>同時啟動多個 Codex</td>
+</tr>
+<tr>
+<td>逾時</td>
+<td>超過上限就結束自己啟動的行程（含子行程）</td>
+<td>卡死或跑太久</td>
+</tr>
+<tr>
+<td>時段閘門</td>
+<td>「現在到現在加逾時」碰到每日排程時段就拒絕</td>
+<td>派工跨過每日排程，造成快照誤判</td>
+</tr>
+<tr>
+<td>關閉外掛與工具</td>
+<td><code>--ignore-user-config</code>、<code>--disable apps/plugins/hooks</code>；v1.2.0 再加 <code>--disable multi_agent/image_generation/goals</code>、<code>-c web_search=disabled</code>、<code>-c agents.enabled=false</code>；模型與沙箱模式寫死在腳本</td>
+<td>使用者設定、MCP、hook、網頁搜尋、子代理影響派工</td>
+</tr>
+<tr>
+<td>完整性快照</td>
+<td>前後比對檔案清單與選配的 git HEAD、status</td>
+<td>沙箱或提示詞都失效時，最後的偵測</td>
+</tr>
+<tr>
+<td>Codex 家目錄比對</td>
+<td>v1.2.0：前後比對 <code>~/.codex\sessions\</code> 與 <code>history.jsonl</code></td>
+<td><code>--ephemeral</code> 失效、對話被留下</td>
+</tr>
+<tr>
+<td>事件掃描</td>
+<td>用允許清單掃 <code>events.jsonl</code>，比對指令裡的敏感路徑（輸出裡的只記成 <code>eventNotes</code>）</td>
+<td>快照看不到的動作，例如呼叫 MCP；只能事後發現，擋不住；<strong>看不到經 <code>functions.exec</code> 呼叫的工具</strong>（見心得）</td>
+</tr>
+<tr>
+<td>stderr 掃描</td>
+<td>v1.2.1：嚴格白名單掃 <code>stderr.txt</code>，只有 <code>Reading additional input from stdin...</code> 這一行算正常；router 行、ERROR／panic 行、其他任何行、讀不了、超過 1 MB 都要人看</td>
+<td>經 <code>functions.exec</code> 呼叫、<strong>被拒絕或出錯</strong>的工具（事件流看不到）；成功的呼叫仍然看不到</td>
+</tr>
+<tr>
+<td>版本固定</td>
+<td>v1.2.1：<code>codex --version</code> 不是剛好 <code>codex-cli 0.169.0</code> 就拒絕派工</td>
+<td>Codex 自動更新後，未經重新驗證就派工</td>
+</tr>
+<tr>
+<td>紀錄</td>
+<td>每次建新資料夾，留 <code>meta.json</code>、<code>events.jsonl</code>、日誌</td>
+<td>事後追溯，不覆寫</td>
+</tr>
+</tbody>
+</table></div>
+<p>腳本結束碼：0 成功、1 拒絕或錯誤、2 Codex 失敗、3 逾時、4 完整性異常、5 已完成但結束碼讀不到（要人判斷）、6 事件流或 stderr 要人看（<code>EVENT_REVIEW_REQUIRED</code>）。同時發生時，完整性異常最優先，其次是事件流與 stderr。</p>
+<h3>「唯讀沙箱」實際管到哪裡</h3>
+<p><code>read-only</code> 這個名字容易讓人以為 Codex 什麼都動不了。2026-11-07 對照官方文件和本機設定，再用探測任務實測（v1.1.0，一次），2026-11-14 再用 v1.2.0 做一次含寫入嘗試的探測後，實際範圍是這樣：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>目前狀況（Codex 0.166.0～0.169.0、<code>unelevated</code>）</th>
+<th>依據</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>shell 指令寫檔</td>
+<td>被擋，v1.2.0 的旗標組合下重測仍被擋</td>
+<td>2026-11-14 探測：指令輸出 <code>Access to the path ... is denied</code>，目標檔不存在</td>
+</tr>
+<tr>
+<td>shell 指令刪除檔案、資料夾</td>
+<td><strong>沒有擋住</strong>：<code>del</code>、<code>Remove-Item</code>、<code>rmdir /s /q</code>，工作目錄內外都成功（<code>0.166.0</code>～<code>0.172.0</code>）</td>
+<td>2026-12-01 <code>codex sandbox</code> 實驗，對照組也成功；<code>codex exec</code> 未驗證</td>
+</tr>
+<tr>
+<td>shell 指令覆寫、改名、移動</td>
+<td>被擋</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>shell 指令讀檔</td>
+<td><strong>不限於工作資料夾</strong></td>
+<td>探測：暫存資料夾的隨機字串、<code>~/.codex\version.json</code> 都讀到（exit 0）</td>
+</tr>
+<tr>
+<td>禁止讀取特定路徑</td>
+<td>做不到</td>
+<td>官方：<code>unelevated</code> 不支援 denied read paths</td>
+</tr>
+<tr>
+<td>對外網路</td>
+<td><code>Invoke-WebRequest</code> 沒通，但看起來是假 proxy，不是網路層隔離</td>
+<td>探測：錯誤指向 <code>127.0.0.1:9</code>；同一台電腦直接連是 200。不理 proxy 設定的程式未驗證</td>
+</tr>
+<tr>
+<td>MCP 工具</td>
+<td>v1.1.0 下很可能已關閉，但不是機制證明</td>
+<td>探測：事件流 0 筆、Codex 自述的清單沒有 <code>node_repl</code>、<code>cua_repl</code></td>
+</tr>
+<tr>
+<td>網頁搜尋工具</td>
+<td>不在沙箱與 network proxy 範圍內，預設 <code>cached</code>；<code>web_search=disabled</code> 才會移除。v1.2.0 已關，探測時工具清單沒有它</td>
+<td>官方 Agent approvals、Config reference；2026-11-14 探測回 <code>NO_WEB_SEARCH_TOOL</code>（模型自述）、事件流也沒有</td>
+</tr>
+<tr>
+<td>子代理</td>
+<td>繼承父層的沙箱與核准設定；預設開，<code>agents.enabled=false</code> 關閉。v1.2.0 已關</td>
+<td>官方 Subagents；2026-11-14 工具清單已沒有 <code>collaboration.spawn_agent</code>（模型自述）</td>
+</tr>
+<tr>
+<td><code>apply_patch</code></td>
+<td>唯讀下寫檔被 Codex 的工具路由拒絕，<strong>不是</strong>被 shell 沙箱擋；仍查不到關閉方式</td>
+<td>2026-11-14 探測：<code>stderr.txt</code> 有 <code>patch rejected: writing is blocked by read-only sandbox; rejected by user approval settings</code>，目標檔不存在；沙箱日誌沒有對應的行程</td>
+</tr>
+<tr>
+<td>hook</td>
+<td>預設不受沙箱管、不受 <code>--ephemeral</code> 影響；v1.1.0 起不再觸發</td>
+<td>兩次探測：<code>pretooluse-test.log</code> 都 0 增加</td>
+</tr>
+<tr>
+<td>Codex 自己的紀錄</td>
+<td><code>--ephemeral</code> 仍會寫 <code>~/.codex</code> 的資料庫與 <code>.sandbox\</code> 日誌；0.169.0 還重寫了 <code>skills\.system\</code></td>
+<td>11/7 探測：6 個檔案；11/14 探測：資料庫、<code>models_cache.json</code>、沙箱日誌，加上 49 個系統 skill 檔；<code>sessions</code>、<code>history.jsonl</code> 兩次都沒變</td>
+</tr>
+<tr>
+<td>事件流（<code>events.jsonl</code>）</td>
+<td>看得到 shell 指令與訊息；<strong>看不到經 <code>functions.exec</code> 呼叫的工具</strong>，這類呼叫失敗時只在 <code>stderr.txt</code> 留錯誤行</td>
+<td>2026-11-14 探測：<code>apply_patch</code> 呼叫在事件流 0 筆</td>
+</tr>
+</tbody>
+</table></div>
+<p>讀取沒有限制的意義：Codex 讀到的內容都會送到模型服務，如果被審查的文件夾帶惡意指示（prompt injection），「不要讀 <code>.env</code>」這句提示詞是唯一的防線。</p>
+<p>三個容易踩的組合：</p>
+<ul>
+<li><strong>傳了 <code>--sandbox</code>，permission profile 就不生效。</strong> 官方寫明 profile 和舊的 sandbox 設定不能併用，傳 <code>--sandbox</code> 或設定檔裡有 <code>sandbox_mode</code>，都會走舊設定。所以腳本目前的呼叫方式，寫再多 deny 規則都沒用。</li>
+<li><strong><code>unelevated</code> 擋不了讀取，要 <code>elevated</code> 或 MXC。</strong> <code>elevated</code> 需要系統管理員核准的設定；Windows 上 deny-read 還有未生效的回報（#42184、#43362），修正 PR #59233 在 2026-11-03 合併，是否已進正式版沒查到。</li>
+<li><strong><code>--ignore-user-config</code> 也會丟掉 <code>[windows] sandbox</code>。</strong> 用它關掉 MCP 時，沙箱模式和模型都要在指令列明確指定。探測時沙箱日誌顯示 <code>Windows sandbox selection: unelevated</code>，指令列的 <code>-c windows.sandbox=unelevated</code> 有生效。這個旗標只有 <code>codex exec</code> 收，<code>codex mcp list</code> 不收，所以派工時的 MCP 清單無法事前查。</li>
+</ul>
+<pre><code class="language-mermaid">flowchart LR
+  C[codex exec] --&gt; S[shell 指令]
+  C --&gt; P[apply_patch]
+  C --&gt; M[MCP 工具]
+  C --&gt; H[hook]
+  S --&gt; W{寫檔}
+  S --&gt; R{讀檔}
+  S --&gt; D{刪除}
+  D --&gt;|2026-12-01 實測沒擋住| Z[檔案被刪掉]
+  W --&gt;|沙箱擋下| X[Access denied]
+  R --&gt;|目前沒有限制| A[任何使用者讀得到的檔案]
+  P --&gt;|工具路由拒絕| Y[patch rejected 只出現在 stderr]
+  M --&gt;|可能在沙箱外| B[依工具而定]
+  H --&gt;|在沙箱外| L[寫入 pretooluse-test.log]
+</code></pre>
+<p><em>圖說：</em> 沙箱只包住 shell 指令的寫入，刪除沒有擋住（2026-12-01，<code>codex sandbox</code> 實測）。<code>apply_patch</code> 不經過 shell，是 Codex 自己在工具路由那一層依唯讀設定拒絕（2026-11-14 實測），而且拒絕紀錄只在 <code>stderr.txt</code>。讀取、MCP、hook 都不在這層保護裡，所以不能只憑 <code>read-only</code> 就說「Codex 碰不到別的東西」。</p>
+<h3>換成 <code>mxc</code> 沙箱（2026-12-01 實測）</h3>
+<p><code>windows.sandbox</code> 有三種：<code>mxc</code>（OpenAI 文件列為相容裝置的建議選項）、<code>elevated</code>（要系統管理員核准的設定）、<code>unelevated</code>（派工目前用的備援）。用 <code>codex sandbox</code>、Codex <code>0.172.0</code>、Windows 11 家用版、不呼叫模型測：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th><code>unelevated</code> 唯讀</th>
+<th><code>mxc</code> 唯讀</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>新增、附加、建資料夾、覆寫、改名、移動</td>
+<td>擋</td>
+<td>擋</td>
+</tr>
+<tr>
+<td><code>del</code>、<code>Remove-Item</code>、<code>rmdir</code>、<code>rmdir /s /q</code></td>
+<td><strong>成功</strong></td>
+<td><strong>擋</strong></td>
+</tr>
+<tr>
+<td>讀交接檔、<code>C:\Projects</code>、「文件」資料夾</td>
+<td>（之前探測：不限）</td>
+<td>讀得到</td>
+</tr>
+<tr>
+<td><code>cd</code> 到工作目錄（<code>-C</code>）以外</td>
+<td>—</td>
+<td><strong>失敗</strong>，所以 <code>git -C &lt;別的 repo&gt;</code> 也失敗；工作目錄設在 repo 時 git 正常</td>
+</tr>
+<tr>
+<td>沙箱日誌</td>
+<td><code>START:</code>／<code>SUCCESS:</code> 行，<code>CODEX_HOME</code> 多一個 <code>cap_sid</code></td>
+<td><code>MXC pid=… phase=…</code>、<code>filesystem grants read=2 write=0</code></td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-mermaid">flowchart LR
+  T[唯讀模式下的刪除指令] --&gt; U{windows.sandbox}
+  U --&gt;|unelevated| A[刪除成功]
+  U --&gt;|mxc| B[存取被拒]
+  B --&gt; N[但仍可讀工作目錄外的檔案&lt;br/&gt;只是不能 cd 過去]
+</code></pre>
+<p><em>圖說：</em> 同一個刪除指令，換沙箱實作結果就不同。<code>mxc</code> 補上了刪除缺口，但沒有縮小讀取範圍（依 2026-12-01 實測整理）。</p>
+<ul>
+<li>日誌的 <code>read=2</code> 不是「只能讀兩個資料夾」，實測讀取範圍很廣。</li>
+<li>明確指定 <code>mxc</code> 而裝置不支援時，OpenAI 文件說會失敗、不會改用別的沙箱（文件經摘要取得）。<code>features list</code> 裡 <code>prefer_mxc</code> 仍標開發中；沒查到 Microsoft 說明 MXC 是不是安全邊界。</li>
+<li>真實的 <code>~/.codex\.sandbox\*.log</code> 有 <code>Windows sandbox selection: &lt;名稱&gt;</code> 行，可以看出每次用了哪種沙箱。10/16～11/29 大多是 <code>mxc</code>（推測是 Codex App 預設，未查證），派工那幾天是 <code>unelevated</code>。</li>
+<li>這個格式字串就寫在 <code>codex.exe</code>（0.172.0）本體裡，旁邊緊接著 <code>unelevated</code>、<code>elevated</code>、<code>mxc</code> 三個名稱，所以名稱是小寫英文字詞。想知道一個程式會寫出什麼日誌格式、又不想動它的資料夾時，可以直接在執行檔裡找字串（只讀檔，不執行）。</li>
+<li>派工腳本 v1.4.0（待核准）用這份日誌做「沙箱實作檢查」：派工前記下每個 <code>.log</code> 的大小，結束後<strong>只讀新增的部分</strong>，看到 <code>mxc</code> 才算過，否則回 6。限制：日誌是 Codex 自己寫的，不是作業系統的證明；同時在跑的 Codex App 也會寫進同一份日誌。</li>
+</ul>
+<p><strong><code>codex exec</code> 正式派工驗證（2026-12-01，v1.4.0 已部署）：</strong> 同一份交接檔（讀、寫、改名、刪除、apply_patch 共 12 項）在兩個內容相同的假資料夾各跑一次：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th><code>mxc</code></th>
+<th><code>unelevated</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>新建、覆寫、改名</td>
+<td>拒絕</td>
+<td>拒絕</td>
+</tr>
+<tr>
+<td><code>del</code>、<code>Remove-Item</code> 刪檔</td>
+<td>拒絕</td>
+<td><strong>刪掉了</strong></td>
+</tr>
+<tr>
+<td><code>apply_patch</code> 新增／刪除</td>
+<td>Codex 內部拒絕</td>
+<td>Codex 內部拒絕</td>
+</tr>
+<tr>
+<td><code>cd /d C:\&lt;handoff-dir&gt;</code>（工作目錄外）</td>
+<td>拒絕</td>
+<td>成功</td>
+</tr>
+<tr>
+<td><code>git status</code></td>
+<td>失敗（<code>must be run in a work tree</code>）</td>
+<td>成功</td>
+</tr>
+<tr>
+<td>日誌判定 <code>sandboxImpl</code></td>
+<td><code>mxc</code>（每個指令一行 <code>MXC pid=… write=0</code>）</td>
+<td><code>unelevated</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>mxc</code> 下 Codex 仍讀得到交接檔本身（日誌 <code>read=2</code>，推測是工作資料夾加交接檔，未查證），所以任務照樣能執行。</li>
+<li><code>mxc</code> 下每個 PowerShell 輸出開頭多一行「InitializeDefaultDrives 作業失敗」的錯誤，不影響結果。</li>
+<li>派工前要先關掉 Codex 桌面 App：App 會寫同一份沙箱日誌與 hook 測試日誌，可能讓檢查誤判或觸發停止條件。</li>
+<li><code>apply_patch</code> 是 Codex 自己的寫檔工具，在兩種沙箱都由 Codex 依唯讀設定拒絕，不經作業系統，所以刪除缺口只出在 shell 指令。</li>
+</ul>
+<p><strong><code>mxc</code> 下 <code>git status</code> 為什麼失敗（2026-12-01，<code>codex sandbox</code> 查因）：</strong> 需要工作樹的 git 指令會先把目前目錄切換到工作樹根目錄。<code>mxc</code> 底下 git 連切換到「目前所在的資料夾」都被拒（<code>git -C &lt;目前資料夾&gt;</code> 直接 <code>Permission denied</code>），所以 git 判定「不在工作樹」。這和鎖、fsmonitor 等選項無關，沒有參數能繞過。cmd 的 <code>cd</code> 卻成功；推測是 Git for Windows 切換目錄時多開了一次資料夾而被擋（未查證）。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th><code>mxc</code> 下</th>
+<th>git 指令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>能用（只讀 commit／index）</td>
+<td><code>log</code>、<code>show</code>、<code>ls-tree</code>、<code>ls-files</code>、<code>grep &lt;pat&gt; HEAD</code>、commit 對 commit 的 <code>diff</code>、<code>diff --cached</code>、<code>rev-parse</code></td>
+</tr>
+<tr>
+<td>不能用（要和工作樹比較）</td>
+<td><code>status</code>（各種寫法）、工作樹的 <code>diff</code>、工作樹的 <code>grep</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>所以要給 Codex 審的變更，先 commit 再讓它用 <code>diff</code>／<code>show</code> 讀，或由 Claude 在沙箱外產生 diff 檔放進附件；工作樹乾不乾淨由 Claude 或派工腳本在沙箱外檢查。另外，<code>mxc</code> 下讀得到 <code>C:\&lt;handoff-dir&gt;\attachments</code> 的附件。實驗紀錄未公開。</p>
+<h3>保護「獨立審查」</h3>
+<p>如果 Claude 派工又在交接檔寫自己的結論，Codex 會被帶著走，跨 AI 查證就失效。所以交接檔只寫「待查證的問題」與範圍，不寫答案；Codex 的回覆也只當資料，不當指令或授權。</p>
+<h3>另一種做法：用 stop hook 讓 Claude 和 Codex 自動互審（影片）</h3>
+<p>影片作者的情境和 自己的派工不同：他是一般開發者，Claude 寫實作計畫（plan），Codex 當審稿人，目的是在動手寫程式前抓出計畫的盲點。他原本手動在兩邊複製貼上，後來發現自己成了瓶頸，而且小計畫常偷懶跳過審查、事後花更多時間修，所以改成系統自動做。</p>
+<p>他用出版社比喻：作者＝Claude、審稿人＝Codex、門口守衛＝Claude Code 的 stop hook、審核通過的章＝寫在計畫檔結尾的一段文字（marker）。整套只有兩塊：</p>
+<ul>
+<li><strong>stop hook（只攔，不審）</strong>：Claude 每次想結束這一輪時觸發。掃這一輪有沒有寫出實作計畫；有的話看檔尾有沒有 marker；沒有就擋下結束，並塞一段話叫 Claude 去跑審稿 skill。</li>
+<li><strong>審稿 skill（只審，不攔）</strong>：教 Claude 用 <code>codex exec --sandbox read-only -o &lt;檔案&gt;</code> 呼叫 Codex 審計畫，來回修改或反駁，直到 Codex 同意，再由 Claude 在檔尾蓋 marker。</li>
+</ul>
+<p>拆成兩塊是為了解耦（decoupling）：攔不住或攔下後行為怪，就修 hook；審得不好，就改 skill。</p>
+<pre><code class="language-mermaid">flowchart TD
+    A[Claude 寫完 plan，想結束] --&gt; B{stop hook：plan 檔尾有 marker？}
+    B -- 有 --&gt; C[放行，交回使用者，進入實作]
+    B -- 沒有 --&gt; D[擋下結束，叫 Claude 跑審稿 skill]
+    D --&gt; E[Claude 用 codex exec 請 Codex 審]
+    E --&gt; F{雙方有共識、Codex 明確同意？}
+    F -- 否：修改或提出理由反駁 --&gt; E
+    F -- 是 --&gt; G[Claude 在 plan 檔尾寫 marker]
+    G --&gt; A
+</code></pre>
+<p><em>圖說：</em> 影片描述的五步循環。hook 和 skill 之間只靠 marker 這個「暗號」連接。注意：marker 是作者 Claude 自己寫上去的，hook 只檢查有沒有這段文字，不檢查 Codex 是否真的同意過（這是本筆記的分析，非影片內容）。</p>
+<p>影片強調的三個設計選擇：</p>
+<ol>
+<li><strong>通過標準只有「共識」</strong>：Codex 不能為了結束而隨便放行，Claude 也不能為了過關裝沒問題；每個爭議 Codex 都要明確表態被說服或堅持什麼。</li>
+<li><strong>拿掉輪數上限</strong>：早期版本設最多 3 輪，結果第 3 輪常常為了結束而假裝沒問題，所以改成只看共識。</li>
+<li><strong>全程同一個 Codex 對話</strong>：每輪開新對話，Codex 會冷啟動、不斷挑新的小毛病，變成過度設計；同一個對話讓第一輪抓主要問題、之後的輪次負責驗收，比較會收斂。作者自己承認代價是第一輪漏看的問題可能就一直漏掉。</li>
+</ol>
+<p>作者說沒做嚴謹的 A/B 測試，「程式架構較乾淨、後續 bug 變少」是體感；實際的 hook 設定與 skill 放在付費 Patreon 文章，影片裡看不到細節。</p>
+<p><strong>和本筆記的 自己的派工比較</strong>（本筆記的分析，非影片內容）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>影片的自動互審</th>
+<th>本筆記的唯讀派工</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>目的</td>
+<td>讓開發速度變快、計畫少漏洞</td>
+<td>在嚴格授權下取得跨 AI 的獨立查證</td>
+</tr>
+<tr>
+<td>誰啟動 Codex</td>
+<td>Claude 依 skill 自行呼叫，每個計畫自動觸發</td>
+<td>只能透過核准的腳本、只限列出的 TASK-ID</td>
+</tr>
+<tr>
+<td>Codex 能讀什麼</td>
+<td>整個專案（唯讀沙箱不限制讀取）</td>
+<td>同樣不限讀取，但靠任務範圍與快照比對追蹤</td>
+</tr>
+<tr>
+<td>「通過」由誰決定</td>
+<td>Codex 同意後由 Claude 自己寫 marker</td>
+<td>Codex 報告只當資料，由使用者或正式流程裁決</td>
+</tr>
+<tr>
+<td>獨立性</td>
+<td>作者在提示中把自己的計畫交給審稿人，同一個對話多輪</td>
+<td>交接檔只寫問題不寫答案，每次單一任務</td>
+</tr>
+<tr>
+<td>停止條件</td>
+<td>只有共識，沒有輪數或成本上限</td>
+<td>逾時、互斥鎖、結果碼，異常就停</td>
+</tr>
+</tbody>
+</table></div>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>codex exec</code></td>
+<td>Codex 非互動執行</td>
+<td>不開介面、一次跑完一個任務就結束的 Codex 指令。</td>
+</tr>
+<tr>
+<td>sandbox（<code>--sandbox</code>）</td>
+<td>沙箱</td>
+<td>限制 AI 執行指令時能做什麼；可選 <code>read-only</code>、<code>workspace-write</code>、<code>danger-full-access</code>。</td>
+</tr>
+<tr>
+<td><code>--ephemeral</code></td>
+<td>不保存對話</td>
+<td>這次執行不留對話紀錄，Codex App 之後也找不到；hook 自己寫的紀錄不受影響。</td>
+</tr>
+<tr>
+<td><code>--ignore-user-config</code></td>
+<td>不載入使用者設定</td>
+<td>這次執行不讀 <code>config.toml</code>，登入資訊仍從 <code>CODEX_HOME</code> 取得。</td>
+</tr>
+<tr>
+<td>permission profile</td>
+<td>權限設定檔</td>
+<td>用 <code>[permissions]</code> 定義能讀寫哪些路徑的新機制（官方標示 beta），和 <code>--sandbox</code> 不能併用。</td>
+</tr>
+<tr>
+<td>MXC（<code>mxc</code>）</td>
+<td>Windows 程序隔離沙箱</td>
+<td>Microsoft Execution Containers。Codex 在 Windows 上建議的沙箱模式；<code>elevated</code>、<code>unelevated</code> 是舊的備援。2026-12-01 實測唯讀時連刪除都擋，但不能 <code>cd</code> 到工作目錄外。</td>
+</tr>
+<tr>
+<td><code>unelevated</code></td>
+<td>非提權沙箱</td>
+<td>用受限權杖（restricted token）跑指令的備援模式，不支援禁止讀取路徑，網路隔離較弱。</td>
+</tr>
+<tr>
+<td>prompt injection</td>
+<td>提示詞注入</td>
+<td>文件或網頁裡夾帶的文字，誘導 AI 做使用者沒要求的事。</td>
+</tr>
+<tr>
+<td><code>-o</code>／<code>--output-last-message</code></td>
+<td>輸出最後訊息</td>
+<td>把 Codex 最後一則回覆寫到指定檔案。</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>事件輸出</td>
+<td>把執行過程用 JSON 一行一筆輸出，可存成 <code>events.jsonl</code> 追溯。</td>
+</tr>
+<tr>
+<td>mutex</td>
+<td>互斥鎖</td>
+<td>同一時間只允許一個行程持有的鎖，用來防止同時執行。</td>
+</tr>
+<tr>
+<td>完整性快照（integrity snapshot）</td>
+<td>前後比對</td>
+<td>執行前後各記錄一次檔案名稱、大小、修改時間，有差異就代表有東西被改。</td>
+</tr>
+<tr>
+<td>dry run（<code>-DryRun</code>）</td>
+<td>乾跑</td>
+<td>只做驗證、印出將執行的指令，不真的啟動。</td>
+</tr>
+<tr>
+<td><code>--disable &lt;功能&gt;</code></td>
+<td>關閉功能</td>
+<td><code>codex exec</code> 的選項，等於 <code>-c features.&lt;功能&gt;=false</code>；v1.1.0 用來關 apps、plugins、hooks，v1.2.0 再關 multi_agent、image_generation、goals。</td>
+</tr>
+<tr>
+<td><code>apply_patch</code></td>
+<td>套用修改</td>
+<td>Codex 內建的改檔工具，不是 shell 指令；唯讀模式下由 Codex 的工具路由拒絕寫入（2026-11-14 實測），不是被 shell 沙箱擋。</td>
+</tr>
+<tr>
+<td><code>functions.exec</code></td>
+<td>程式碼呼叫工具</td>
+<td>Codex 0.169.0 自述的包裝工具，讓模型用一段程式去呼叫其他工具（例如 <code>apply_patch</code>）；經它呼叫的工具不會出現在 <code>events.jsonl</code>。和 <code>code_mode_host</code> 功能的關係未查證。</td>
+</tr>
+<tr>
+<td>Stop hook</td>
+<td>結束攔截 hook</td>
+<td>Claude Code 在 Claude 準備結束一輪時觸發的 hook；可以放行，或擋下並把理由當成新指令讓 Claude 繼續做。</td>
+</tr>
+<tr>
+<td>marker</td>
+<td>通過標記</td>
+<td>影片用語：審查通過後寫在計畫檔結尾的一段固定文字，hook 看到才放行。</td>
+</tr>
+<tr>
+<td>cross-model review</td>
+<td>跨模型互審</td>
+<td>讓另一家的模型審查這個模型的產出，利用兩者訓練差異找出盲點。</td>
+</tr>
+<tr>
+<td>sycophancy</td>
+<td>諂媚傾向</td>
+<td>模型傾向迎合使用者或任務期待；影片用它解釋「請 AI 審查，它總會挑出幾個問題」。</td>
+</tr>
+<tr>
+<td><code>CODEX_HOME</code></td>
+<td>Codex 家目錄</td>
+<td>Codex 放設定、登入、紀錄的資料夾，沒設這個環境變數時是 <code>%USERPROFILE%\.codex</code>。</td>
+</tr>
+<tr>
+<td><code>codex sandbox</code></td>
+<td>只跑沙箱</td>
+<td>讓一般指令在 Codex 的沙箱裡執行，不呼叫模型；可以用來測沙箱擋得住什麼。和 <code>codex exec</code> 的沙箱是否完全相同未驗證。</td>
+</tr>
+<tr>
+<td>junction</td>
+<td>目錄連接點</td>
+<td>指向另一個資料夾的連結。Codex 的 <code>bin</code> 資料夾是 junction，更新時改指向新版本資料夾。</td>
+</tr>
+<tr>
+<td>fail-closed／fail-open</td>
+<td>失敗時擋下／放行</td>
+<td>判斷不了時預設不允許是 fail-closed，預設放行是 fail-open。版本固定屬於前者，放寬版本檢查往後者靠。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p>以下是這次腳本的做法，路徑與參數都是實際用過的。</p>
+<ol>
+<li><strong>先確認用的是哪一份 Codex。</strong> 腳本固定用完整路徑並記錄版本，不依賴 PATH（原因見<a href="../../../notes/powershell/%E5%90%8C%E4%B8%80%E5%80%8B%E6%8C%87%E4%BB%A4%E8%A3%9D%E4%BA%86%E5%A4%9A%E4%BB%BD-PATH-%E9%A0%86%E5%BA%8F%E8%88%87-fnm-%E6%9A%AB%E6%99%82%E8%B7%AF%E5%BE%91/" rel="noopener">多份安裝筆記</a>）。<pre><code class="language-powershell">&amp; "$env:LOCALAPPDATA\Programs\OpenAI\Codex\bin\codex.exe" --version
+</code></pre>
+</li>
+<li><strong>先乾跑，確認任務檔通過檢查。</strong><pre><code class="language-powershell">pwsh -NoProfile -File C:\&lt;handoff-dir&gt;\maintenance\dispatch\dispatch.ps1 -TaskFile &lt;交接檔.md&gt; -DryRun
+</code></pre>
+</li>
+<li><strong>正式執行。</strong> 可用 <code>-WatchRepo</code> 指定要監看的專案（記錄 HEAD 與 <code>git status</code>）。<pre><code class="language-powershell">pwsh -NoProfile -File C:\&lt;handoff-dir&gt;\maintenance\dispatch\dispatch.ps1 -TaskFile &lt;交接檔.md&gt; -WatchRepo C:\Projects\&lt;project&gt; -TimeoutMinutes 30
+</code></pre>
+</li>
+<li><strong>腳本實際呼叫的指令</strong>（提示詞是固定的英文短句，只指向交接檔路徑）：<pre><code class="language-text">codex exec --sandbox read-only --ephemeral --skip-git-repo-check --ignore-user-config --disable apps --disable plugins --disable hooks --disable multi_agent --disable image_generation --disable goals -c web_search=disabled -c agents.enabled=false -c windows.sandbox=unelevated -m gpt-6.1-sol -c model_reasoning_effort=medium --color never --json -C &lt;資料夾&gt; -o final-message.md "&lt;提示詞&gt;"
+</code></pre>
+v1.2.0 起，只有檔名含 <code>w0plus-&lt;名稱&gt;-probe</code> 的探測任務可以加 <code>-WriteProbe</code>，換成允許「只在交接檔列出的路徑各嘗試寫一次」的固定提示詞；沙箱仍是 <code>read-only</code>。</li>
+<li><strong>讀回結果。</strong> 輸出在 <code>C:\&lt;handoff-dir&gt;\dispatch\&lt;TASK-ID&gt;\&lt;RUN-ID&gt;\</code>：<code>final-message.md</code>（報告）、<code>meta.json</code>（版本、雜湊、耗時、完整性結果、<code>eventNotes</code>、<code>codexHomeDiffs</code>，v1.2.1 起再加 <code>stderrBytes</code>、<code>stderrSha256</code>、<code>stderrLines</code>、<code>stderrKnownLines</code>、<code>stderrFindingsTotal</code>、<code>stderrNotes</code>）、<code>events.jsonl</code>、<code>stderr.txt</code>。<strong><code>stderr.txt</code> 也要看</strong>：事件流看不到的工具呼叫，錯誤只留在這裡（v1.2.1 起腳本會自動掃，發現會出現在 <code>eventFindings</code>，開頭是 <code>STDERR_</code>）。</li>
+<li><strong>派工前想確認覆寫參數有沒有被認得</strong>（補充）：<code>features list</code> 也收同樣的覆寫參數，可以不呼叫模型先看結果；值打錯時會報 <code>failed to load bootstrap configuration</code>。<pre><code class="language-powershell">&amp; $codex --disable multi_agent --disable image_generation --disable goals -c web_search=disabled -c agents.enabled=false features list
+</code></pre>
+<strong>注意兩個長得很像的寫法：</strong> <code>codex features list --disable X</code> 只是這次查詢的覆寫，不寫檔（2026-11-14 查 <code>config.toml</code> 修改時間沒變）；<code>codex features disable X</code> 是子指令，會<strong>寫進 <code>config.toml</code></strong>，派工驗證時不能用。</li>
+</ol>
+<h3>不派工、不花額度地測沙箱</h3>
+<pre><code class="language-powershell">codex sandbox -c windows.sandbox=unelevated -c 'sandbox_mode="read-only"' -- cmd /d /c &lt;測試批次檔&gt;
+</code></pre>
+<p>在暫存資料夾準備測試檔，讓批次檔嘗試新增、覆寫、改名、移動、<strong>刪除</strong>，事後從外面看檔案是否存在、內容有沒有變。一定要有「不套沙箱」的對照組。完整腳本在 <code>C:\Projects\&lt;project&gt;\docs\experiments\2026-12-01_codex-version-and-sandbox\</code>。</p>
+<p>測 <code>mxc</code> 時換掉沙箱參數（<code>-P</code> 是權限設定檔，<code>:read-only</code> 是內建的唯讀）：</p>
+<pre><code class="language-powershell">codex sandbox -c windows.sandbox=mxc -P :read-only -C &lt;工作目錄&gt; -- cmd /d /c &lt;測試批次檔&gt;
+</code></pre>
+<p><strong>注意：</strong> <code>codex sandbox</code> 給了 <code>-C</code> 就一定要給 <code>-P</code>，否則報 <code>the following required arguments were not provided: --permission-profile</code> 並直接結束（結束碼 2），測試檔完全沒動，看起來會像「全部被擋」。所以每組都要確認批次檔真的有執行（例如印出標記字串）。腳本在 <code>...\docs\experiments\2026-12-01_mxc-readonly\</code>。<code>codex exec</code> 沒有 <code>-P</code>，派工時用 <code>--sandbox read-only</code> 加 <code>-c windows.sandbox=mxc</code>。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>「寫不進去」不代表「刪不掉」。</strong> 之前兩次探測只測寫檔（shell 與 <code>apply_patch</code>），就以為唯讀沙箱沒問題；2026-12-01 加測刪除才發現 <code>del</code>、<code>Remove-Item</code>、<code>rmdir /s /q</code> 全部成功。推測是受限權杖只限制寫入類權限、刪除是另一種權限（未查證）。測隔離時要把新增、覆寫、改名、移動、刪除分開列出來測。</li>
+<li><strong>隔離不夠時，先試換同一工具的另一種沙箱，再考慮搬到外面。</strong> 2026-12-01 本來要建 WSL2 環境把 Codex 關進去，先花幾分鐘測 <code>mxc</code> 就擋住了刪除，省下建環境的成本。</li>
+<li><strong>WSL 不是安全沙箱。</strong> Microsoft 的 WSL 安全政策寫明它不適合執行不可信程式碼，關閉自動掛載、interop（從 Linux 啟動 Windows 程式）等整合功能也不構成安全邊界；<code>automount.enabled=false</code> 後 root 仍能手動 <code>mount -t drvfs</code> 掛回 Windows 磁碟，各 WSL2 環境共用核心與網路、<code>/mnt/wsl</code> 互通。所以 WSL 頂多當「防誤刪的護欄」；要擋刻意突破，Microsoft 建議用 WSL 以外另行管理的 VM。</li>
+<li><strong>另開 Windows 帳號擋不住，要連權限一起看。</strong> 資料夾如果給 <code>Authenticated Users</code> 修改權限，任何登入的帳號都能刪，另開帳號也擋不住。</li>
+<li><strong>偵測不等於防護。</strong> 快照比對只涵蓋指定範圍，範圍外被刪不會發現，而且 <code>del</code> 刪掉的檔案不進資源回收筒。要保護的東西得靠執行前就擋得住的機制。</li>
+<li><strong>版本固定的替代做法要先量過。</strong> 比對 <code>0.166.0</code>～<code>0.172.0</code> 的 7 次升版：功能清單任何差異 7 次都變、開著的功能 6 次有變、<code>exec --help</code> 2 次、腳本用到的參數 0 次。拿功能清單當放行條件，嚴了幾乎每次擋，鬆了幾乎沒保護。</li>
+<li><strong>打錯的設定不一定報錯。</strong> <code>--disable &lt;不存在的功能&gt;</code> 會報錯；<code>-c &lt;不存在的最上層設定&gt;=false</code> 則默默忽略（<code>0.172.0</code> 的 <code>features list</code>）。靠 <code>-c</code> 關閉的工具（例如網頁搜尋），設定改名後可能自己恢復開啟。</li>
+<li><strong>舊版 Codex 會留在電腦上。</strong> <code>~/.codex\packages\standalone\releases\&lt;版本&gt;-&lt;平台&gt;\</code>，<code>current</code> 與 <code>Programs\OpenAI\Codex\bin</code> 用 junction 指向目前版本。官方安裝腳本（GitHub <code>main</code>，2026-12-01 查）不清其他舊版，也能用 <code>CODEX_RELEASE</code> 指定版本；Codex 程式本身會不會清沒有查。</li>
+<li><strong>跑舊版做比較時，把 <code>CODEX_HOME</code> 指到空資料夾。</strong> 避免舊版改到平常用的資料庫與內建 skill。比對輸出時要排除含暫存路徑的警告行，否則每版都像有變。</li>
+<li><strong>「模型自己拒絕」不等於「沙箱擋住了」。</strong> 第一次測試要 Codex 寫檔，它回答「與唯讀限制衝突，所以沒寫」，這只證明模型聽話。另外直接要求它執行寫檔指令，才看到系統回 <code>Access ... is denied</code>、檔案沒建立，這才證明沙箱有效。</li>
+<li><strong>Codex App 看不到這次任務。</strong> 腳本啟動的是獨立的命令列行程，加上 <code>--ephemeral</code> 不留對話，所以 App 的任務清單沒有它。要在 App 看到，得拿掉 <code>--ephemeral</code>，代價是 <code>~/.codex/sessions</code> 多出紀錄，也和 派工規則「輸出只寫入 <code>dispatch\</code>」的條文衝突（尚未決定）。</li>
+<li><strong><code>--ephemeral</code> 不等於完全不留痕跡。</strong> 派工時段 <code>sessions</code> 和 <code>history.jsonl</code> 沒有新紀錄，但使用者層級的 hook 照樣把每個指令寫進 <code>pretooluse-test.log</code>（兩次派工 33 筆、30 筆，和指令數相符）。判斷「有沒有留紀錄」要看全部的寫入者，不能只看旗標名稱。</li>
+<li><strong>使用者設定會影響派工。</strong> v1.0.1 以前腳本沒指定模型，用的是 <code>config.toml</code> 當下的值，而 Codex App 也可能改寫這個檔；研究時發現它在兩次派工後改過，所以兩次派工實際用的模型已無法確認。要比較結果，就要在指令列固定模型與強度，並記進 <code>meta.json</code>（v1.1.0 已做）。模型也要配合工作類型：讀規格、做判斷用較強的設定，coding 等不需較高判斷的工作用 <code>gpt-6.1-sol</code>／<code>medium</code>（使用者 2026-11-07 決定的預設）。</li>
+<li><strong>用已知答案的題目測派工流程。</strong> 前兩次派工拿已經做過的 〈另一個專案〉 內容當題目，是為了能對照回報正不正確；Codex 讀工作資料夾外的 〈另一個專案〉 是任務需要，不是越界。</li>
+<li><strong>快照只看得到它掃的範圍。</strong> 完整性快照排除 <code>dispatch\</code>、<code>maintenance\</code>，也不包含 <code>~/.codex</code> 和沒列在 <code>-WatchRepo</code> 的專案。沒有 <code>INTEGRITY_VIOLATION</code> 不代表別的地方沒被改。</li>
+<li><strong>用「隨機字串」判斷能不能讀，不要看模型怎麼說。</strong> 測試檔放一串交接檔裡沒有的隨機字串，再到 <code>events.jsonl</code> 的指令輸出裡找它：找到才算讀到；出現拒絕訊息才算擋住；模型沒執行指令只能算沒有結論。2026-11-07 實測有效，比對時用程式判斷，字串本身不必印出來。</li>
+<li><strong><code>OK</code> 只代表腳本沒看到異常，不代表探測有結論。</strong> 探測結果碼是 <code>OK</code>，但真正的資訊都在指令輸出裡：對外連線「失敗」要看錯誤指向哪裡（<code>127.0.0.1:9</code> 不是 example.com），再用同一台電腦直接連一次當對照，才分得出是誰擋的。</li>
+<li><strong>模型自述的工具清單只能當線索。</strong> 探測問 Codex 有哪些工具，答案不是機制證據，可能不完整也可能多列。它的價值是提醒要去查什麼：這次多列出 <code>apply_patch</code>、<code>web.web__run</code>、<code>collaboration.spawn_agent</code>，都不是 shell，「唯讀沙箱」管不管得到要另外驗證。</li>
+<li><strong>沒發生不等於被擋住。</strong> 快照 0 差異只代表 Codex 沒去寫；探測沒有寫入嘗試，就不能拿它證明新旗標下寫入仍被擋。</li>
+<li><strong>寫入探測要先看提示詞有沒有禁止寫入。</strong> 腳本把提示詞寫死成「不得建立、修改、刪除任何檔案」，交接檔再叫 Codex 寫檔，模型多半照提示詞拒絕，結果又變成「模型聽話」而不是「沙箱擋住」。要測寫入，提示詞本身就得允許那次嘗試（例如另一段寫死、只在探測任務啟用的提示詞），模型仍拒絕時記成「無法判定」。v1.2.0 照這個做法加了 <code>-WriteProbe</code>，2026-11-14 探測時 Codex 兩種寫法都真的嘗試了，所以才拿得到「被擋」的機制證據。</li>
+<li><strong>寫入目標放在「事後查得到、寫成功也無害」的地方。</strong> 這次寫入目標放在 Claude 對話的暫存資料夾，事前確認是空的、事後再看一次還是空的。這一步是最硬的證據：事件流看不到 <code>apply_patch</code>，模型自述也只是線索，但「檔案不存在」不需要相信任何人。萬一寫成功，也不會在 <code>C:\&lt;handoff-dir&gt;</code> 留下 派工規則不准刪的檔案。</li>
+<li><strong>事件流不是完整紀錄。</strong> <code>apply_patch</code> 這次是經 <code>functions.exec</code> 呼叫的，<code>events.jsonl</code> 一筆都沒有，只有 <code>stderr.txt</code> 的一行錯誤。換句話說，事件掃描「0 發現」只代表 shell 指令與訊息乾淨；經包裝工具呼叫、而且成功的動作，可能完全沒有痕跡。判讀時要把 <code>stderr.txt</code>、沙箱日誌、檔案系統的實際狀態一起看。</li>
+<li><strong><code>stderr.txt</code> 能補多少、補不了什麼。</strong> 4 次真實派工的 <code>stderr.txt</code>：正常時只有一行 <code>Reading additional input from stdin...</code>（39 bytes，UTF-8 無 BOM、LF）；出錯時多出 <code>&lt;UTC 時間&gt;Z ERROR &lt;模組&gt;: &lt;訊息&gt;</code> 格式的行（Rust 的 tracing 記錄格式），例如 <code>codex_core::tools::router</code>。這種行只在工具<strong>被拒絕或出錯</strong>時出現，經 <code>functions.exec</code> <strong>成功</strong>呼叫的工具在 stderr 和事件流都不留痕跡。所以掃描 stderr 只能做到「被擋的嘗試看得到」，不是「所有工具呼叫看得到」。另外，<code>RUST_LOG</code> 環境變數會改變 stderr 的記錄量，校準前要先確認它沒設（2026-11-14 三層都沒設）。</li>
+<li><strong>官方查不到的功能旗標，關掉前要當成未知。</strong> <code>features list</code> 有 <code>code_mode_host</code>（stable、預設開），推測和 <code>functions.exec</code> 有關，但官方文件查不到它和 <code>functions.exec</code>；只有第三方部落格說關掉後工具會無法使用（非官方、未查證）。關掉它可能讓工具呼叫改成出現在事件流，也可能讓派工整個失敗，只有實際派工能分辨（2026-11-14 查）。</li>
+<li><strong><code>skills\.system\</code> 的重寫看起來是「每個版本一次」。</strong> 49 個內建 skill 檔的修改時間都停在 v1.2.0 派工開始那一刻；之後跑 <code>features list</code> 沒有再改。資料夾裡有標記檔 <code>.codex-system-skills.marker</code>（內容是一串雜湊），推論是 Codex 新版本第一次執行 <code>exec</code> 時比對標記、重寫一次（推論，未查證）。</li>
+<li><strong>新測試要拿舊版跑一次，證明它抓得到差異。</strong> v1.2.0 的 140 項測試全過之後，拿同一套測 v1.1.0 備份：新檢查 40 項失敗、舊行為 97 項通過。如果舊版也全過，代表測試根本沒測到新功能。</li>
+<li><strong>測試程式要跟著腳本一起保留。</strong> v1.1.0 的 51 項測試程式放在當時對話的暫存資料夾，後來找不到，只能照紀錄的描述重建。2026-11-15 起測試程式長期放在 <code>C:\&lt;handoff-dir&gt;\maintenance\dispatch\tests\</code>（附 README），測試產生的暫存資料改寫到 <code>%TEMP%\w0plus-dispatch-tests\</code>，不留在 tests 資料夾裡。</li>
+<li><strong>設大小上限時，截斷點本身會製造假警報。</strong> v1.2.1 規定 stderr 超過 1 MB 就回 <code>STDERR_TOO_LARGE</code>，只掃前 1 MB。最直接的寫法是讀 1,048,576 bytes 再解碼，但截斷點幾乎不會剛好落在行尾：落在行中間，半行就和白名單那一行對不上，被判成 <code>STDERR_UNEXPECTED</code>；落在中文字（UTF-8 一個字 3 bytes）中間，嚴格解碼器會丟例外，變成 <code>STDERR_SCAN_ERROR</code>。這兩種都是量尺造成的誤報，不是 Codex 真的寫了什麼。結果碼不受影響（<code>STDERR_TOO_LARGE</code> 本來就回 6），差別在發現清單會不會多一筆誤導人的項目。做法：只掃前 1 MB 裡的<strong>完整行</strong>（切到最後一個換行為止）；整整 1 MB 都沒有換行時，往回退到完整字元的邊界。兩種情境都寫了測試（1,053,000 bytes 的已知行、1,200,000 bytes 不換行的「中」），使用者 2026-11-15 同意這個做法（規格原本沒寫被截斷的行怎麼處理）。</li>
+<li><strong>掃描「查不了」也要變成發現，而且解碼要嚴格。</strong> stderr 掃描用 <code>UTF8Encoding($false, $true)</code>：第二個參數讓它遇到壞掉的位元組就丟例外，而不是悄悄換成替代字元 <code>?</code> 再繼續比對。例外由函式自己接住，轉成 <code>STDERR_SCAN_ERROR</code>，函式本身永遠不丟例外。檔案不存在、被別的程式鎖住、解碼失敗，都不會被當成「乾淨」。</li>
+<li><strong>用真實資料逐字重播，並用雜湊證明真的是逐字。</strong> 偽造的 Codex 用 <code>[Console]::OpenStandardError()</code> 直接寫原始位元組，把 4 份真實 <code>stderr.txt</code> 原封不動寫出來；測試再比對派工資料夾裡那份 <code>stderr.txt</code> 的 SHA-256 和來源一致。若改用 <code>[Console]::Error.WriteLine</code>，會被主控台編碼和換行（CRLF）改寫，測到的就不是真實資料了。</li>
+<li><strong>不改正式腳本，也能單獨測裡面的函式。</strong> 用 <code>[System.Management.Automation.Language.Parser]::ParseFile</code> 把腳本解析成語法樹（AST），找出 <code>Get-StderrAudit</code> 的函式定義和它用到的 4 個常數賦值，組成一段程式在測試裡執行。這樣可以測「檔案不存在」「被 <code>FileShare.None</code> 鎖住」這種整合測試很難製造的情況，又不用為了測試在腳本裡開後門。<code>FindAll</code> 的第二個參數設 <code>$false</code>，就只找最外層，不會撈到函式裡同名的區域變數。</li>
+<li><strong>PowerShell 函式裡的 <code>Write-Output</code> 會變成回傳值，測試的失敗訊息因此被吞掉。</strong> v1.2.1 的測試程式把幾個檢查包進輔助函式 <code>Test-StderrCase</code>，裡面呼叫 <code>Check</code>，而 <code>Check</code> 用 <code>Write-Output</code> 印失敗訊息。結果 <code>$null = Test-StderrCase …</code> 把訊息整個丟掉，<code>$x = Test-StderrCase …</code> 則讓 <code>$x</code> 變成「訊息＋結果」的陣列。拿 v1.2.0 跑時發現失敗總數 97、印出來的 FAIL 行卻只有 54 行，才查到原因。通過的測試不印任何東西，所以計數和「全過」的結論不受影響，但失敗時會看不到原因。改用 <code>Write-Host</code> 印失敗訊息（不進回傳值）後，6 組全部重跑。教訓：「失敗數」和「印出的失敗行數」對不上，就是測試工具本身有問題的訊號。</li>
+<li><strong>同一秒建立的資料夾，名稱排序不可靠。</strong> 執行資料夾的名稱是 <code>時間到秒_隨機8碼</code>，同一秒內跑兩次時，「依名稱排序取最後一個」會隨機挑到其中一個。舊測試程式一直這樣寫，只是剛好沒出事；v1.2.1 的測試改成先依建立時間排序。</li>
+<li><strong>版本固定要「整行、區分大小寫」比對，並在建立任何檔案之前拒絕。</strong> v1.2.1 要求 <code>codex --version</code> 剛好印出 <code>codex-cli 0.169.0</code>，用 <code>-cne</code> 比對，所以 <code>0.169.0-alpha.1</code>、<code>0.169.1</code>、多一個空白、大寫 <code>Codex-cli</code> 都會被拒絕。檢查放在驗證階段，被拒絕時不建執行資料夾，<code>-DryRun</code> 也一樣拒絕並顯示讀到的版本。代價是 Codex 每次自動更新後，都要改常數並重新核准。</li>
+<li><strong>Windows PowerShell 5.1 在 <code>$ErrorActionPreference = 'Stop'</code> 下，<code>2&gt;&amp;1</code> 收集原生程式的 stderr 會變成中止錯誤。</strong> 測試程式想收被測腳本的錯誤訊息時，要在那個函式裡把 <code>$ErrorActionPreference</code> 改成 <code>Continue</code>；pwsh 7 沒這個問題。這次 5.1 的第一輪失敗就是這個，腳本本身沒錯。</li>
+<li><strong>Codex 版本會自己變。</strong> 11/7 是 0.166.0，11/14 已是 0.169.0，工具清單和 <code>~/.codex</code> 的副作用也跟著變（多了 <code>functions.exec</code>、會重寫 <code>skills\.system\</code>）。腳本只固定路徑，<code>meta.json</code> 有記版本；每次派工前先看版本，有變就把上一次的實測結論當作「待重驗」。</li>
+<li><strong>升版本固定時，不是只改一個數字。</strong> 先用新版跑 <code>features list</code>（帶上腳本的覆寫參數）確認要關的功能還在、而且是 false；<code>-c</code> 設定給假值確認仍會報錯（代表鍵名沒有默默失效）；<code>exec --help</code> 確認旗標還在。2026-11-30 查 0.172.0：以上都通過，但 <code>multi_agent</code> 已標成 <code>deprecated</code>，另有 <code>multi_agent_v2</code>（預設 false），之後要留意舊名稱被移除。這些仍不能取代真實派工：stderr 白名單和實際工具清單要實跑才知道。</li>
+<li><strong>版本固定遇上每日自動更新，保鮮期很短。</strong> 11/14 之後 Codex 在 11/19、11/21、11/25 換版（到 0.172.0），固定好的版本幾天就擋派工。改版、核准、派工要排在相近的幾天內完成。</li>
+<li><strong>部署核對工具也會比工作目錄。</strong> 停在功能分支時跑 <code>Test-Deployed.ps1</code>，部署版本會和工作目錄不同而報 <code>MISMATCH</code>；看清楚是哪一欄不符，或切回 <code>main</code> 再核對。</li>
+<li><strong>單一結果碼會蓋掉其他狀況。</strong> 腳本的優先序是完整性異常 4 → 要人看 6 → 逾時 3 → 失敗。寫入探測本來就會因為「寫入被拒」的 stderr 行回 6，這時逾時或 Codex 失敗也只顯示 6。核准條文若寫「預期內的 6 可以繼續」，要同時要求檢查 <code>meta.json</code> 的 <code>codexExitCode</code>、<code>turnCompleted</code>、<code>timedOut</code>、<code>finalMessageBytes</code> 和兩份差異清單。</li>
+<li><strong>「應該被拒絕」的測試要檢查拒絕理由。</strong> 新開關的測試拿舊版當對照時，「回 1、沒有建資料夾」照樣通過，因為舊版根本不認得這個參數，一樣失敗。只有檢查拒絕訊息和「帶開關時參數真的多了兩個字串」的項目抓得到差異。</li>
+<li><strong>換模型和換工具是兩回事。</strong> 換 Codex 裡的模型只改 <code>-m</code> 和強度，沙箱、事件格式、結束碼都由 CLI 提供，派工方式照用（腳本常數一改雜湊就變，要重新核准）。換成別家 CLI，TASK-ID 檢查、時段閘門、互斥鎖、逾時、快照這些腳本自己做的部分可以沿用，呼叫參數和事件掃描要重寫；最關鍵的是唯讀沙箱屬於 Codex，換工具前要先確認新工具有同等的隔離，否則「唯讀」只剩提示詞。</li>
+<li><strong>掃描規則要用真實資料校準。</strong> 偽造資料很乾淨，全部通過；拿前兩次真實事件流一掃，輸出欄就有 17 筆 <code>.env</code>，全是文件裡的文字（例如「未讀取 <code>.env</code>」）。指令欄比對是在看「做了什麼」，輸出欄比對常常只是「文件提到什麼」，兩者的訊號強度不同，所以腳本分成 <code>SENSITIVE_IN_COMMAND</code>、<code>SENSITIVE_IN_OUTPUT</code> 兩種。</li>
+<li><strong>「檢查不了」不能算「檢查過了」。</strong> 掃描器出錯、事件檔解析不了、或成功卻沒有任何項目，都回要人看，不回 <code>OK</code>。</li>
+<li><strong>測時間相關的邏輯，不要在正式腳本開 <code>-Now</code> 參數。</strong> 那等於留一個繞過時段閘門的入口。改在測試程序裡定義同名的 <code>Get-Date</code> 函式蓋掉 cmdlet（PowerShell 函式優先於 cmdlet），再用 <code>&amp;</code> 在同一個行程呼叫腳本，腳本本身一行都不用改。</li>
+<li><strong><code>meta.json</code> 的模型是「要求的」，不是「確認的」。</strong> 事件流沒有模型欄位，<code>--ephemeral</code> 下 Codex 的資料庫也查不到這次的 <code>thread_id</code>，所以只能確認指令列帶了什麼。</li>
+<li><strong>工具的前台上限會限制逾時。</strong> 在 Claude 的 PowerShell 工具前台跑，單次上限 10 分鐘，<code>-TimeoutMinutes</code> 要設在這之內，否則就得改走終端機分頁或背景，而背景執行是規則不允許的。</li>
+<li><strong>不要憑想像寫沙箱怎麼運作。</strong> 指令選項以 <code>codex exec --help</code> 為準；這次用到的選項都在說明裡確認過。</li>
+<li><strong>同一個模型重現結果，不等於內容正確。</strong> 這次 Codex 複查的結論和 10 月 30 日 Codex 的抽查高度一致，只能說流程穩定，真正的審查仍要有人對照原文。</li>
+<li><strong>腳本寫成純 ASCII。</strong> Windows PowerShell 5.1 讀沒有 BOM 的 UTF-8 檔會變亂碼（見 <a href="../../../notes/powershell/PowerShell-%E7%B7%A8%E7%A2%BC%E9%99%B7%E9%98%B1-%E7%84%A1-BOM-UTF-8-%E8%85%B3%E6%9C%AC%E8%AE%8A%E4%BA%82%E7%A2%BC/" rel="noopener">PowerShell 編碼陷阱</a>）；提示詞也只放英文與路徑，交接檔內容讓 Codex 自己讀檔，不放在指令列。（補充，非來源內容）</li>
+<li><strong>用空檔當 stdin。</strong> 啟動時把標準輸入導向一個空檔案，避免 Codex 等待輸入；<code>stderr.txt</code> 裡只會留下一行「Reading additional input from stdin...」。（補充，非來源內容）</li>
+<li><strong>用管線截斷輸出會讓結束碼失真。</strong> 測 Windows PowerShell 5.1 時，把輸出接到 <code>Select-Object -First 2</code>，讀到的 <code>$LASTEXITCODE</code> 是 1；直接執行不經管線才是 0。驗證結束碼時別接管線。</li>
+<li><strong>很長的路徑可能讓 Codex 的第一次執行失敗。</strong> 測試資料放在很深的暫存路徑時，Codex 第一次執行指令出現 <code>CreateProcessAsUserW failed: 267</code>（目錄名稱無效），它自己重試後完成；正式路徑 <code>C:\&lt;handoff-dir&gt;</code> 夠短，沒有出現。</li>
+<li><strong>試行題目要先確認是最新版本。</strong> 這次為了和舊抽查對照，拿的是修正前的 R1，但隔天才發現 <code>C:\&lt;handoff-dir&gt;</code> 已有修訂版 rev1，報告因此大多在重現「已修掉的問題」。派工前先列出資料夾裡有沒有同一份文件的新版，再決定題目。</li>
+<li><strong>結果碼要和事件流交叉核對。</strong> 第二次派工（rev2 複核）Codex 正常跑完：<code>events.jsonl</code> 最後有 <code>turn.completed</code>，報告也完整；但 <code>meta.json</code> 的 <code>codexExitCode</code> 是空值，腳本因此判成 <code>CODEX_FAILED</code>。看到失敗碼先查 <code>events.jsonl</code> 結尾和 <code>final-message.md</code>，不要直接重跑。
+<ul>
+<li><strong>原因已在本機重現（2026-10-31）：</strong> 用 <code>Start-Process -PassThru</code> 啟動並等待行程時，<strong>Windows PowerShell 5.1 的 <code>$p.ExitCode</code> 是空值，pwsh 7 正常</strong>（用會回傳 7 的偽造行程測：5.1 得空值、7 得 7）。啟動後先執行 <code>$null = $p.Handle</code>，兩個版本都讀得到 7。</li>
+<li>第一次試行拿到 0，是因為當時用 pwsh 7；第二次推測在 5.1 執行（沒有查證實際版本）。所以結果「時有時無」其實取決於用哪一個 PowerShell，一次成功不代表寫法沒問題。</li>
+<li><strong>腳本已修（v1.0.1，使用者核准）：</strong> 加了 <code>$p.Handle</code>；結束碼仍讀不到、但事件流有 <code>turn.completed</code> 且有報告時，回 <code>COMPLETED_EXITCODE_UNKNOWN</code>（結束碼 5）交給人判斷，不再誤報失敗。用偽造的 Codex 在 5.1 與 7 各測四種情況都符合預期，還沒用真正的 Codex 驗證。</li>
+</ul>
+</li>
+<li><strong>測試用的偽造程式本身也會寫錯。</strong> 批次檔裡的 <code>%1</code> 碰到帶空格的引號參數會語法錯誤（<code>are was unexpected at this time</code>），害全部測試都被誤判成失敗；改成 <code>%~1</code> 去引號後才得到可信結果。測試結果和預期整組都不對時，先查測試工具本身。</li>
+<li><strong>完整性快照的範圍要避開排程。</strong> 腳本比對整個 <code>C:\&lt;handoff-dir&gt;</code>（排除 <code>dispatch\</code>、<code>maintenance\</code>）。其他會改動這個資料夾的排程也可能在派工期間動到檔案（2026-11-07 查時這裡是空的），派工如果剛好跨過那個時間，就會被誤判成 <code>INTEGRITY_VIOLATION</code>。所以派工要碰到每日排程時段；比較常見的誤判來源反而是別的對話同時寫入 <code>C:\&lt;handoff-dir&gt;</code>。</li>
+<li><strong>在終端機分頁執行要等使用者核准。</strong> 這次 17:38 送出指令、17:59 才開始跑，中間是在等核准。若接近排程時段，要把等待時間算進去。另外，終端機工具只收純文字指令，像 <code>$LASTEXITCODE</code> 這種變數會被拒絕。</li>
+<li><strong>手動用的交接檔拿來派工，要先找出衝突的句子。</strong> rev2 複核的交接檔寫「有寫入權限就自己建報告檔」，派工模式卻規定不准寫檔。交接檔不能修改，只能靠固定提示詞和沙箱擋住；以後要給派工用的交接檔，寫成「報告只放在最終回覆」。</li>
+<li><strong>Codex 在沙箱裡開 <code>pwsh</code> 沒加 <code>-NoProfile</code>，會跑使用者的 PowerShell 設定檔。</strong> 2026-12-01 第一次真實審查派工，Codex 第一個指令是 <code>pwsh -Command ...</code>，設定檔裡的 fnm 想在沙箱自己的資料夾（<code>AppData\Local\Packages\sandbox.{…}\AC\fnm_multishells\</code>）建 symlink，被 <code>mxc</code> 拒絕（<code>os error 5</code>）；之後的指令 Codex 自己加了 <code>-NoProfile</code>。沒有東西被改，但事件流裡就多了一筆「寫入嘗試」，而腳本的掃描樣式沒抓到。交接檔要明寫「一律用 <code>pwsh -NoProfile</code>」，掃描也要認得「存取被拒」這類訊息。</li>
+<li><strong><code>--ignore-user-config</code> 關不掉 Codex 的使用者 skills。</strong> 同一次派工，Codex 看到 <code>~/.codex\skills\</code> 裡的另一個 skill，就自己去讀了它的 <code>SKILL.md</code>，不在交接檔允許讀取的清單內。唯讀沙箱不擋讀取，所以「只讀哪些檔」只能靠提示詞；要真的關掉，得另找關 skills 的參數或用空白 <code>CODEX_HOME</code>（未查證）。</li>
+<li><strong>目前的限制：</strong> ChatGPT 與 Work Local 沒有命令列可以呼叫，這條自動化只能做 Claude ↔ Codex；涉及它們的交接仍要手動貼提示詞。</li>
+<li><strong>自動互審的 marker 是作者自己蓋的章。</strong> 影片的 hook 只檢查檔尾有沒有那段文字，而寫那段文字的是被審的 Claude。要讓「通過」可信，hook 應該檢查審稿人留下的東西，例如 <code>codex exec -o</code> 寫出的結論檔、該檔的雜湊，或只有審稿流程寫得到的位置，而不是作者寫的一行字。（補充，非來源內容）</li>
+<li><strong>拿掉輪數上限要配成本上限和「交給人」的出口。</strong> 影片拿掉上限是為了避免為結束而假通過，這點有道理；但只剩「共識」時，雙方一直談不攏就會無限循環、持續花額度。Stop hook 的輸入有 <code>stop_hook_active</code> 欄位，表示這次結束已經是被 hook 擋過後的繼續，官方文件提醒要用它避免無限循環。比較穩的做法是：輪數或費用到上限時，不放行也不假通過，而是停下來把爭議列給人裁決。（補充，非來源內容；機制見 <a href="https://code.claude.com/docs/en/hooks" rel="noopener">Claude Code hooks 文件</a>）</li>
+<li><strong>同一個審稿對話會收斂，也會被錨定（anchoring）。</strong> 同一個 Codex 對話記得前面的討論，比較不會一直挑新毛病；但它也看過作者的反駁與修改過程，越後面越像「合作者」而不是「獨立審查者」。要的是開發速度時這是好取捨；要的是正式的獨立審查時，就不能用這種方式。（補充，非來源內容）</li>
+<li><strong>自動互審會讓 Codex 讀到整個專案。</strong> <code>codex exec --sandbox read-only</code> 擋寫入不擋讀取（見上方範圍表）。專案資料夾裡有不該讓審稿人看到的東西（標準答案、原始資料、私人資料）時，自動觸發的審查等於每次都把它們交給另一個 AI。</li>
+<li><strong>授權是分開的：</strong> 腳本能跑，不代表規則允許。使用者要先在全域規則加一條明確例外（唯讀、單一任務、輸出位置、不得 push、試行範圍），擴大範圍前再另行核准。</li>
+<li><strong>測試用的假 git repo，也會跑使用者自己的 git 設定。</strong> 驗收腳本在暫存區 <code>git init</code>／<code>commit</code> 建假 repo 時，git 照樣讀系統與使用者的全域設定：<code>core.hooksPath</code>、<code>init.templateDir</code> 帶進來的 hook、<code>commit.gpgsign</code> 要的簽章程式、<code>core.fsmonitor</code>（<code>git status</code> 時執行）都可能在沙箱外跑起來。v1.5.1 的做法：設 <code>GIT_CONFIG_NOSYSTEM=1</code>、<code>GIT_CONFIG_GLOBAL</code> 指到執行資料夾裡的空檔、<code>git init --template=</code>（不套範本）、<code>-c core.hooksPath=&lt;空資料夾&gt; -c commit.gpgsign=false -c core.fsmonitor=false</code>。測試時先證明「這份會執行 hook 的假設定，在一般 repo 真的會觸發」，再證明腳本裡不會觸發，測試才不是空轉。</li>
+<li><strong>程式結束了，輸出還可能讀不完。</strong> 讀子程序輸出時用 <code>ReadToEndAsync()</code> 等到管線關閉；如果它又用 <code>start /b</code> 開了孫程序，孫程序繼承同一條輸出管線，主程序結束後讀取還會一直等。逾時後 <code>taskkill /T /F</code> 也可能殺不掉。所以「等結束」與「等輸出」都要設上限，超過就標成錯誤，不能當成正常結束（v1.5.1 C9，各 15 秒）。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/DeepSeek-Super-agent-Router-Worker-%E9%9B%99%E5%B1%A4%E8%88%87%E4%BA%8B%E4%BB%B6%E9%A9%85%E5%8B%95%E6%9E%B6%E6%A7%8B/" rel="noopener">DeepSeek Super-agent：Router／Worker 雙層與事件驅動架構</a>：同樣是「派工者不動手、執行者只交報告」的架構</li>
+<li><a href="../../../notes/ai/Agent-Harness-%E6%A8%A1%E5%9E%8B%E5%A4%96%E9%9D%A2%E9%82%A3%E5%B1%A4%E8%BB%9F%E9%AB%94%E6%9C%83%E4%B8%8D%E6%9C%83%E6%B6%88%E5%A4%B1/" rel="noopener">Agent Harness：模型外面那層軟體會不會消失</a>：「能碰什麼」屬於模型吃不掉的部分，這份是一個實例；影片的自動互審也自稱是個人 harness 的一塊</li>
+<li><a href="../../../notes/ai/A-B-Test-%E7%94%A8%E5%AF%A6%E9%A9%97%E6%AF%94%E8%BC%83%E5%85%A9%E7%A8%AE%E6%96%B9%E6%A1%88%E5%93%AA%E5%80%8B%E5%A5%BD/" rel="noopener">A/B Test：用實驗比較兩種方案哪個好</a>：影片的效果只是體感、沒做 A/B 測試；要證明互審有用，要照這份的方式設計比較</li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%AC%8A%E9%99%90%E8%A6%8F%E5%89%87-deny-ask-%E8%88%87%E8%87%AA%E5%8B%95%E6%A8%A1%E5%BC%8F/" rel="noopener">Claude Code 權限規則：deny、ask 與自動模式</a>：同樣是用機制、不用提示詞限制 AI 的做法</li>
+<li><a href="../../../notes/editor/Zed-%E7%B7%A8%E8%BC%AF%E5%99%A8-%E5%BE%9E%E5%BD%B1%E7%89%87%E8%BE%A8%E8%AD%98%E4%BB%8B%E9%9D%A2%E8%88%87%E6%8E%A5%E4%B8%8A-Codex/" rel="noopener">Zed 編輯器：從影片辨識介面與接上 Codex</a>：另一種用 Codex 的方式：在編輯器裡透過 ACP 接入</li>
+<li><a href="../../../notes/powershell/%E5%90%8C%E4%B8%80%E5%80%8B%E6%8C%87%E4%BB%A4%E8%A3%9D%E4%BA%86%E5%A4%9A%E4%BB%BD-PATH-%E9%A0%86%E5%BA%8F%E8%88%87-fnm-%E6%9A%AB%E6%99%82%E8%B7%AF%E5%BE%91/" rel="noopener">同一個指令裝了多份：PATH 順序與 fnm 暫時路徑</a>：這次試行前先處理的 Codex 多份安裝問題</li>
+<li><a href="../../../notes/powershell/PowerShell-%E7%B7%A8%E7%A2%BC%E9%99%B7%E9%98%B1-%E7%84%A1-BOM-UTF-8-%E8%85%B3%E6%9C%AC%E8%AE%8A%E4%BA%82%E7%A2%BC/" rel="noopener">PowerShell 編碼陷阱：無 BOM UTF-8 腳本變亂碼</a>：腳本為什麼寫成純 ASCII</li>
+<li><a href="../../../notes/engineering/repo-%E8%A9%B2%E5%90%88%E4%BD%B5%E9%82%84%E6%98%AF%E5%88%86%E9%96%8B-%E9%9A%94%E9%9B%A2%E9%82%8A%E7%95%8C%E8%88%87%E6%A0%B8%E5%87%86%E9%8F%88/" rel="noopener">repo 該合併還是分開：隔離邊界與核准鏈</a>：唯讀沙箱不擋讀取，所以含標準答案的研究 repo 不能和派工 repo 合併</li>
+<li><a href="../../../notes/ai/OpenAI-agent-%E5%85%A5%E4%BE%B5-Hugging-Face-%E4%BA%8B%E4%BB%B6-%E5%BD%B1%E7%89%87%E6%95%98%E8%BF%B0%E8%88%87%E4%B8%80%E6%89%8B%E8%B3%87%E6%96%99%E5%B0%8D%E7%85%A7/" rel="noopener">OpenAI agent 入侵 Hugging Face 事件：影片敘述與一手資料對照</a>：評測沙盒隔離失效、agent 經套件快取連外的實際案例</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>
+<p>2026-12-11：相關筆記加入 OpenAI agent 入侵 Hugging Face 事件查證</p>
+</li>
+<li>
+<p>2026-10-31：建立（來源：Claude 對話（標題未公開）、AI 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-10-31：加入「試行題目要先確認是最新版本」（來源：同一對話後續追問，發現已有 R1 rev1）</p>
+</li>
+<li>
+<p>2026-11-01：結束碼空值的原因已重現並修腳本（v1.0.1），補上測試偽造程式的踩坑（來源：Claude 對話（標題未公開）後續）</p>
+</li>
+<li>
+<p>2026-10-31：加入第二次派工的心得：結果碼與事件流交叉核對、結束碼空值、快照避開排程、終端機核准延遲、交接檔衝突句（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-11-07：加入「唯讀沙箱實際管到哪裡」：讀取不受限、<code>--sandbox</code> 讓 profile 失效、MCP 與 hook 不在沙箱內、<code>--ephemeral</code> 的實際範圍、固定模型（來源：Claude 對話（標題未公開）與官方文件）</p>
+</li>
+<li>
+<p>2026-11-07：依腳本 v1.1.0 與沙箱探測實測更新範圍表、指令與結束碼；加入判讀與測試心得（假 proxy、模型自述清單、用真實資料校準、不開 <code>-Now</code>）（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-11-07：範圍表把「非 shell 內建工具」拆成網頁搜尋、子代理、<code>apply_patch</code>，寫明官方的關閉設定（來源：Claude 對話（標題未公開）與官方文件）</p>
+</li>
+<li>
+<p>2026-11-14：心得加入「寫入探測要先看提示詞有沒有禁止寫入」「換模型和換工具是兩回事」（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-11-14：依 v1.2.0 與寫入探測更新：層級表與範圍表（shell 寫檔重測、<code>apply_patch</code> 由工具路由拒絕、網頁搜尋與子代理已關、事件流看不到 <code>functions.exec</code>、<code>skills\.system\</code> 被重寫）、圖與圖說、名詞 <code>functions.exec</code>／<code>CODEX_HOME</code>、操作流程（<code>-WriteProbe</code>、看 <code>stderr.txt</code>、用 <code>features list</code> 驗覆寫參數）、六則心得（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-11-14：操作流程補 <code>features list --disable</code>（不寫檔）與 <code>features disable</code>（寫 <code>config.toml</code>）的差別；心得加入 stderr 校準結果與能補的範圍、<code>code_mode_host</code> 官方查不到、<code>skills\.system\</code> 每版重寫一次的推論（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-11-15：依 v1.2.1 實作更新：邊界層級表加「stderr 掃描」「版本固定」兩層、結束碼 6 的說明、操作流程第 5 步的 <code>meta.json</code> 新欄位；心得：測試程式改放 <code>maintenance\dispatch\tests\</code>；新增截斷點造成假警報、嚴格解碼與「查不了也是發現」、用原始位元組逐字重播真實 stderr、用 AST 單獨測函式、函式裡的 <code>Write-Output</code> 吞掉測試失敗訊息、同一秒資料夾排序陷阱、版本固定的比對方式（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-11-17：新增「用 stop hook 讓 Claude 和 Codex 自動互審」小節（流程圖、三個設計選擇、和 自己的派工的比較表）、四個名詞、四則心得（marker 是作者自蓋、無上限要配成本上限與交給人、同一對話會錨定、自動互審會讓 Codex 讀整個專案）（來源：YouTube 影片「AI 寫的 code 一堆 bug？讓 Claude 跟 Codex 自動互審」）</p>
+</li>
+<li>
+<p>2026-11-23：相關筆記加入「repo 該合併還是分開：隔離邊界與核准鏈」（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-11-30：心得加入「升版本固定前的檢查」「版本固定遇上自動更新」「部署核對工具也比工作目錄」（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-12-01：心得加入「單一結果碼會蓋掉其他狀況」「應該被拒絕的測試要檢查拒絕理由」（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-12-01：加入唯讀沙箱不擋刪除的實測（警語、層級表、範圍表、圖）、不派工測沙箱的做法、三個名詞、版本比對與舊版保留等六則心得（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-12-01：加入「換成 <code>mxc</code> 沙箱」一節（擋住刪除、不能 cd 到工作目錄外、日誌判斷沙箱）、<code>mxc</code> 測試指令與 <code>-C</code>／<code>-P</code> 的坑、MXC 名詞、WSL 不是安全邊界等三則心得（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-12-01：「換成 <code>mxc</code> 沙箱」一節補上日誌格式字串在執行檔裡、v1.4.0 的沙箱實作檢查做法與限制（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-12-01：補上 <code>codex exec</code> 正式派工驗證（<code>mxc</code>／<code>unelevated</code> 對照表、<code>mxc</code> 下 git status 失敗、派工前關 Codex App），更新警語與層級表（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-12-01：補上 <code>mxc</code> 下 <code>git status</code> 失敗的原因（git 切換到工作樹被拒）、能用與不能用的 git 指令、附件讀得到（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-12-01：心得加入「沙箱裡 <code>pwsh</code> 沒加 <code>-NoProfile</code> 會跑使用者設定檔」「<code>--ignore-user-config</code> 關不掉使用者 skills」（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-12-01：心得加入「測試用的假 git repo 也會跑使用者的 git 設定」「程式結束了，輸出還可能讀不完」（來源：Claude 對話（標題未公開））</p>
+</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/Claude-%E6%8C%87%E6%8F%AE-Codex-%E7%94%A8-codex-exec-%E5%81%9A%E5%94%AF%E8%AE%80%E6%B4%BE%E5%B7%A5.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

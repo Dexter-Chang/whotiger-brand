@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GSW 生成式語意工作區：RAG 的情節記憶加強版｜WhoTiger</title>
+<meta name="description" content="GSW 不只把文件切塊存起來，而是用 LLM 邊讀邊整理出「誰、什麼角色、什麼狀態、何時何地」的結構，再合併成一份持續更新的工作區，用來回答需要跨段落追蹤事件變化的問題。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
+<h1>GSW 生成式語意工作區：RAG 的情節記憶加強版</h1>
+<div class="meta">AI・建立 2026-11-08・更新 2026-11-29</div>
+<div class="tags"><span>#RAG</span><span>#GSW</span><span>#情節記憶</span><span>#AI 記憶</span><span>#文件檢索</span></div>
+<div class="summary">GSW 不只把文件切塊存起來，而是用 LLM 邊讀邊整理出「誰、什麼角色、什麼狀態、何時何地」的結構，再合併成一份持續更新的工作區，用來回答需要跨段落追蹤事件變化的問題。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>論文</td>
+<td>Beyond Fact Retrieval: Episodic Memory for RAG with Generative Semantic Workspaces（v2）</td>
+<td>2026-11-08 閱讀</td>
+<td><a href="https://arxiv.org/html/2511.07587v2" rel="noopener">arXiv</a></td>
+</tr>
+<tr>
+<td>程式碼</td>
+<td>roychowdhuryresearch/gsw-memory</td>
+<td>2026-11-08 閱讀</td>
+<td><a href="https://github.com/roychowdhuryresearch/gsw-memory" rel="noopener">GitHub</a></td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>查證範圍：論文 HTML 只讀了前 100,000 字元（全文約 158,000 字元），建庫成本所在的附錄 H 沒有讀到。論文內容由工具摘要取得，引用數字前建議回原文確認。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>想解決什麼</h3>
+<p>一般 RAG（檢索增強生成）把每個文件切塊各自轉成向量。如果答案要靠好幾段拼起來（例如「這個人後來換了什麼身分」），各自獨立的切塊就容易漏掉脈絡。GSW 想補的就是這種<strong>會隨時間演變的情境</strong>。</p>
+<h3>兩個元件</h3>
+<ul>
+<li><strong>Operator：</strong> 把每段新內容轉成局部的語意結構。</li>
+<li><strong>Reconciler：</strong> 把局部結構併入既有工作區，同時維持時間、空間和邏輯的一致。</li>
+</ul>
+<p>抽出的結構包含 actor（參與者）、role（角色）、state（狀態）、verb 與 valence（動作及它造成的角色、狀態變化）、時間與空間，另外還有預測後續發展用的問題集合。</p>
+<h3>查詢流程</h3>
+<ol>
+<li>對問題做命名實體辨識（NER），再用字串比對找到工作區裡的節點。</li>
+<li>取出這些實體的摘要，依和問題的語意相似度重新排序。</li>
+<li>把排名前面的摘要交給 LLM 產生答案。</li>
+</ol>
+<h3>實驗結果（EpBench）</h3>
+<p>F1 是同時考量找得準和找得全的分數，越接近 1 越好。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th style="text-align:right">EpBench-200</th>
+<th style="text-align:right">EpBench-2000</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GSW</td>
+<td style="text-align:right">0.850</td>
+<td style="text-align:right">0.773</td>
+</tr>
+<tr>
+<td>Embedding RAG</td>
+<td style="text-align:right">0.771</td>
+<td style="text-align:right">0.675</td>
+</tr>
+<tr>
+<td>HippoRAG2</td>
+<td style="text-align:right">0.753</td>
+<td style="text-align:right">0.635</td>
+</tr>
+<tr>
+<td>GraphRAG</td>
+<td style="text-align:right">0.714</td>
+<td style="text-align:right">0.544</td>
+</tr>
+<tr>
+<td>LightRAG</td>
+<td style="text-align:right">0.678</td>
+<td style="text-align:right">0.494</td>
+</tr>
+</tbody>
+</table></div>
+<p>相對於第二名的 Embedding RAG，GSW 大約高 10%（EpBench-200）到 15%（EpBench-2000）（補充，非來源內容：由表中數字自行計算）。</p>
+<h3>程式碼現況</h3>
+<ul>
+<li>安裝：<code>pip install gsw-memory</code>。</li>
+<li>需要 OpenAI 和 Voyage 的 API key，也就是<strong>內容會送到外部服務</strong>。</li>
+<li>頁面範例模型是 <code>gpt-4o</code>，向量搜尋用 <code>faiss-cpu</code>。</li>
+<li>頁面上看不到授權條款，正式使用前要先確認。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RAG（Retrieval-Augmented Generation）</td>
+<td>檢索增強生成</td>
+<td>先從資料找出相關內容，再交給 LLM 回答。</td>
+</tr>
+<tr>
+<td>GSW（Generative Semantic Workspace）</td>
+<td>生成式語意工作區</td>
+<td>用 LLM 把文字整理成持續更新的結構化情境記憶。</td>
+</tr>
+<tr>
+<td>Operator（GSW）</td>
+<td>語意抽取元件</td>
+<td>把每段新內容轉成局部語意結構。</td>
+</tr>
+<tr>
+<td>Reconciler（GSW）</td>
+<td>工作區整合元件</td>
+<td>把局部結構併入工作區，維持時間、空間和邏輯一致。</td>
+</tr>
+<tr>
+<td>episodic memory</td>
+<td>情節記憶</td>
+<td>記得事件在何時何地、如何發生的記憶，相對於單純記事實。</td>
+</tr>
+<tr>
+<td>EpBench（Episodic Memory Benchmark）</td>
+<td>情節記憶評測集</td>
+<td>由 LLM 依事件模板生成合成故事，用來測情節記憶的評測集。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart LR
+  A[新的文字段落] --&gt; B[Operator 抽出局部結構]
+  B --&gt; C[Reconciler 合併與校正]
+  C --&gt; D[持續更新的工作區]
+  E[使用者問題] --&gt; F[NER 與字串比對]
+  D --&gt; F
+  F --&gt; G[摘要重新排序]
+  G --&gt; H[LLM 產生答案]
+</code></pre>
+<p><em>圖說：</em> 上半段是建庫，每段內容先抽結構再併入工作區；下半段是查詢，先用問題裡的實體找節點，再把相關摘要交給 LLM。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>目前的證據範圍很窄：</strong> 論文評估只用 EpBench 合成故事，全部使用 GPT-4o；沒有評估中文、技術文件、對話、課程逐字稿或程式碼。</li>
+<li><strong>長期記憶的關鍵能力還沒有證據：</strong> 刪除和修正在讀到的範圍內沒有提到，增量更新有方法但沒有獨立實驗。</li>
+<li><strong>論文數字有小不一致：</strong> Vanilla LLM 的整體 F1，表格是 0.629，正文討論是 0.642。</li>
+<li><strong>（判斷，非來源內容）用於個人 AI 助理的記憶層：</strong> 最合理的定位是「可重建的衍生索引層」，原始事件另外保存為正本，因為 LLM 整理出的結構可能出錯，也需要支援修正和刪除。</li>
+<li><strong>查證狀態：</strong> 本筆記的論文內容與數字仍待查證，程式庫的官方身分也未核驗。</li>
+<li><strong>（判斷，非來源內容）受限資料：</strong> 依專案頁的 API key 需求，內容很可能會送到外部服務，所以不適合處理受限的 RAW 資料；實際資料流向尚待查證。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/DeepSeek-Super-agent-Router-Worker-%E9%9B%99%E5%B1%A4%E8%88%87%E4%BA%8B%E4%BB%B6%E9%A9%85%E5%8B%95%E6%9E%B6%E6%A7%8B/" rel="noopener">DeepSeek Super-agent：Router／Worker 雙層與事件驅動架構</a>：另一個 agent 架構；它沒解決的長期記憶正是 GSW 的範圍</li>
+<li><a href="../../../notes/ai/Hermes-Agent-%E8%A8%98%E6%86%B6%E8%88%87-Skill-%E6%A9%9F%E5%88%B6-%E5%B8%B8%E9%A7%90%E8%A8%98%E6%86%B6%E6%AA%94-%E6%AD%B7%E5%8F%B2%E6%90%9C%E5%B0%8B%E8%88%87%E6%A0%B8%E5%87%86%E8%A8%AD%E5%AE%9A/" rel="noopener">Hermes Agent 的記憶與 Skill 機制：常駐記憶檔、歷史搜尋與核准設定</a>：另一種長期記憶做法（常駐小檔加全文搜尋歷史），可和 GSW 的結構化工作區對照</li>
+<li><a href="../../../notes/ai/AI-%E7%9F%A5%E8%AD%98%E5%BA%AB%E5%89%8D%E8%99%95%E7%90%86-%E8%BD%89-Markdown-%E6%AE%B5%E8%90%BD%E6%91%98%E8%A6%81%E8%88%87%E5%9C%96%E8%A1%A8%E8%BD%89%E6%96%87%E5%AD%97/" rel="noopener">AI 知識庫前處理：轉 Markdown、段落摘要與圖表轉文字</a>：做 RAG 或知識庫之前的文件前處理</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-08：建立（來源：arXiv 2511.07587v2、GitHub gsw-memory 專案頁）</li>
+<li>2026-11-08：標明資料外送尚待查證</li>
+<li>2026-11-20：加入 Hermes Agent 筆記的相關連結</li>
+<li>2026-11-29：相關筆記加上〈AI 知識庫前處理：轉 Markdown、段落摘要與圖表轉文字〉</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/GSW-%E7%94%9F%E6%88%90%E5%BC%8F%E8%AA%9E%E6%84%8F%E5%B7%A5%E4%BD%9C%E5%8D%80-RAG-%E7%9A%84%E6%83%85%E7%AF%80%E8%A8%98%E6%86%B6%E5%8A%A0%E5%BC%B7%E7%89%88.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LINE Messaging API 推播：Token、好友條件與官方帳號設定｜WhoTiger</title>
+<meta name="description" content="用 Push API 主動推播給自己，需要 Channel Access Token、自己的 User ID，而且自己要加官方帳號為好友；HTTP 200 只代表 LINE 收下請求，不代表對方收到。Token 放系統認證管理員，不寫進程式。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#line">LINE</a></div>
+<h1>LINE Messaging API 推播：Token、好友條件與官方帳號設定</h1>
+<div class="meta">LINE・建立 2026-11-02・更新 2026-12-01</div>
+<div class="tags"><span>#line</span><span>#messaging-api</span><span>#push</span><span>#channel-access-token</span><span>#官方帳號</span><span>#python</span></div>
+<div class="summary">用 Push API 主動推播給自己，需要 Channel Access Token、自己的 User ID，而且自己要加官方帳號為好友；HTTP 200 只代表 LINE 收下請求，不代表對方收到。Token 放系統認證管理員，不寫進程式。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>官方文件</td>
+<td>Send push message（API reference）</td>
+<td>2026-11-02</td>
+<td><a href="https://developers.line.biz/en/reference/messaging-api/#send-push-message" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>Channel access token</td>
+<td>2026-11-02</td>
+<td><a href="https://developers.line.biz/en/docs/basics/channel-access-token/" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>Messaging API pricing</td>
+<td>2026-11-02</td>
+<td><a href="https://developers.line.biz/en/docs/messaging-api/pricing/" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>Change icon and display name</td>
+<td>2026-11-02</td>
+<td><a href="https://developers.line.biz/en/docs/messaging-api/icon-nickname-switch/" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>Send messages</td>
+<td>2026-11-02</td>
+<td><a href="https://developers.line.biz/en/docs/messaging-api/sending-messages/" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p><strong>ChatGPT 引用的其他資料：</strong> <a href="https://developers.line.biz/en/docs/messaging-api/getting-started/" rel="noopener">Messaging API 入門</a>、<a href="https://tw.linebiz.com/manual/line-official-account/oa-manager/" rel="noopener">OA Manager 操作說明（台灣）</a>、<a href="https://tw.linebiz.com/manual/line-official-account/20200514welcomemessage/" rel="noopener">歡迎訊息設定教學（台灣）</a>、<a href="https://tw.linebiz.com/column/LINEOA-2026-Price-Plan/" rel="noopener">2026 收費方案（台灣）</a>、<a href="https://help2.line.me/official_account_tw/ios/pc?contentId=20011775&amp;lang=zh-Hant" rel="noopener">最多可建立幾筆帳號（台灣說明中心）</a></p>
+<blockquote>
+<p><strong>查證狀態：</strong> 內容主要來自 ChatGPT 對話與實際操作結果。影響做法的事實，2026-11-02 由 Claude Code 對照上面的官方文件查證（WebFetch 由小模型摘要，推播條件那段是用瀏覽器讀官方頁面原文）。標示方式：<strong>官方確認</strong>、<strong>實測</strong>（使用者在 我的官方帳號 實際操作看到）、<strong>ChatGPT 說法，未查證</strong>。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>推播一則訊息需要什麼</h3>
+<pre><code class="language-mermaid">flowchart LR
+  A["Python 程式&lt;br/&gt;line_notify.py"] -- "POST /v2/bot/message/push&lt;br/&gt;Authorization: Bearer Token" --&gt; B["LINE Messaging API"]
+  B --&gt; C["官方帳號 我的官方帳號&lt;br/&gt;（Channel）"]
+  C -- "to: 你的 User ID&lt;br/&gt;（你必須是好友）" --&gt; D["你的手機 LINE"]
+  K["Windows 認證管理員&lt;br/&gt;存 Token 與 User ID"] -.-&gt; A
+</code></pre>
+<p><em>圖說：</em> 程式帶著 Channel Access Token 呼叫 Push API，指定收件人的 User ID；LINE 以官方帳號的身分把訊息送給你。Token 不寫在程式裡，執行時從 Windows 認證管理員讀出。依對話內容與官方文件整理，不是官方圖。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>需要的東西</th>
+<th>在哪裡取得</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Channel Access Token</td>
+<td>Developers Console → Channel → <strong>Messaging API</strong> 分頁最下面 <code>Channel access token (long-lived)</code> → Issue</td>
+<td>呼叫 API 的通行證，機密</td>
+</tr>
+<tr>
+<td>Your user ID</td>
+<td>Developers Console → Channel → <strong>Basic settings</strong> → <code>Your user ID</code></td>
+<td><code>U</code> 開頭加 32 個十六進位字元，和官方帳號的 <code>@xxxx</code> ID 不同；這是<strong>你在這個 Provider 底下</strong>的 ID（實測）</td>
+</tr>
+<tr>
+<td>加好友</td>
+<td>Messaging API 分頁的 QR Code，用手機掃</td>
+<td>見下方「推播條件」</td>
+</tr>
+<tr>
+<td>Webhook</td>
+<td><strong>不需要</strong></td>
+<td>只做單向推播用不到；Webhook 是「使用者傳訊給官方帳號時，LINE 通知你的伺服器」用的（實測推播成功時未設定）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>「聊天：關閉」不影響推播</strong>：OA Manager 上方的「聊天：關閉」是人工一對一聊天的開關，和 Messaging API 無關（實測：關閉狀態下推播成功）。</p>
+<h3>推播條件：為什麼自己也要加好友（官方確認）</h3>
+<p>官方帳號和你的個人 LINE 是兩個獨立身分；「誰能管理官方帳號」由商用 ID 決定，「官方帳號能主動傳給誰」由好友關係決定，兩套權限分開。官方列出可以推播的對象：</p>
+<ul>
+<li>已加官方帳號為好友的使用者</li>
+<li>官方帳號已加入的群組或多人聊天</li>
+<li>沒加好友、但 <strong>7 天內</strong>在一對一聊天傳過訊息給官方帳號的使用者</li>
+</ul>
+<p>下列對象 API <strong>仍回 200，但對方收不到</strong>：已刪除 LINE 帳號的人、封鎖官方帳號的人、沒加好友的人（上面 7 天例外除外）。</p>
+<p>所以 <strong>HTTP 200 只代表 LINE 接受請求</strong>，要確認收到得看手機；封鎖或不存在的使用者不計入發送則數（官方確認）。</p>
+<p>以後如果有好幾個官方帳號（例如 我的官方帳號、我的官方帳號），每個都要各加一次好友；封鎖其中一個不影響其他（ChatGPT 說法，依好友條件推論合理）。</p>
+<h3>Channel Access Token 種類（官方確認）</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>種類</th>
+<th>有效期</th>
+<th>每個 Channel 可發幾個</th>
+<th>備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Long-lived（長期）</td>
+<td>不會過期</td>
+<td>1</td>
+<td>Console 上直接 Issue；<strong>Reissue 會讓舊的立刻失效</strong>，可選擇讓舊的最多再延長 24 小時</td>
+</tr>
+<tr>
+<td>Short-lived（短期）</td>
+<td>30 天</td>
+<td>30</td>
+<td></td>
+</tr>
+<tr>
+<td>v2.1（自訂有效期，用 JWT）</td>
+<td>最長 30 天</td>
+<td>30</td>
+<td>用 JSON Web Token 簽發，安全性較高</td>
+</tr>
+<tr>
+<td>Stateless（無狀態）</td>
+<td>15 分鐘</td>
+<td>不限</td>
+<td>發出後不能撤銷</td>
+</tr>
+</tbody>
+</table></div>
+<p>個人測試用長期 Token 最簡單；官方建議正式系統用短效 Token 並自動輪替（ChatGPT 轉述，未逐字查證）。長期 Token 不必每次重新產生，找不到時先<strong>重新整理頁面</strong>（實測：停在舊頁面看不到剛產生的 Token）。</p>
+<h3>Channel Secret 和 Access Token 不一樣</h3>
+<ul>
+<li><strong>Channel Secret</strong>：Basic settings 裡的密鑰，用來驗證 Webhook 請求真的來自 LINE，以及簽發短效 Token（補充，非來源內容）。</li>
+<li><strong>Channel Access Token</strong>：呼叫 API 用的通行證。</li>
+<li>兩個都是機密。截圖分享前要遮住；不小心外流就到 Basic settings 對 Channel Secret 按 Issue 重新核發。重新核發 Secret 不會讓已在使用的長期 Access Token 失效（ChatGPT 說法，未查證；實測：重新核發 Secret 後 <code>line_notify.py</code> 仍推播成功）。</li>
+</ul>
+<h3>訊息額度怎麼算</h3>
+<ul>
+<li><strong>官方確認（開發者文件）：</strong> push、multicast、broadcast、narrowcast 會計入則數；<strong>reply（回覆使用者傳來的訊息）不計入</strong>。計算單位是收件人數，一次請求最多 5 個訊息物件，仍只算 1 則（對 1 個人）。</li>
+<li><strong>台灣方案：</strong> 輕用量每月 200 則、0 元，見 <a href="../../../notes/line/LINE-Developers-%E5%B8%B3%E8%99%9F%E6%9E%B6%E6%A7%8B-%E5%95%86%E7%94%A8ID-Provider-%E8%88%87-Channel/" rel="noopener">LINE Developers 帳號架構</a> 的「訊息額度與台灣方案」。</li>
+<li><strong>卡片訊息也一樣</strong>：一次請求裡放文字加卡片，或一個輪播放 10 張卡片，發給 1 個人都只算 1 則；同樣內容拆成 10 次請求就是 10 則。所以每日早報這類多則內容要一次送出。</li>
+<li><strong>驗證端點不扣額度</strong>：<code>POST /v2/bot/message/validate/push</code> 只檢查訊息格式、不發送；格式錯會回 HTTP 400 並指出哪個欄位錯。開發卡片時先用它試。本機入口是 <code>send.ps1 ... -DryRun</code>（2026-12-01 實作）。</li>
+<li><strong>輪播最多 12 張</strong>（2026-12-01 用驗證端點實測：12 張通過，13 張回 <code>must not be more than 12 items</code>）。<code>altText</code> 長度和卡片 JSON 大小上限沒有實測，第三方說法是 1,500 字、30 KB／50 KB。</li>
+<li>額度掛在每個官方帳號上、彼此不能互轉（ChatGPT 說法；官方只寫「選官方帳號再選方案」，推論一致，未逐字確認）。</li>
+</ul>
+<h3>替單則訊息換顯示名稱與頭像（官方確認）</h3>
+<p>訊息物件可加 <code>sender</code>，讓同一個官方帳號發出的訊息顯示不同名字與頭像：</p>
+<pre><code class="language-json">{
+  "type": "text",
+  "text": "你的排程已執行完成。",
+  "sender": { "name": "系統監控", "iconUrl": "https://example.com/icon.png" }
+}
+</code></pre>
+<ul>
+<li>訊息泡泡上方顯示自訂名稱，後面會自動加「from 帳號名稱」，避免使用者誤認。</li>
+<li>聊天室頂端名稱、聊天列表、好友清單仍顯示原本的官方帳號名稱與頭像，基本檔案不能自訂。</li>
+<li>官方建議先推播給自己看效果。名稱長度、禁用字、<code>iconUrl</code> 格式要看 API reference（這次沒查到細節）。</li>
+<li>用途：在 我的官方帳號 裡分出「個人助理」「系統監控」「提醒助手」等來源，不必多開官方帳號（ChatGPT 提議）。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Push API（push message）</td>
+<td>主動推播</td>
+<td>官方帳號主動傳訊給使用者的 API，計入每月則數。</td>
+</tr>
+<tr>
+<td>Reply API（reply message）</td>
+<td>回覆訊息</td>
+<td>使用者傳訊後，用 reply token 回覆，不計入則數；需要 Webhook。</td>
+</tr>
+<tr>
+<td>Channel Access Token</td>
+<td>頻道存取權杖</td>
+<td>呼叫 Messaging API 的通行證，分長期、短期、v2.1、無狀態四種。</td>
+</tr>
+<tr>
+<td>Channel Secret</td>
+<td>頻道密鑰</td>
+<td>驗證 Webhook 簽章、簽發短效 Token 用的密鑰，和 Access Token 不同。</td>
+</tr>
+<tr>
+<td>User ID</td>
+<td>使用者 ID</td>
+<td><code>U</code> 開頭加 32 個十六進位字元；同一個人在不同 Provider 底下 ID 不同。</td>
+</tr>
+<tr>
+<td>Webhook</td>
+<td>網路掛鉤</td>
+<td>使用者傳訊給官方帳號時，LINE 呼叫你伺服器的網址；單向推播用不到。</td>
+</tr>
+<tr>
+<td>keyring</td>
+<td>金鑰圈（Python 套件）</td>
+<td>把密碼交給作業系統的安全儲存（Windows 認證管理員）保管的套件。</td>
+</tr>
+<tr>
+<td>狀態消息</td>
+<td>狀態消息</td>
+<td>官方帳號名稱下方的一行簡介，最多 60 字。</td>
+</tr>
+<tr>
+<td>sender（name／iconUrl）</td>
+<td>自訂發送者</td>
+<td>訊息物件的屬性，替單則訊息換顯示名稱與頭像。</td>
+</tr>
+<tr>
+<td>登記簿模式</td>
+<td>登記簿模式</td>
+<td>排程只定時叫醒一個執行器，要檢查哪些事寫在資料夾裡的 JSON 清單；新增事項只加 JSON，不用再建排程。</td>
+</tr>
+<tr>
+<td>去重</td>
+<td>去重</td>
+<td>檢查腳本記下「這件事已通知過」，避免每次被叫醒都重複發同一則；不做去重會很快用完推播額度。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<h3>一、建立官方帳號並啟用 Messaging API（實測，2026-11-02）</h3>
+<ol>
+<li><a href="https://manager.line.biz/" rel="noopener">LINE Official Account Manager</a> 建立官方帳號：帳號名稱、email、國家選台灣；<strong>公司名稱是選填，個人可以留白</strong>；選業種大分類與小分類。</li>
+<li>進入帳號 →「設定」→ 左側「Messaging API」→「啟用 Messaging API」→ 選定或建立 Provider（之後不能更換）；隱私權政策、服務條款網址可留白。
+<ul>
+<li>找不到「設定」：瀏覽器視窗太窄時會被擠掉，<code>Ctrl</code> + <code>-</code> 縮小頁面比例就出現。</li>
+</ul>
+</li>
+<li>到 <a href="https://developers.line.biz/console/" rel="noopener">Developers Console</a> → Provider → Channel：Messaging API 分頁 Issue 長期 Token，Basic settings 找 <code>Your user ID</code>。</li>
+<li>用手機掃 Messaging API 分頁的 QR Code 加好友。</li>
+</ol>
+<h3>二、最小測試程式（不裝套件、不存 Token）</h3>
+<pre><code class="language-python">import json, getpass, urllib.request, urllib.error
+
+user_id = input("請輸入 Your user ID：").strip()
+token = getpass.getpass("請貼上 Channel Access Token：").strip()   # 輸入不顯示
+payload = {"to": user_id, "messages": [{"type": "text", "text": "我的官方帳號 通知測試成功！"}]}
+req = urllib.request.Request(
+    "https://api.line.me/v2/bot/message/push",
+    data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+    headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+    method="POST",
+)
+try:
+    with urllib.request.urlopen(req, timeout=15) as r:
+        print("LINE API 接受訊息，HTTP", r.status)
+except urllib.error.HTTPError as e:
+    print("發送失敗，HTTP", e.code, e.read().decode("utf-8"))
+</code></pre>
+<p><code>py line_test.py</code> 執行。檔案在 <code>C:\Projects\&lt;project&gt;\line_test.py</code>。</p>
+<h3>三、可重複使用的通知工具：<code>line_notify.py</code></h3>
+<p>ChatGPT 做好、放在 <code>C:\Projects\&lt;project&gt;\</code> 的工具，用 <strong>keyring</strong>（Python 套件，把密碼交給作業系統保管；Windows 上是「認證管理員」）存 Token 與 User ID：</p>
+<pre><code class="language-powershell">py -m pip install keyring
+py line_notify.py setup                       # 第一次：輸入 User ID 與 Token
+py line_notify.py send "我的官方帳號 通知測試"   # 發送
+</code></pre>
+<p>換 Windows 使用者帳號（例如工作排程用別的帳號執行）要在那個帳號底下重跑 <code>setup</code>。</p>
+<p>上面的 <code>send</code> 指令和 <code>from line_notify import send_line_message</code> 是工具剛做好時的用法。2026-11-02 起本機訊息一律經 <code>send.ps1</code>（見下一節），其他程式（含 Python，用 <code>subprocess</code> 呼叫它）都一樣：直接 import 或執行 <code>send</code> 會跳過第一行 <code>【名稱】</code> 的格式檢查。<code>send</code> 現在只供 <code>send.ps1</code> 內部使用（2026-11-29 修正專案說明文件）。</p>
+<h3>三之一、給其他專案與排程呼叫：<code>send.ps1</code>（2026-11-02 實測）</h3>
+<p>其他專案與排程（例如 <code>&lt;reminder-project&gt;</code> 的 PowerShell 排程）呼叫固定入口 <code>C:\Projects\&lt;project&gt;\send.ps1</code>，憑證仍只存在認證管理員一份：</p>
+<pre><code class="language-powershell">powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\Projects\&lt;project&gt;\send.ps1 -Path C:\path\message.txt
+# 或不加 -Path，從標準輸入傳：... -File send.ps1 &lt; message.txt
+</code></pre>
+<ul>
+<li>訊息檔用 UTF-8（可多行、中文、emoji）；結束碼 0 成功，非 0 失敗並在 stderr 印一行原因（不含 Token），不會有互動提示。</li>
+<li>做法：ps1 只負責收訊息，寫成 UTF-8 暫存檔交給 <code>line_notify.py send --file</code>。不在 PowerShell 重寫一份讀認證管理員的程式，因為 keyring 存項目的命名規則不好照抄。</li>
+<li><strong>坑 1：PowerShell 5.1 管線傳給外部程式不是 UTF-8</strong>（預設依 <code>$OutputEncoding</code>），emoji 會壞，所以改用檔案交接。</li>
+<li><strong>坑 2：5.1 的 <code>2&gt;&amp;1</code> 會把外部程式的 stderr 包成錯誤</strong>，在 <code>$ErrorActionPreference = 'Stop'</code> 下變成例外，結束碼被吃掉；呼叫期間要暫時改成 <code>Continue</code>（pwsh 7 沒有這個問題）。</li>
+<li><strong>坑 3：用 <code>-Command</code> 呼叫時，結束碼不一定照傳</strong>；給排程用 <code>-File</code>。</li>
+</ul>
+<h3>三之二、多種定時通知共用一個排程：登記簿模式（2026-11-02 實作）</h3>
+<p>問題：每種定時通知（生活提醒、工作通知…）各建一個 Windows 排程會越來越多，難管理。做法是把「排程」和「要檢查什麼」拆開：</p>
+<pre><code class="language-mermaid">flowchart LR
+    A["Windows 排程 〈通知排程〉&lt;br/&gt;每 15 分鐘叫醒一次"] --&gt; B["run-checks.ps1&lt;br/&gt;執行器（值班員）"]
+    B --&gt; C["checks 資料夾裡的 JSON&lt;br/&gt;登記簿（待辦清單）"]
+    C --&gt; D1["〈reminder-project〉 的檢查腳本"]
+    C --&gt; D2["日後其他檢查腳本"]
+    D1 --&gt;|"真的有事才發"| E["send.ps1 → LINE"]
+    D2 --&gt;|"真的有事才發"| E
+</code></pre>
+<p>圖說：排程只負責定時叫醒執行器；執行器讀登記簿，逐一執行登記的檢查腳本；只有檢查腳本判斷「現在有事」時才呼叫 <code>send.ps1</code> 發 LINE。圖是依實作畫的（補充，非對話來源內容）。</p>
+<ul>
+<li><strong>新增一種通知</strong>：寫一支檢查腳本，在 <code>checks\</code> 放一個 JSON（名稱、腳本路徑、逾時、是否啟用）。<strong>不用碰 Windows 排程</strong>，下一輪叫醒時執行器就會多檢查這一項。</li>
+<li><strong>分工</strong>：訊息內容、什麼時候算「有事」、<strong>去重</strong>（同一件事不重複發）都由各檢查腳本自己負責；執行器只管逾時、互斥鎖、紀錄。檢查腳本沒事可做回 0，出錯回非 0。</li>
+<li><strong>執行器的保護</strong>：每個檢查用獨立程序跑並設逾時（超時就終止，不拖累其他項）；互斥鎖讓上一輪沒跑完時下一輪直接略過，避免重複發送；壞掉的 JSON 只記 ERROR，不影響其他項；<code>-List</code> 只列出不執行、<code>-Only 名稱</code> 只跑一項。</li>
+<li><strong>額度與 AI 用量</strong>：叫醒與「檢查後沒事」不呼叫 LINE API，不吃每月 200 則（只有實際 push 才算）；整條鏈是 Windows 排程器＋PowerShell，不用 AI，不吃 Claude 訂閱額度。真正會吃額度的風險是檢查腳本<strong>沒做去重</strong>（每 15 分鐘重發一次，兩天就爆）。若某個檢查腳本自己去呼叫 AI，那一項才會用 AI 額度。</li>
+<li><strong>坑：Windows PowerShell 5.1 的參數預設值裡讀不到 <code>$PSScriptRoot</code></strong>（會是空字串，<code>Join-Path</code> 報錯）；改在腳本內用 <code>Split-Path -Parent $MyInvocation.MyCommand.Path</code> 取得。</li>
+<li><strong>限制</strong>：排程設成「使用者登入時才執行」，電腦沒登入就不跑；〈reminder-project〉 的設計是補發最後一則到期提醒，所以登入後會補上。</li>
+</ul>
+<h3>三之三、本機統一入口與雲端例外（2026-11-02 決定）</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>本機專案</th>
+<th>雲端專案（例如求職排程）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>怎麼發</td>
+<td>呼叫 <code>send.ps1</code>（定時的用 <code>checks\*.json</code> 登記）</td>
+<td>直接呼叫 Push API</td>
+</tr>
+<tr>
+<td>Token 放哪</td>
+<td>只在電腦的認證管理員，專案不碰</td>
+<td>雲端環境的<strong>網路密鑰</strong>（Proxy 注入，Claude 看不到）</td>
+</tr>
+<tr>
+<td>User ID</td>
+<td>認證管理員</td>
+<td>環境變數 <code>LINE_USER_ID</code>（不是密鑰，可放環境變數）</td>
+</tr>
+<tr>
+<td>電腦關機會怎樣</td>
+<td>停</td>
+<td>照發</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>為什麼雲端不能用 <code>send.ps1</code></strong>：雲端在 Anthropic 的機器上跑，碰不到你電腦上的認證管理員與檔案，也不能把檔案「寫到你電腦」（要多一個中繼，例如私人 repo）。</li>
+<li><strong>代價</strong>：Token 因此有兩份（電腦認證管理員＋雲端網路密鑰），重新核發時兩邊都要更新。Token 一定要放網路密鑰，<strong>不能放環境變數</strong>（環境變數頁註明任何人都看得到）。</li>
+<li><strong>額度共用</strong>：官方帳號每月 200 則，push 每則計入，本機與雲端通知共用，所以每個通知要自己去重、能合併就合併（雲端每天彙整一則）。</li>
+<li><strong>不要用 Remote Control 讓雲端指揮電腦發 LINE</strong>：官方沒有說明雲端可以啟動它；就算可行，雲端要讀不可信網頁，被注入指令時影響範圍會變成整台電腦，而直接打 Push API 最壞只是亂發訊息（見 <a href="../../../notes/claude/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6/" rel="noopener">Remote Control 筆記</a> 的安全性一節）。</li>
+<li><strong>用 hook 把關</strong>：<code>custom-hook.py</code> 會攔 <code>〈通知發送專案〉</code> 以外的專案直接碰 LINE API 或憑證的動作（見<a href="../../../notes/claude/Claude-Code-%E6%AC%8A%E9%99%90%E8%A6%8F%E5%89%87-deny-ask-%E8%88%87%E8%87%AA%E5%8B%95%E6%A8%A1%E5%BC%8F/" rel="noopener">權限規則筆記</a>），規則寫在 個人規則檔「LINE 通知與遠端控制」。</li>
+<li><strong>訊息格式</strong>（2026-11-02 規定、同日修訂）：第一行固定 <code>【名稱】</code>，內容從第二行開始，收到時一眼看出是誰發的。為什麼格式在統一入口 <code>send.ps1</code> 檢查：所有本機專案都經它，把關一次就夠；雲端專案沒有這道檢查，靠自己遵守。<strong>但名稱不能由專案自己決定</strong>：直接用資料夾名稱（<code>&lt;reminder-project&gt;</code>）反而難讀，用使用者看得懂的「生活提醒」；所以專案收到發送要求時要主動問使用者名稱、內容與格式，確認後才做。機制只能檢查格式，檢查不到「有沒有討論過」，這部分靠規則。</li>
+<li>常見混淆：舊版 〈reminder-project〉 的說明寫「請輸入 LINE 金鑰」，指的就是 Access Token 與 User ID 這兩樣；<strong>Channel Secret 完全用不到</strong>（它是驗證 Webhook 來源用的，我們只做單向推播）。</li>
+</ul>
+<h3>四、官方帳號外觀設定（OA Manager，實測路徑）</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>路徑</th>
+<th>限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>狀態消息（帳號名稱下的一行簡介）</td>
+<td>設定 → 帳號設定 → 編輯基本檔案 → 基本檔案資訊設定 → 帳號資訊 → 狀態消息</td>
+<td>最多 60 字；改完 1 小時內不能再改（畫面顯示）</td>
+</tr>
+<tr>
+<td>頭像（基本檔案圖片）</td>
+<td>上方分頁「商業簡介」（在「聊天」和「LINE VOOM」之間）→ 基本檔案資訊設定 → 基本檔案圖片的綠色鉛筆</td>
+<td>640×640 px、3 MB 以下（畫面顯示）；「取用範圍」是決定哪一塊被裁成圓形；改完有冷卻時間，畫面會顯示下次可更新時間</td>
+</tr>
+<tr>
+<td>背景圖片</td>
+<td>同上，「上傳照片」區</td>
+<td>選填，只出現在帳號介紹頁，不影響推播；ChatGPT 說 2026/10/22 起比例改為 2:1（未查證）</td>
+</tr>
+<tr>
+<td>加入好友的歡迎訊息</td>
+<td>主頁 → 左側「加入好友的歡迎訊息」</td>
+<td>勾「僅於首次加入好友時傳送」：之後封鎖再解除不會重收；只影響歡迎訊息，不影響 API 推播；改完不會重發給既有好友</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Channel description（Developers Console）和狀態消息（OA Manager）是兩個不同欄位</strong>，要各自設定。</li>
+<li>官方帳號名稱：未認證帳號可以改，改完 7 天內不能再改（ChatGPT 與第三方網站說法，官方說明中心沒查到）。</li>
+</ul>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>卡片訊息（Flex Message）在匯出和通知裡只剩替代文字（altText）</strong>（2026-11-04 實測）：用 LINE「傳送聊天記錄」匯出某銀行官方帳號的聊天室，刷卡通知全部只剩「🔔LINE Pay聯名卡消費通知🔔」這類字樣，金額、商店都不見；同樣是官方帳號的「LINE錢包」付款通知是純文字訊息，匯出後金額、商店名稱都在。自己發通知時，要被搜尋或匯出的重點要寫進文字訊息，或寫進 altText。另外，LINE 沒有讀取個人聊天室的介面，webhook 只收得到傳給自己官方帳號的訊息。</li>
+<li><strong>截圖前先遮金鑰</strong>：這次給 ChatGPT 的截圖完整露出 Channel Secret，事後重新核發。截圖會留在對話與分享連結裡；ChatGPT 分享連結任何人拿到都能看，分享前想一下裡面有沒有拍到 Token 或 Secret。</li>
+<li><strong>HTTP 200 ≠ 收到</strong>：封鎖、刪帳號、沒加好友的對象也回 200，要看手機確認。</li>
+<li><strong>AI 指錯介面位置很常見</strong>：ChatGPT 對狀態消息位置連續指錯兩次，最後是使用者自己找到。後台介面常改版，照實際畫面為準。</li>
+<li><strong>排程的限制</strong>（ChatGPT 說法）：Windows 工作排程要電腦開機才會執行；要收「程式失敗」通知得在程式裡另外寫錯誤處理，不是建了排程就會自動通知。「手動執行成功」和「排程無人操作時成功」是兩種不同的驗收。</li>
+<li><strong>重開視窗再測一次</strong>：確認 <code>line_notify.py</code> 能從認證管理員讀出 Token，不用每次重輸。</li>
+<li>重要的數字和規則可以點上面的官方連結再確認；後台畫面以實際看到的為準。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/line/LINE-Developers-%E5%B8%B3%E8%99%9F%E6%9E%B6%E6%A7%8B-%E5%95%86%E7%94%A8ID-Provider-%E8%88%87-Channel/" rel="noopener">LINE Developers 帳號架構：商用 ID、Provider 與 Channel</a>：商用 ID、Provider、Channel 的關係、數量上限與台灣方案（來自同一系列的設定過程）</li>
+<li><a href="../../../notes/claude/Claude-Code-%E9%9B%B2%E7%AB%AF%E7%92%B0%E5%A2%83%E8%A8%AD%E5%AE%9A-%E5%8F%AA%E5%9C%A8%E5%B7%A5%E4%BD%9C%E9%9A%8E%E6%AE%B5%E9%96%8B%E5%A7%8B%E6%99%82%E8%BC%89%E5%85%A5/" rel="noopener">Claude Code 雲端環境設定：只在工作階段開始時載入</a>：雲端排程要用 LINE 推播時，Token 與 User ID 的放法</li>
+<li><a href="../../../notes/powershell/%E6%8E%92%E7%A8%8B%E8%B7%B3%E5%87%BA%E9%BB%91%E8%A6%96%E7%AA%97-WindowStyle-Hidden-%E4%BB%8D%E6%9C%83%E9%96%83%E8%88%87-conhost-headless/" rel="noopener">排程跳出黑視窗：-WindowStyle Hidden 仍會閃與 conhost --headless</a></li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-01：「訊息額度怎麼算」補卡片訊息的算法、驗證端點不扣額度、輪播最多 12 張（實測）（來源：Claude Code 對話，〈通知發送專案〉）</li>
+<li>2026-11-29：修正「三、line_notify.py」的呼叫方式：其他程式一律經 <code>send.ps1</code>，不直接 import 或執行 <code>send</code>（來源：Claude Code 對話，〈通知發送專案〉）</li>
+<li>2026-11-04：心得新增「卡片訊息在匯出和通知裡只剩替代文字」（來源：Claude Code 對話，每日紀錄加記帳的資料來源測試）</li>
+<li>2026-11-02：新增「三之二、登記簿模式」：多種定時通知共用一個排程、檢查腳本自己去重、排程與額度的關係（排程不吃 LINE 額度也不吃 AI 額度）、5.1 的 <code>$PSScriptRoot</code> 坑（來源：Claude Code 對話，實作並測試）</li>
+<li>2026-11-02：新增「三之一、send.ps1」：給其他專案與排程呼叫的入口，以及 PowerShell 5.1 編碼、stderr、結束碼三個坑（來源：Claude Code 對話，實測）</li>
+<li>2026-11-02：建立（來源：ChatGPT 對話（標題未公開），並對照 LINE Developers 官方文件查證）</li>
+<li>2026-11-02：新增「三之三、本機統一入口與雲端例外」（本機與雲端發送方式對照、Token 兩份、額度共用、為何不用 Remote Control、Channel Secret 用不到；來源：Claude Code 對話（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/line/LINE-Messaging-API-%E6%8E%A8%E6%92%AD-Token-%E5%A5%BD%E5%8F%8B%E6%A2%9D%E4%BB%B6%E8%88%87%E5%AE%98%E6%96%B9%E5%B8%B3%E8%99%9F%E8%A8%AD%E5%AE%9A.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

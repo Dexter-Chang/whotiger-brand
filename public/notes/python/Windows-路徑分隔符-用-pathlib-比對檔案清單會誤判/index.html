@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows 路徑分隔符：用 pathlib 比對檔案清單會誤判｜WhoTiger</title>
+<meta name="description" content="在 Windows 上，str(path.relativeto(root)) 會用反斜線 \，但清單（manifest）裡寫的是 /；直接比字串，真的存在的檔案會被誤判成「清單沒列的多餘檔」，要改用 .asposix()。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#python">Python</a></div>
+<h1>Windows 路徑分隔符：用 pathlib 比對檔案清單會誤判</h1>
+<div class="meta">Python・建立 2026-10-29・更新 2026-11-28</div>
+<div class="tags"><span>#python</span><span>#pathlib</span><span>#windows</span><span>#manifest</span><span>#完整性檢查</span></div>
+<div class="summary">在 Windows 上，<code>str(path.relative_to(root))</code> 會用反斜線 <code>\</code>，但清單（manifest）裡寫的是 <code>/</code>；直接比字串，真的存在的檔案會被誤判成「清單沒列的多餘檔」，要改用 <code>.as_posix()</code>。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>這個缺陷來自一次獨立驗收。下面的行為我在這台 Windows 電腦上用 <code>PureWindowsPath</code> 實際測過。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>發生了什麼事</h3>
+<p>一個交接包附了 <code>verify_package.py</code>，用來檢查「包裡有沒有清單沒列到的檔案」。它的邏輯是：</p>
+<ol>
+<li>讀 <code>FILE_MANIFEST.json</code>，裡面的路徑用 <code>/</code>，例如 <code>originals/upload/a.md</code>，放進集合 <code>known</code>。</li>
+<li>用 <code>root.rglob("*")</code> 走過實際檔案，把每個檔案轉成 <code>str(p.relative_to(root))</code>。</li>
+<li>不在 <code>known</code> 裡的就列為「多餘檔（extras）」。</li>
+</ol>
+<p><strong>問題在第 2 步</strong>：Windows 的 <code>pathlib</code> 產生的 <code>WindowsPath</code>，轉成字串時用的是 <code>\</code>，變成 <code>originals\upload\a.md</code>。字串和 <code>/</code> 版本不相等，所以所有放在子目錄裡的檔案（這個包有 71 個）都被誤列成多餘檔；只有根目錄的檔案（路徑裡沒有分隔符）剛好能比對上。</p>
+<p>實測結果（<code>PureWindowsPath</code>）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>寫法</th>
+<th>結果</th>
+<th>在集合 <code>{'originals/upload/a.md'}</code> 裡？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>str(relative)</code></td>
+<td><code>originals\upload\a.md</code></td>
+<td>不在</td>
+</tr>
+<tr>
+<td><code>relative.as_posix()</code></td>
+<td><code>originals/upload/a.md</code></td>
+<td>在</td>
+</tr>
+<tr>
+<td>根目錄檔案 <code>str(relative)</code></td>
+<td><code>a.md</code></td>
+<td>在（所以只有子目錄的檔案出事）</td>
+</tr>
+</tbody>
+</table></div>
+<h3>第二個問題：結束碼沒反映多餘檔</h3>
+<p>原腳本最後是 <code>raise SystemExit(1 if errors else 0)</code>，只看 <code>errors</code>（缺檔、大小或雜湊不符），不看 <code>extras</code>。所以：</p>
+<ul>
+<li>在 Windows，完好的包會因為路徑誤判印出 <code>REVIEW</code>，但結束碼仍是 0。</li>
+<li>在任何平台，真的多出來的檔案也不會讓結束碼變成非 0。</li>
+</ul>
+<p>如果自動化流程只看結束碼，會把「有多餘檔」當成成功。</p>
+<h3>修法</h3>
+<p>統一用 POSIX 格式（<code>/</code>）比較，並讓兩種問題都影響結束碼：</p>
+<pre><code class="language-python">known = {i["path"] for i in manifest} | {"FILE_MANIFEST.json"}
+actual_paths = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+extras = sorted(actual_paths - known)
+raise SystemExit(1 if errors or extras else 0)
+</code></pre>
+<p>這段是驗收報告建議的最小替代片段（未寫回原腳本）。修好後，驗證時建議用合成的清單與路徑資料測兩件事：Windows 與 POSIX 的路徑表示、以及「只有 extras 時結束碼非 0」。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>manifest</td>
+<td>檔案清單</td>
+<td>記錄一個包裡每個檔案的路徑、大小、雜湊的清單，用來日後比對有沒有缺漏或被改過。</td>
+</tr>
+<tr>
+<td>pathlib</td>
+<td>Python 路徑模組</td>
+<td>Python 內建的路徑工具；在 Windows 上產生的路徑物件用 <code>\</code> 當分隔符。</td>
+</tr>
+<tr>
+<td>as_posix()</td>
+<td>轉成 POSIX 路徑字串</td>
+<td>把路徑轉成用 <code>/</code> 分隔的字串，不論在哪個作業系統結果都一樣。</td>
+</tr>
+<tr>
+<td>extras</td>
+<td>多餘檔</td>
+<td>實際存在、但清單沒列到的檔案。</td>
+</tr>
+<tr>
+<td>SystemExit / 結束碼</td>
+<td>程式結束狀態碼</td>
+<td>程式結束時回報給外部的數字，0 代表成功；自動化流程常只看這個數字。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>不要只信「檢查程式的輸出或結束碼」</strong>：這次接手時，沒有執行原腳本，而是先讀程式碼找出這個缺陷，再用 PowerShell 自己算每個檔案的大小和 SHA-256 去對清單，結果 80/80 相符、沒有多餘檔。工具報 <code>REVIEW</code> 不代表資料有問題，工具報 0 也不代表資料沒問題。</li>
+<li><strong>只在子目錄才出錯</strong>是這類 bug 的特徵：根目錄的檔案路徑沒有分隔符，測試時只放根目錄檔案很容易漏掉。</li>
+<li>比對「清單裡的路徑」和「實際掃描的路徑」時，兩邊一定要先轉成同一種格式；寫跨平台工具時，清單裡一律存 POSIX 格式，比較前都轉 <code>as_posix()</code>。</li>
+<li>另一個容易漏的點是「檢查有問題但結束碼是 0」。檢查工具的結束碼要涵蓋所有會讓使用者想停下來的情況。</li>
+<li>這類工具如果會被人當成自動驗收，值得做一個「Windows 與 POSIX 都跑一次」的小測試。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/python/Python-zoneinfo-%E5%9C%A8-Windows-%E8%A6%81%E9%9D%A0-tzdata/" rel="noopener">Python zoneinfo 在 Windows 要靠 tzdata</a>：另一個同一份程式在 Windows 表現不同的例子</li>
+<li><a href="../../../notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95/" rel="noopener">跨平台通用的 Skill 寫法</a>：同樣是「不要寫死某個作業系統的行為」的觀念</li>
+<li><a href="../../../notes/powershell/PowerShell-%E7%B7%A8%E7%A2%BC%E9%99%B7%E9%98%B1-%E7%84%A1-BOM-UTF-8-%E8%85%B3%E6%9C%AC%E8%AE%8A%E4%BA%82%E7%A2%BC/" rel="noopener">PowerShell 編碼陷阱：無 BOM UTF-8 腳本變亂碼</a>：另一個 Windows 專屬的檔案處理陷阱</li>
+<li><a href="../../../notes/python/asyncio-%E5%8F%96%E6%B6%88-%E9%87%8D%E8%A4%87-cancel-%E6%9C%83%E6%89%93%E6%96%B7%E6%B8%85%E7%90%86%E6%B5%81%E7%A8%8B/" rel="noopener">asyncio 取消：重複 cancel 會打斷清理流程</a>：同屬 python 分類</li>
+<li><a href="../../../notes/python/%E7%94%A8-RapidOCR-%E8%A7%A3%E6%9E%90%E6%89%8B%E6%A9%9F%E6%88%AA%E5%9C%96-%E6%96%87%E5%AD%97%E6%A1%86%E8%88%87%E5%B8%B8%E8%A6%8B%E8%BE%A8%E8%AD%98%E9%8C%AF%E8%AA%A4/" rel="noopener">用 RapidOCR 解析手機截圖：文字框與常見辨識錯誤</a></li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-10-29：建立（來源：Claude 對話（標題未公開））</li>
+<li>2026-11-28：加相關筆記連結（來源：Claude 對話（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/python/Windows-%E8%B7%AF%E5%BE%91%E5%88%86%E9%9A%94%E7%AC%A6-%E7%94%A8-pathlib-%E6%AF%94%E5%B0%8D%E6%AA%94%E6%A1%88%E6%B8%85%E5%96%AE%E6%9C%83%E8%AA%A4%E5%88%A4.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

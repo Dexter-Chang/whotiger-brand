@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude 桌面版 11 項更新：session 管理、Artifacts 與 Mods｜WhoTiger</title>
+<meta name="description" content="一支 17 分鐘的 YouTube 影片整理了 Claude 桌面版近期的更新：多個 session 的管理方式（nested sessions、master session、Projects、split view）、可分享的 Artifacts、新斜線指令與 mods，重點是「用一個主控對話指揮其他對話」和「省 to">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>Claude 桌面版 11 項更新：session 管理、Artifacts 與 Mods</h1>
+<div class="meta">Claude・建立 2026-11-02・更新 2026-12-13</div>
+<div class="tags"><span>#claude</span><span>#claude-code</span><span>#桌面版</span><span>#nested-sessions</span><span>#artifacts</span><span>#mods</span><span>#prompt-cache</span></div>
+<div class="summary">一支 17 分鐘的 YouTube 影片整理了 Claude 桌面版近期的更新：多個 session 的管理方式（nested sessions、master session、Projects、split view）、可分享的 Artifacts、新斜線指令與 mods，重點是「用一個主控對話指揮其他對話」和「省 token 的使用習慣」。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁（YouTube 影片）</td>
+<td>Anthropic Just Shipped Claude 2.0 (Master it in 17 minutes)（講者 Jay，Robo Nuggets）</td>
+<td>2026-11-01</td>
+<td><a href="https://www.youtube.com/watch?v=yMnFHFf43Qg" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>theme-examples 外掛頁面；安裝外掛官方文件</td>
+<td>2026-12-01</td>
+<td><a href="https://claude.com/marketplace/plugins/theme-examples" rel="noopener">外掛頁面</a>・<a href="https://code.claude.com/docs/en/discover-plugins" rel="noopener">官方文件</a>・<a href="https://github.com/anthropics/claude-plugins-official/tree/main/plugins/theme-examples" rel="noopener">GitHub 原始碼</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 5 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>本筆記依 YouTube 自動英文字幕與影片檔資訊整理，<strong>沒有看影片畫面</strong>。講者不是 Anthropic 官方人員，影片中段與結尾有推銷自家付費社群；影片說法都<strong>尚未對照官方文件查證</strong>。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>一、session 管理（影片 0:53–10:18）</h3>
+<p><strong>1. Session rail（側欄卡片面板）</strong>：視窗右側的面板，一組卡片顯示這個對話的狀態：</p>
+<ul>
+<li>環境卡：工作資料夾、跑在本機還是雲端，裡面有 Remote Control 開關（可從手機接手同一個對話）；設定裡可開「新對話自動連線 Remote Control」和「Claude 工作時保持電腦清醒」。</li>
+<li>Context 卡：目前用掉多少 context window，並分項顯示訊息、記憶檔、skills、MCP connector 各佔多少。這些會在<strong>每個新對話的第一則訊息就預先載入</strong>，所以太肥會白白消耗用量上限，要定期瘦身。</li>
+<li>Connectors 卡、Outputs 卡（這個對話產生的檔案）。</li>
+</ul>
+<p><strong>（補充，非來源內容；2026-12-13 查）用量在哪裡看</strong></p>
+<ul>
+<li>依<a href="https://code.claude.com/docs/en/desktop" rel="noopener">官方桌面版文件</a>：context 用量看右側面板的 <strong>Context 卡</strong>（中文介面先前顯示為「背景資訊」）標頭的百分比；輸入框下方的用量圓圈點開看的是<strong>方案額度</strong>。任一版面都可在輸入框打 <code>/context</code> 看分類明細。</li>
+<li>App 的 Code 偏好設定項目裡（2026-12-13 用工具讀取）沒有「所有對話都顯示 context 用量」的開關。要每個本機對話都看得到，可用 mod：<code>$.session.usage()</code> 的 <code>context.percent</code> 與 <code>context.window</code> 就是 context 用量（2026-12-13 已加進 <code>usage-band</code>，模擬測試通過，使用者已在實際畫面看到）。</li>
+<li>舊版面的 context 用量是點模型選單旁的用量圓圈看。<a href="https://github.com/anthropics/claude-code/issues/102094" rel="noopener">GitHub issue 102094</a>（使用者回報，2.37337.1 版起圓圈不再顯示 context）中，一位 Contributor 回覆已移到右側面板。</li>
+<li>2026-12-13 使用者的面板只有環境、連接器、變更，<strong>沒有 Context 卡</strong>，原因未查到；讀到的官方文件段落沒說單張卡片何時隱藏（該頁未讀完）。</li>
+</ul>
+<p><strong>2. 側邊欄分區</strong>：對話旁的「⋯」→ 移到新區段，之後拖曳整理，像資料夾；可以一個專案或客戶一個區段。</p>
+<p><strong>3. Nested sessions（巢狀 session）</strong>：一個 session 可以啟動自己的子 session，子 session 掛在它底下，做完會回報給主 session。和 sub-agent 的差別在於：<strong>子 session 是側邊欄裡真正的對話</strong>，你可以點進去看它做了什麼、直接和它講話；sub-agent 只是主 session 單向派出去的幫手，只能等結果。</p>
+<p><strong>4. Master session（主控 session）</strong>：挑一個 session（可釘選在最上面）告訴 Claude「這是主控」，它就能看到你<strong>最近 20 個</strong>活躍的 session（可以要求看更早的），例如彙整「哪些對話在等我做決定」、幫你分區段、甚至替你開新 session 並統一指揮。</p>
+<p><strong>5. Claude Code Projects</strong>：概念和 nested sessions 類似（一個主對話帶一群子對話），但跑在 Anthropic 的雲端：</p>
+<ul>
+<li>關機也繼續跑；有專案共用記憶（規則設一次，專案內所有對話都套用）和總覽頁（已完成／進行中／等你處理）。</li>
+<li>本機的 skills、檔案要先加進專案；<strong>上傳的業務檔案會放到 Anthropic 伺服器</strong>。</li>
+<li>目前是 beta，影片說只開放 Pro 和 Max；找不到時看側邊欄的「more」或候補名單。</li>
+</ul>
+<p><strong>6. Side chat（<code>/btw</code>）</strong>：主任務執行到一半想問「還要多久」「這個到底在做什麼」時，在旁邊開一個 side chat。它能讀整個主對話，不會打斷主任務，也不增加主對話的 token。以前的 <code>/btw</code> 是不保存的臨時視窗，現在每個 side chat 都會保存、可以回頭看。</p>
+<p><strong>7. Split view</strong>：Alt（Mac 是 Option）＋點側邊欄的對話，或右鍵「Open in split view」，同一個畫面並排多個對話。縮小畫面（Ctrl＋減號）講者塞到 10 個，但提醒這會塞爆自己的腦容量，建議先從兩個開始。</p>
+<h3>一之二、Nested sessions 怎麼用（對照官方文件，2026-11-02 補）</h3>
+<p>官方桌面版文件（<a href="https://code.claude.com/docs/en/desktop" rel="noopener">Use Claude Code Desktop</a>）<strong>沒有</strong>使用「nested／sub-session／master session」這幾個詞，講的是下面三個實際功能；影片的「nested sessions」就是它們組合起來的效果：</p>
+<ol>
+<li><strong>Claude 建議的任務卡（Start）</strong>：Claude 發現「目前任務以外值得做的事」時，聊天裡出現卡片：<strong>Start</strong>（在另一個 session 執行，預設沿用目前環境，新 session 在側邊欄<strong>列在目前 session 底下</strong>）、<strong>Do it here</strong>（當成訊息送回目前 session）、<strong>Options</strong>（Start 前先改環境、模型、worktree、權限）、<strong>Start all</strong>（多個任務各開一個 session，同時開跑）。</li>
+<li><strong>跨 session 溝通</strong>：Claude 可以列出你其他 Code 分頁 session、讀它們做了什麼、互相傳訊息。<strong>預設只看最近活躍的 20 個</strong>、不含已封存（要求才含）、不列出自己；只看得到桌面版自己跑的本機／SSH／WSL session，看不到雲端或終端機開的。收到訊息的 session 若正在忙，訊息會先擱著，做完才讀；也可以回覆。訊息以卡片顯示寄件 session 的標題與連結。Claude 封存 session 前會跳核准卡（自動模式與 bypass 除外）。</li>
+<li><strong>側邊欄並行</strong>：每個 session 各有自己的 context、改動與資料夾；可開獨立 worktree、split view 並排。</li>
+</ol>
+<p><strong>使用步驟（實務）</strong>：</p>
+<ul>
+<li>在 Code 分頁開一個主 session，直接講「同時做 A、B、C，各開一個 session」。要子 session 回報時，說「做完把結果回報給我」。</li>
+<li>子 session 在側邊欄掛在主 session 底下，可點進去看過程、直接和它講話。</li>
+<li>會改到同一批檔案的任務，每個子 session 用獨立 worktree（Options 裡選），避免互相覆蓋。</li>
+<li>並行會更快用完 5 小時額度，先從 2～3 個開始。</li>
+</ul>
+<p><strong>實測結果（2026-11-02，Code 分頁，Windows 11）</strong>：</p>
+<ul>
+<li>請父 session 同時開兩個唯讀子 session（Haiku、低推理強度，各數一個資料夾的筆記數）。兩個在同一秒內建立，各自獨立執行。</li>
+<li>用 <code>get_session</code> 查，兩個子 session 的 <code>parentSessionId</code> 都是父 session、<code>detached</code> 為 false，確認是巢狀關係。</li>
+<li>子 session 結束後，結果<strong>自動</strong>回到父 session（開 session 時設 <code>wake_when_done</code>，父 session 被喚醒並收到摘要）；回報的數量經 <code>ls</code> 核對無誤，工作樹未被改動。</li>
+<li>注意：這個自動回報是父 session 以工具開子 session 時的機制；在畫面上用 Start 卡片開的，是否同樣自動回報，沒有另外測。便宜模型很適合當唯讀子 session。</li>
+<li>測完子 session 仍閒置、未封存，要保留或封存由使用者決定。</li>
+<li><strong><code>detached</code> 欄位</strong>：<code>get_session</code> 回傳的欄位，<code>false</code> 表示子 session 仍巢狀掛在父 session 底下（這次兩個都是），<code>true</code> 表示它已被移到最上層、變成獨立 session。依工具說明整理，官方桌面版文件沒提到這個欄位；<code>parentSessionId</code> 脫離後是否保留、<code>detach_session</code> 工具實際效果，都<strong>沒有實測</strong>。</li>
+</ul>
+<p><strong>限制與提醒</strong>：</p>
+<ul>
+<li>第三方報導（pasqualepillitteri.it，非官方）說需要 Pro／Max／Team／Enterprise 方案，並說封存 session 會一併刪除它的 worktree，要保留分支請先發布；兩點官方頁面我沒讀到，<strong>未查證</strong>。</li>
+<li>官方文件沒有說「子 session 做完自動回報主 session」的機制；實際回報是靠跨 session 訊息或你在主 session 問。第三方報導與影片都這樣描述，細節以自己 app 實測為準。</li>
+<li>已知問題：GitHub issue 回報 <code>/btw</code>（side）session 在 Windows 11 不再縮排顯示在父 session 底下（<a href="https://claudeissues.com/issue/102329-bug-desktop-app-side-btw-sessions-no-longer-shown-under-their-parent-session-in" rel="noopener">claudeissues.com 102329</a>，單一回報，狀況可能已變）。</li>
+<li>和 sub-agent 的取捨：只要結果、不需中途介入 → sub-agent（留在單一 session 內，官方稱為背景工作）；任務長、要你中途引導、要看完整過程 → 開 session。</li>
+</ul>
+<h3>一之三、用「主控 session」掃描對話進度，以及用量與 context 的看法（實測，2026-11-02 補）</h3>
+<p>（補充，非來源內容；來源：Claude 對話（標題未公開），無另存原文。）</p>
+<p><strong>1. 主控 session 的實際做法</strong></p>
+<ul>
+<li><strong>沒有特別的「主控模式」要開。</strong> 任何 session 都能列出你其他 session（工具 <code>list_sessions</code>，<code>limit</code> 預設 20，依最近活動排序，不含已封存與自己），再讀它們的對話結尾（<code>list_events</code>，可指定讀最近幾則）。「master session」是影片的說法，官方桌面版文件沒有這個詞；做法是告訴 Claude「這是主控」並釘選。</li>
+<li><strong>只在你問的時候才讀，不會背景自動追蹤。</strong> 20 是預設值，不是硬上限；可以要求放寬，工具說明沒寫最大值，沒實測過。</li>
+<li><strong>看得到的範圍</strong>：桌面版自己跑的本機、SSH、WSL session。看不到雲端 session、終端機另外開的對話，也看不到 Codex 那邊的對話。</li>
+<li><strong>可直接用的提示詞</strong>（實測有效）：</li>
+</ul>
+<pre><code class="language-text">掃描最近 20 個對話，只列出「明確在等我決定或回應」的。
+每個請附：對話標題、最後一則訊息的重點、它在等我決定什麼。
+純問答、已經答完沒有後續的不要列。
+不確定算不算的，另外放在最下面一區，不要混在上面。
+</code></pre>
+<p><strong>2. 實測結果與限制</strong>（掃 20 個對話）</p>
+<ul>
+<li>20 個裡列出 4 個「明確在等決定」，另有 6 個「不確定」、其餘不用理。「明確」的幾個都是最後一則有清楚寫出需要你決定的項目。</li>
+<li><strong>它一次只看一個對話，看不出別的對話已經處理過。</strong> 3 個對話單看像在等你，實際上後續已在別的對話做完，應算過時。所以結果要自己快速核對。</li>
+<li><strong>停在半路的最難判斷</strong>：有一個對話最後一則是「已達每週用量上限」，看不出原本在做什麼。</li>
+<li><strong>只讀結尾可能讀不到內容</strong>：有幾個對話最後 4 則只有「done」結果標記，要多讀幾則才看得到最後的回覆。</li>
+<li><strong>舊對話會被擠出前 20 名</strong>：〈研究專案〉 相關的對話大多排在 20 名之外，所以預設掃描漏掉它們；放了好幾天的事項，建議記在進度紀錄，或定期放寬掃描範圍（例如 45 個）。</li>
+</ul>
+<p><strong>3. 用量：context window 不是額度</strong></p>
+<ul>
+<li>側邊欄「背景資訊」的「已使用 14%」是<strong>這一個對話的 context window 用了多少</strong>（例如 143.1k / 1M），是「現在放著多少」，被壓縮摘要後會下降，<strong>不是累計用量，也不是額度</strong>。</li>
+<li><strong>額度</strong>是 5 小時與每週兩個視窗，跨所有對話共用；可用 <code>get_usage</code> 查（實測顯示：5 小時 28%、每週 16%、額外用量未開啟）。兩者有關：context 越大，之後每問一句要重讀的內容越多，額度消耗越快。</li>
+<li><strong>掃描本身花多少額度量不出來</strong>：沒有在掃描前先記基準值，而且 5 小時額度包含其他對話的用量。粗估這次掃描讀回來約 3～4 萬 token（依讀到的內容估，不是量測）。比較需要留意的是：這個對話之後每一句都要重讀這些內容。</li>
+<li><strong>建議</strong>：掃描放在一個全新、很短的對話裡做；每個對話只讀最後 2～3 則；或交給較便宜的模型（Haiku、Sonnet 低強度）的子 session，只回傳摘要；一天掃一次就夠。</li>
+</ul>
+<p><strong>4. 「System tools」與「MCP tools」是什麼</strong></p>
+<ul>
+<li><strong>System tools</strong> 是 Claude Code 內建工具的「說明書」（Read、Edit、Write、Glob、Grep、Bash、PowerShell、Agent、Skill、Artifact 等），<strong>不是用了多少次工具</strong>；實際呼叫工具、讀回來的內容算在 Messages。<strong>MCP tools</strong> 是外接的功能（例如 local-toolbox、Chrome、computer-use、scheduled-tasks、terminal）的說明書。</li>
+<li>這些是每個新對話一開始就占著的固定成本，約 7 萬 token（占 100 萬的一小部分）；固定成本還包含系統提示、Skills、規則檔（Memory files，你的 CLAUDE.md、知識庫目錄與進度總覽會隨筆記增加而變大）。</li>
+<li><strong>兩種畫面的分類數字不一致</strong>：用 <code>get_usage</code> 讀到與側邊欄看到的分類（System tools、MCP tools、Memory files）差很多，但總量接近（約 14.2 萬對 14.3 萬）。原因沒查過；各分類數字只能當大概參考。</li>
+<li><strong>能不能減</strong>：查官方設定頁（<code>settings.md</code>、<code>settings-reference.md</code>，後者只讀到約 10 萬字，總長約 44 萬字，<strong>未讀完</strong>）：沒找到能把核心內建工具整組關掉來省 token 的設定。查到可以關的有 Artifact 工具（<code>enableArtifact: false</code>）、內建技能（<code>disableBundledSkills</code>），以及 MCP server 的 <code>deniedMcpServers</code>、<code>disabledMcpjsonServers</code>；<strong>這些是否確實減少固定成本，官方頁面沒寫</strong>。不用的外接功能也可以在 App 的連接器／MCP 設定裡關掉。</li>
+</ul>
+<h3>二、Artifacts 與產出物（影片 10:18–13:05）</h3>
+<p>Artifact 是你和 Claude 在同一個畫布上一起編輯的成品，可以留言請 Claude 修改，也可以發布成連結分享給團隊或客戶。影片列的類型：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Docs</td>
+<td>像 Google Docs，和 Claude 一起寫文件</td>
+</tr>
+<tr>
+<td>Slides</td>
+<td>做簡報，可下載成 PowerPoint 或直接從 Claude 播放</td>
+</tr>
+<tr>
+<td>Design</td>
+<td>社群圖、網頁等視覺設計（講者說像 Claude 版 Canva）；舊的獨立 Design 網站預計 12 月 14 日關閉；設計系統可在設定上傳</td>
+</tr>
+<tr>
+<td>Dashboards</td>
+<td>接已連線的 app，<strong>每次開連結數字都是最新的</strong></td>
+</tr>
+<tr>
+<td>Motion</td>
+<td>用程式碼做動畫影片，不是用影片模型，所以便宜、容易修改</td>
+</tr>
+</tbody>
+</table></div>
+<p>方案支援不同：影片說 Pro、Max 目前只缺 Motion。</p>
+<p><strong>AI-powered artifacts</strong>：設定 → Capabilities 打開後，artifact 裡面可以內建 Claude。典型用法是在團隊共用的 dashboard 加一個問答框，不懂 Claude Code 的同事也能對著資料發問。</p>
+<h3>三、新斜線指令與 mods（影片 13:05–16:40）</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>指令</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/output-style</code></td>
+<td>切換 Claude 的說話風格，例如更短、更白話（ELI5）</td>
+</tr>
+<tr>
+<td><code>/doctor</code></td>
+<td>檢查設定、CLAUDE.md，並提議修正問題</td>
+</tr>
+<tr>
+<td><code>/skill-doctor</code></td>
+<td>列出每個 skill 佔多少 context、多久用一次，方便關掉沒在用的省 token</td>
+</tr>
+<tr>
+<td><code>/advisor</code></td>
+<td>平常用較便宜的模型（例如 Sonnet），遇到關鍵決策才自動請更強的模型</td>
+</tr>
+<tr>
+<td><code>/insights</code></td>
+<td>你怎麼使用 Claude Code 的報告與建議</td>
+</tr>
+<tr>
+<td><code>/recap</code></td>
+<td>一行摘要這個對話進行到哪</td>
+</tr>
+<tr>
+<td><code>/rewind</code></td>
+<td>回到對話較早的時間點（像 undo）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Mods</strong>：改變桌面 app 外觀或行為的小外掛，用描述就能請 Claude 生成。講者的兩個例子：<code>ribbon</code>（聊天框上方顯示本週剩餘用量與 prompt cache 冷熱，免費開源）、<code>savvy progress</code>（進度條與 sub-agent 即時面板）。</p>
+<p><strong>Mods 只在本機桌面版 session 顯示；遠端或手機看的 session 沒有（2026-11-20 實測，原因部分未查證）</strong>：mod 是裝在電腦上的外掛（正式安裝的放 <code>~/.claude/mods/</code>，Claude 在某個 session 裡寫的放 <code>~/.claude/dev-mods/&lt;session id&gt;/</code>），向引擎登記「要畫在哪個位置」，不跟著帳號同步。實測結果：</p>
+<ul>
+<li>使用者已安裝的 <code>usage-band</code>（<code>~/.claude/mods/usage-band</code>）在聊天框上方顯示「5小時 10%（重設時間）· 7天 75% · 快取 熱 剩60分 · 今日 $ · 累計 $」。這次 session 在電腦版本機執行（即使開著遠端）就有顯示；先前在手機看的遠端 session 完全沒有。</li>
+<li>我不知道 <code>usage-band</code> 已存在，另寫了一個同名同功能的 mod 放在 <code>dev-mods</code>，等於重複；兩個放在手機 app 的聊天框上方（<code>AbovePrompt</code>）與工具呼叫那一行（<code>ToolUse</code>）都沒出現。教訓：寫新 mod 前先看 <code>~/.claude/mods/</code> 與 <code>dev-mods/</code> 有沒有同名或同功能的。</li>
+<li>用引擎的測試功能（<code>claude plugin test</code>，以 <code>mobile</code> 畫面規格繪製）畫得出來，所以不是程式寫錯。</li>
+<li>結論（部分推測）：決定因素是 session 跑在哪裡，不是手機或電腦；先前那個 session 帶的是遠端工具，這次換成本機後就顯示。「先前確實跑在雲端」沒有直接證據，未查證。官方型別文件寫 <code>AbovePrompt</code>、<code>ToolUse</code> 會在 mobile 畫面被要求繪製，實測沒有出現。</li>
+<li>要在外面看用量，可以靠 Claude app 自己的設定或用量頁面（手機 app 裡的確切位置未查證）。</li>
+</ul>
+<p><strong>Prompt cache 重點</strong>：Claude 在對話中暫存「前面講過的內容」，下一則訊息就不必以全價重讀整段對話。影片說這份快取超過一小時沒動就會變冷，下一則訊息要重讀全部，很吃用量。</p>
+<p><strong>快取的範圍（補充，非來源內容，依一般機制整理、未對照官方文件）</strong>：快取是比對「前文開頭的內容」，不是綁對話編號。只有從第一個字開始完全相同的部分才能共用，所以同一個帳號下，另一個對話的系統提示、工具、CLAUDE.md 若完全相同，開頭那段可以共用；從對話內容開始分岔，後面就各自獨立。子代理或分支（fork）能沿用主對話前面那段；不會跨到別人的帳號。前文開頭有任何改動（換模型、增減工具、改系統提示），後面整段快取失效。</p>
+<p>快速鍵（影片 16:00 起）：Ctrl＋Alt＋Space 任何地方叫出 Claude、Esc 兩下等於 <code>/rewind</code>、Ctrl＋D 語音輸入、Ctrl＋/ 顯示全部快速鍵。</p>
+<h2>在桌面版安裝 mod 外掛：以 theme-examples 為例（補充，非來源內容；指令安裝與套用主題已實測）</h2>
+<p><code>theme-examples</code> 是 Anthropic 發布的範例 mod：在 Code 分頁對話背後畫動態背景（38 個場景）。2026-12-01 依官方文件與本機市集副本（0.6.0）整理；步驟 1、2 的<strong>畫面安裝操作還沒實際走過</strong>；指令安裝與套用主題已實測成功。</p>
+<ol>
+<li>開一個本機對話，按輸入框旁的 <strong>+</strong> → <strong>Add plugins</strong>（若顯示 <strong>Plugins</strong>，點進去選 <strong>Browse plugins</strong> 或 <strong>Manage plugins</strong>）。</li>
+<li>搜尋 <code>theme-examples</code>，安裝範圍選 user（所有專案可用）。</li>
+<li>開新的本機對話，<strong>用 <code>/custom-theme &lt;名稱&gt;</code> 套用一個主題</strong>。安裝後沒有預設主題，只送訊息不會出現背景；套用後若沒馬上出現，再送一則訊息（README 寫新對話與 <code>/clear</code> 之後要送出訊息才顯示）。</li>
+</ol>
+<p><strong>實測（2026-12-01）：</strong> 安裝後沒有背景；<code>/custom-theme list</code> 正常列出 38 個主題（分深色、淺色視窗兩組），只列出、不套用。在 Claude 對話框輸入下面指令後，背景出現：</p>
+<pre><code class="language-text">/custom-theme night-reef session
+</code></pre>
+<p>用指令安裝（2026-12-01 實測成功，預設 user 範圍）：</p>
+<pre><code class="language-powershell">claude plugin install theme-examples@claude-plugins-official
+</code></pre>
+<p>確認有沒有裝好：</p>
+<pre><code class="language-powershell">claude plugin list
+</code></pre>
+<ul>
+<li>實測結果：清單出現 <code>theme-examples@claude-plugins-official</code>，版本 0.6.0、user 範圍、enabled；<code>~/.claude/settings.json</code> 的 <code>enabledPlugins</code> 也有這一筆。</li>
+<li>側欄「外掛程式 → 您的外掛程式」選在「連接器」分頁時只列連接器，看不到外掛。</li>
+<li>官方安裝文件寫：同一台電腦的終端機、桌面版本機對話、VS Code 擴充讀同一份設定；用 <code>claude plugin install</code> 裝的外掛留在本機，<strong>不會加到 claude.ai 帳號</strong>。所以帳號層的清單沒看到不代表沒裝好（側欄頁面是否列出本機外掛，文件沒寫）。</li>
+<li>裝好後開新對話，或在既有對話執行 <code>/reload-plugins</code> 才會載入。</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>指令</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/custom-theme</code></td>
+<td>顯示主題卡片，可預覽</td>
+</tr>
+<tr>
+<td><code>/custom-theme list</code></td>
+<td>列出主題名稱</td>
+</tr>
+<tr>
+<td><code>/custom-theme &lt;名稱&gt;</code>（加 <code>session</code> 只套用目前對話）</td>
+<td>套用主題</td>
+</tr>
+<tr>
+<td><code>/custom-theme off</code></td>
+<td>清除</td>
+</tr>
+<tr>
+<td><code>/fireworks auto off</code></td>
+<td>關掉 Claude 說出「merged」時的煙火</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>本機安裝的外掛，雲端對話讀不到；WSL 對話不支援外掛。</li>
+<li>聲音預設關閉，只有 Koi Pond、Falling Sand 有聲音。</li>
+<li>移除：<strong>Manage plugins</strong> 停用或解除安裝；顏色殘留時在 Settings 搜尋 <code>code appearance</code> → <strong>Remove colors</strong>。</li>
+<li>mod 會在電腦上執行程式，安裝前先看發布者。</li>
+<li>版本需求：官方 mods 文件寫主題顏色、訊息樣式與聲音需要 Code 分頁 2.1.329 以上（這台桌面版引擎是 2.1.330；終端機版的更新見<a href="../../../notes/claude/Claude-Code-%E7%B5%82%E7%AB%AF%E6%A9%9F%E7%89%88%E6%9B%B4%E6%96%B0-%E8%87%AA%E5%8B%95%E6%9B%B4%E6%96%B0%E8%88%87%E6%9B%B4%E6%96%B0%E7%B4%80%E9%8C%84%E6%AC%84%E4%BD%8D/" rel="noopener">另一份筆記</a>）。</li>
+</ul>
+<h3>詳情頁顯示「不明的開發者」（2026-12-01 查證）</h3>
+<p>從桌面版側欄「外掛程式」打開 <code>theme-examples</code>，名稱下方顯示「不明的開發者」（使用者截圖），查到它就是 Anthropic 官方那一份。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>查的地方</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本機市集副本的 <code>plugin.json</code>、<code>marketplace.json</code>（0.6.0）</td>
+<td>作者是 <code>Anthropic</code>；市集來源是 GitHub <code>anthropics/claude-plugins-official</code></td>
+</tr>
+<tr>
+<td>市集副本的 README</td>
+<td><code>/plugins</code> 資料夾是 Anthropic 開發維護的外掛；<code>theme-examples</code> 在這個資料夾</td>
+</tr>
+<tr>
+<td>本機目錄快取 <code>plugin-directory-cache-v2.json</code>（2026-11-30 抓取）</td>
+<td>同名只有 1 筆，指向上面的 repo 與 <code>plugins/theme-examples</code>；<strong>沒有 <code>publisher</code> 欄位</strong></td>
+</tr>
+<tr>
+<td><a href="https://claude.com/marketplace/plugins/theme-examples" rel="noopener">claude.com 外掛頁面</a></td>
+<td>有「Anthropic verified」標記（其他公司的外掛也有，代表審核過，不代表作者）</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>截圖裡的英文說明和目錄快取那一筆的文字相同。</li>
+<li>目錄快取 3789 筆只有 38 筆有 <code>publisher</code>；官方 repo 的 54 筆只有 1 筆有（<code>Claude for Manufacturing</code>），<code>frontend-design</code>、<code>skill-creator</code>、<code>hookify</code> 也沒有。</li>
+<li><strong>對照 <code>frontend-design</code> 詳情頁（使用者截圖）</strong>：顯示 Claude 圖示、<code>anthropics/claude-plugins-official</code>、「總覽／檔案」分頁、Skills 清單和「新增」按鈕。<code>theme-examples</code> 的截圖是插頭圖示、「不明的開發者」、只有說明文字。</li>
+<li><strong>一度推論缺 <code>publisher</code> 欄位造成，已被推翻</strong>：<code>frontend-design</code> 的目錄快取同樣沒有 <code>publisher</code>。</li>
+<li>兩筆快取資料的差別（名稱、版本等以外）：<code>surfaces</code>（適用介面）一個只有 <code>claude_code</code>，另一個是 <code>claude_code</code>、<code>cowork</code>、<code>claude_ai</code>；<code>reviewed_commit</code> 也不同。</li>
+<li><strong>第二個推測（只支援 <code>claude_code</code> 就不載入完整資料）也被推翻</strong>：同樣只支援 <code>claude_code</code> 的 <code>typescript-lsp</code>，在側欄「外掛程式」詳情頁正常顯示來源 repo、分頁和「新增」按鈕（使用者截圖）。</li>
+<li><strong>原因目前不明。</strong> 官方安裝外掛文件沒提到「不明的開發者」；桌面版紀錄檔搜尋 <code>theme-examples</code> 沒有結果。</li>
+<li>判斷來源比看這行字可靠的方式：看市集是不是 <code>claude-plugins-official</code>、來源 repo 是不是 <code>anthropics/…</code>、路徑是 <code>plugins/</code> 還是 <code>external_plugins/</code>（後者含第三方）。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>session rail</td>
+<td>對話狀態面板</td>
+<td>桌面版右側的卡片面板，顯示環境、context 用量、connector、產出檔案。</td>
+</tr>
+<tr>
+<td>context window</td>
+<td>對話容納量</td>
+<td>模型一次能「記得」的內容上限，影片提到新模型為 100 萬 token（約四本哈利波特的長度）。側邊欄「已使用 N%」指的是這個對話目前放了多少，不是額度。</td>
+</tr>
+<tr>
+<td>System tools</td>
+<td>內建工具說明</td>
+<td>Claude Code 內建工具（Read、Edit、Bash 等）的名稱與用法說明，每個新對話一開始就占著 context，是固定成本。</td>
+</tr>
+<tr>
+<td>MCP tools</td>
+<td>外接工具說明</td>
+<td>外接功能（MCP server 提供的工具）的名稱與用法說明，也占 context；不用的可以在連接器或 MCP 設定關掉。</td>
+</tr>
+<tr>
+<td>nested session</td>
+<td>巢狀 session</td>
+<td>一個 session 啟動的子 session，是側邊欄裡真正的對話，可以點進去互動；跑在你的電腦上。</td>
+</tr>
+<tr>
+<td>sub-agent</td>
+<td>子代理</td>
+<td>主 session 單向派出去做一件事的幫手，只回傳結果，不能中途對話。</td>
+</tr>
+<tr>
+<td>master session</td>
+<td>主控 session</td>
+<td>被指定來統整、指揮其他 session 的那一個對話，能看最近 20 個 session。</td>
+</tr>
+<tr>
+<td>Claude Code Projects</td>
+<td>Claude Code 專案</td>
+<td>雲端執行的多對話專案，有共用記憶與總覽頁；影片說目前是 beta，僅 Pro、Max。</td>
+</tr>
+<tr>
+<td>side chat</td>
+<td>旁支對話</td>
+<td>從主對話分出去、能讀主對話內容的保存式對話（<code>/btw</code>），問進度不打斷主任務。</td>
+</tr>
+<tr>
+<td>split view</td>
+<td>分割檢視</td>
+<td>同一畫面並排多個對話。</td>
+</tr>
+<tr>
+<td>artifact</td>
+<td>共編成品</td>
+<td>你和 Claude 在同一畫布編輯的文件、簡報、設計、儀表板或動畫，可發布連結。</td>
+</tr>
+<tr>
+<td>AI-powered artifact</td>
+<td>內建 AI 的成品</td>
+<td>在設定開啟後，artifact 內可以嵌入 Claude，例如 dashboard 上的問答框。</td>
+</tr>
+<tr>
+<td>mod</td>
+<td>模組外掛</td>
+<td>改變桌面 app 外觀或行為的小外掛，用描述就能生成（技術差別見<a href="../../../notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">相關筆記</a>）。</td>
+</tr>
+<tr>
+<td>prompt cache</td>
+<td>提示詞快取</td>
+<td>對話中暫存已讀過的內容，下一則訊息不必全價重讀；影片說閒置超過一小時會變冷。</td>
+</tr>
+<tr>
+<td><code>/advisor</code></td>
+<td>顧問模式</td>
+<td>平常用便宜模型，遇到關鍵決策才呼叫更強的模型。</td>
+</tr>
+<tr>
+<td><code>/skill-doctor</code></td>
+<td>skill 健檢</td>
+<td>顯示每個 skill 占用多少 context 與使用頻率。</td>
+</tr>
+<tr>
+<td><code>/rewind</code></td>
+<td>回溯</td>
+<td>回到對話較早的點，快速鍵是 Esc 兩下。</td>
+</tr>
+<tr>
+<td><code>/recap</code></td>
+<td>一行回顧</td>
+<td>用一行摘要對話進度。</td>
+</tr>
+<tr>
+<td><code>/btw</code></td>
+<td>順帶一問</td>
+<td>開 side chat 的指令。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart TD
+  M["主 session / master session"]
+  M --&gt;|"啟動，跑在你的電腦"| N1["nested session：業務頁"]
+  M --&gt;|"啟動，跑在你的電腦"| N2["nested session：Email"]
+  M -.-&gt;|"單向派工，只回結果"| S["sub-agent"]
+  M --&gt;|"旁問，不打斷"| B["side chat（可讀主對話）"]
+  P["Claude Code Projects（雲端，關機照跑）"] --&gt; P1["專案共用記憶＋總覽頁"]
+</code></pre>
+<p><em>圖說：</em> 實線代表「你可以點進去直接互動」的對話；虛線的 sub-agent 只能等結果。Nested session 在你的電腦上跑（電腦睡著就停）；Projects 在雲端，關機照跑，但業務檔案會上傳。這張圖是依影片說法整理的示意圖。</p>
+<p><strong>怎麼選（影片的經驗法則）</strong>：工作需要用到你電腦上的檔案與工具，或偏好在本機做 → nested sessions；大型長期工作、想離開電腦也繼續跑 → Projects。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>影片說法未查證</strong>：Projects 的方案限制、Design 站台關閉日期、<code>/advisor</code> 能呼叫哪些模型、<code>/skill-doctor</code> 等指令的細節，都是影片的說法。實際使用前以官方文件或自己的 app 為準；講者也有推銷自己的付費社群，「最重要」「必學」是講者的觀點。</li>
+<li><strong>「Claude 2.0」不是正式版本名</strong>：影片說是 Anthropic 一位工程師對這波更新的暱稱。</li>
+<li><strong>（補充，非來源內容）對照自己的環境</strong>：這個 Code 分頁已經看得到 nested sessions（由主對話啟動新對話）、split view、Remote Control 等功能；<code>explanatory-zh</code> 外掛和 <code>plugin-authoring</code> skill 屬於 mod／plugin 這一類，細節見 <a href="../../../notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">Plugin、Hook、Skill 與 Connector 的差別</a>；Remote Control 見<a href="../../../notes/claude/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6/" rel="noopener">這份筆記</a>。</li>
+<li><strong>（補充，非來源內容）<code>/skill-doctor</code> 在桌面版 Code 分頁實測不能用</strong>（2026-11-02）：輸入後只顯示「Skill usage reports are not available on this connection.」。原因沒有官方說明；推測是這個指令要的使用報表資料，桌面版這種連線方式沒有提供。替代做法：用 <code>~/.claude.json</code> 的 <code>skillUsage</code>、<code>pluginUsage</code> 計數器加上 <code>~/.claude/projects/</code> 的對話紀錄自己統計，<code>/doctor</code> 的流程就是這樣做的。</li>
+<li><strong>（補充，非來源內容）可以試的省 token 做法</strong>：用 <code>/skill-doctor</code>、<code>/doctor</code> 看哪些 skill、記憶檔占 context；對話超過一小時沒動、又要續聊時，先 <code>/recap</code> 或開新對話，比直接接著聊省用量。</li>
+<li><strong>（補充，非來源內容）狀態列的「快取 熱 剩60分」是 mod 自己算的本機估算</strong>（2026-11-02 實測讀原始碼）：使用者電腦上的 mod <code>usage-band</code>（<code>C:\Users\&lt;user&gt;\.claude\mods\usage-band\hooks\register.tsx</code>）把有效時間寫死成常數 <code>CACHE_TTL_MIN = 60</code>，用「60 分鐘 − 距離主對話最後一次送出請求的閒置時間」顯示「熱 剩 N 分」，歸零後顯示「冷」。它不是伺服器回報的數字；若實際 TTL 不是 60 分鐘就會不準。它只追蹤這個 session 的主對話，子代理與被中斷的回合不計，所以看不出跨對話共用的情況。同一條列的「5小時」「7天」是用量額度、「今日／累計」是估價，不是快取資訊。</li>
+<li><strong>（補充，非來源內容）對話壓縮後 <code>usage-band</code> 的 context 欄位</strong>（2026-12-13 讀 mod 原始碼與引擎型別說明 <code>claude-code/index.d.ts</code>，<strong>未實際壓縮測試</strong>）：
+<ul>
+<li>引擎在剛壓縮完、下一次回應之前不提供 <code>context.tokens</code> 與 <code>percent</code>，mod 這時若重新讀取會顯示「context —」。</li>
+<li>mod 只在 <code>session.start</code>、<code>session.measure</code>、<code>turn.complete</code> 重新讀取；手動 <code>/compact</code> 後是否觸發不確定，沒觸發的話會暫時停在壓縮前的數字，到下一次回應才更新。</li>
+<li>mod 沒有掛 <code>session.compact</code> 事件，所以不會提示「已壓縮」；要提示得另外加。</li>
+<li>百分比的分母是模型的 context window；自動壓縮用的視窗可能較小，所以不到 100% 就可能壓縮。</li>
+<li>App 本身的壓縮提示長什麼樣，<a href="https://code.claude.com/docs/en/context-window" rel="noopener">context window 文件</a>沒有描述（桌面版文件未讀完），未查證。</li>
+</ul>
+</li>
+<li><strong>（補充，非來源內容）mod 最小測試</strong>（2026-11-02）：請 Claude 寫 mod 時，第一次寫檔後 App 會問是否開啟「Claude 在這個 session 寫的 mod」，選開啟才會在該回合結束時載入；測試 mod <code>mod-smoke-test</code> 放在 <code>~/.claude/dev-mods/&lt;session id&gt;/</code>，一個 mod 由 <code>plugin.json</code>、<code>hooks/hooks.json</code>、<code>hooks/register.ts</code> 三個檔組成，以 <code>claude plugin validate</code> 檢查。實測 toast、斜線指令、<code>tool.call</code> 鉤子加狀態列三種機制都能用。</li>
+<li><strong>對話太長的老問題</strong>：影片的 prompt cache 與 context 卡片，和<a href="../../../notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D/" rel="noopener">對話壓縮</a>是同一件事的兩面：越長越貴、越容易被摘要掉細節。</li>
+</ul>
+<h2>原文對照</h2>
+<blockquote>
+<p>"a session can start its own sessions"
+一個 session 可以啟動自己的子 session。</p>
+</blockquote>
+<blockquote>
+<p>"Claude Motion makes animated videos with code instead of a video model"
+Claude Motion 用程式碼而不是影片模型做動畫影片。</p>
+</blockquote>
+<blockquote>
+<p>"after an hour, that prompt cache goes cold"
+一小時後，prompt cache 就冷掉了。</p>
+</blockquote>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6/" rel="noopener">Claude Code Remote Control：從外面用家裡電腦</a>：session rail 裡的 Remote Control 開關</li>
+<li><a href="../../../notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">Plugin、Hook、Skill 與 Connector 的差別</a>：mod 和一般 plugin 的差別</li>
+<li><a href="../../../notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D/" rel="noopener">Claude Skill 載入與可見範圍</a>：skill 與 context 的關係、對話壓縮</li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%AC%8A%E9%99%90%E8%A6%8F%E5%89%87-deny-ask-%E8%88%87%E8%87%AA%E5%8B%95%E6%A8%A1%E5%BC%8F/" rel="noopener">Claude Code 權限規則：deny、ask 與自動模式</a>：新 session 的權限模式</li>
+<li><a href="../../../notes/claude/Claude-Code-%E7%B5%82%E7%AB%AF%E6%A9%9F%E7%89%88%E6%9B%B4%E6%96%B0-%E8%87%AA%E5%8B%95%E6%9B%B4%E6%96%B0%E8%88%87%E6%9B%B4%E6%96%B0%E7%B4%80%E9%8C%84%E6%AC%84%E4%BD%8D/" rel="noopener">Claude Code 終端機版更新：自動更新與 Last update attempt 欄位</a>：終端機版與桌面版引擎分開更新</li>
+<li><a href="../../../notes/claude/Claude-Projects-%E8%88%87-Claude-Code-%E5%B0%88%E6%A1%88%E9%96%8B%E7%99%BC%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">Claude Projects 與 Claude Code 專案開發的差別</a>：新版 Projects 依官方文件的整理（方案已不只 Pro、Max）</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-02：建立（來源：YouTube 影片字幕與 Claude 對話（標題未公開））</li>
+<li>2026-11-02：補 <code>/skill-doctor</code> 在桌面版不能用的實測與替代做法（來源：同一對話）</li>
+<li>2026-11-02：補「Nested sessions 怎麼用」，對照官方桌面版文件（Start 卡片、跨 session 溝通、20 個上限），並標出未查證處（來源：Claude 對話（標題未公開））</li>
+<li>2026-11-02：補 nested sessions 實測結果（兩個唯讀子 session，確認父子關係與自動回報）</li>
+<li>2026-11-02：補 <code>detached</code> 欄位的意思（依工具說明，未實測）</li>
+<li>2026-11-20：補 mods 顯示範圍實測並更正（本機 session 才顯示，已有同名正式安裝的 usage-band）（來源：Claude Code 對話（標題未公開））</li>
+<li>2026-11-02：補快取範圍的機制說明、狀態列「快取 熱 剩N分」的算法（讀 <code>usage-band</code> 原始碼）、mod 最小測試（來源：Claude 對話（標題未公開））</li>
+<li>2026-11-02：補「一之三、用主控 session 掃描對話進度，以及用量與 context 的看法」（掃描 20 個對話的實測與限制、context window 與額度的差別、System tools 與 MCP tools、可關閉的設定；來源：Claude 對話（標題未公開））</li>
+<li>2026-12-01：補「在桌面版安裝 mod 外掛：以 theme-examples 為例」（尚未實測；來源：Claude 對話（標題未公開））</li>
+<li>2026-12-01：補「詳情頁顯示『不明的開發者』」的查證（來源：Claude 對話（標題未公開）、本機市集資料、官方頁面）</li>
+<li>2026-12-01：補指令安裝實測與「清單看不到」的判斷方式（來源：同一對話、官方安裝外掛文件）</li>
+<li>2026-12-01：更正「送出訊息主題就會出現」，改為要先套用主題；補實測成功（來源：同一對話、外掛 README）</li>
+<li>2026-12-07：相關筆記加上「Claude Projects 與 Claude Code 專案開發的差別」</li>
+<li>2026-12-13：補「用量在哪裡看」（官方桌面版文件、GitHub issue 102094；面板缺 Context 卡的原因未查到）</li>
+<li>2026-12-13：補對話壓縮後 <code>usage-band</code> context 欄位的行為（讀原始碼與型別說明，未實測）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-%E6%A1%8C%E9%9D%A2%E7%89%88-11-%E9%A0%85%E6%9B%B4%E6%96%B0-session-%E7%AE%A1%E7%90%86-Artifacts-%E8%88%87-Mods.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

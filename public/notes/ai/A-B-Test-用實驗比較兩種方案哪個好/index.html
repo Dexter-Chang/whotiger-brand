@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A/B Test：用實驗比較兩種方案哪個好｜WhoTiger</title>
+<meta name="description" content="A/B Test（A/B 測試，又稱分組測試、對照實驗）是把使用者隨機分成兩組，分別給 A、B 兩個版本，用實際數據加上統計檢定決定哪個比較好，而不是靠猜。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
+<h1>A/B Test：用實驗比較兩種方案哪個好</h1>
+<div class="meta">AI・建立 2026-11-04・更新 2026-11-28</div>
+<div class="tags"><span>#ab-test</span><span>#實驗設計</span><span>#統計</span><span>#ai-agent</span><span>#benchmark</span></div>
+<div class="summary">A/B Test（A/B 測試，又稱分組測試、對照實驗）是把使用者隨機分成兩組，分別給 A、B 兩個版本，用實際數據加上統計檢定決定哪個比較好，而不是靠猜。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<ul>
+<li>這份是使用者貼上的一段 ChatGPT 回答，不是查證過的文獻；標「（補充，非來源內容）」的段落是我另外加的，其中算例已用 Python 實際計算驗證，但重要決策前仍建議再用統計工具或資料科學資料複核。</li>
+<li>範例中的點擊數是原文的「示範數據」，不是真實實驗。</li>
+</ul>
+<h2>核心觀念</h2>
+<h3>1. 它在做什麼</h3>
+<p>不靠猜哪個方案好，而是讓真實使用者分別體驗不同版本，再用數據決定。關鍵是<strong>隨機分配</strong>：A、B 兩組的人要是隨機分的，兩組才有可比性，差異才能歸因於「版本不同」，而不是「人不同」。</p>
+<h3>2. 原文的例子：註冊按鈕</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>版本 A（原版）</th>
+<th>版本 B（新版）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>按鈕文字</td>
+<td>立即註冊</td>
+<td>免費開始使用</td>
+</tr>
+<tr>
+<td>看到的人</td>
+<td>1,000</td>
+<td>1,000</td>
+</tr>
+<tr>
+<td>點擊人數</td>
+<td>80</td>
+<td>120</td>
+</tr>
+<tr>
+<td>點擊率</td>
+<td>8%</td>
+<td>12%</td>
+</tr>
+</tbody>
+</table></div>
+<p>B 的<strong>相對</strong>提升是 50%（4 個百分點 ÷ 8%）；<strong>絕對</strong>提升是 4 個百分點。原文特別提醒：這只是示範數據，還要做統計檢定才能確定差異可不可靠。</p>
+<h3>3. 進行步驟</h3>
+<pre><code class="language-mermaid">flowchart LR
+  A[設定目標&lt;br&gt;註冊率/購買率/點擊率] --&gt; B[設計 A 原版與 B 修改版]
+  B --&gt; C[隨機分配使用者&lt;br&gt;例如各 50%]
+  C --&gt; D[蒐集實際行為數據]
+  D --&gt; E[統計分析&lt;br&gt;差異是真的還是隨機波動]
+  E --&gt; F{B 確實較好?}
+  F -- 是 --&gt; G[考慮全面採用 B]
+  F -- 否 --&gt; H[維持 A 或再設計新版本]
+</code></pre>
+<p><em>圖說：</em> 依原文六個步驟畫成的流程。第 5 步「統計分析」是 A/B Test 和「隨便各試一次」的分界；最後的「否」分支是我補上的（補充，非來源內容）。</p>
+<h3>4. 可以用在哪裡</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>領域</th>
+<th>測試內容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網站開發</td>
+<td>不同首頁、按鈕或版面</td>
+</tr>
+<tr>
+<td>電商</td>
+<td>商品價格、購買流程</td>
+</tr>
+<tr>
+<td>APP 開發</td>
+<td>功能設計、操作介面</td>
+</tr>
+<tr>
+<td>AI 系統</td>
+<td>不同 Prompt、模型或 Agent 工作流程</td>
+</tr>
+<tr>
+<td>Email 行銷</td>
+<td>不同標題、內文、寄送時間</td>
+</tr>
+<tr>
+<td>API／後端</td>
+<td>不同演算法或推薦策略</td>
+</tr>
+</tbody>
+</table></div>
+<h3>5. 用在 AI 軟體工程</h3>
+<p>原文的例子：比較兩種 AI Agent 的程式開發能力。</p>
+<ul>
+<li>A 組：單一 AI Agent 自行完成開發。</li>
+<li>B 組：多個 AI Agent 分工開發、審查、測試。</li>
+</ul>
+<p>把相同難度的任務隨機分給兩組，比較：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>指標</th>
+<th>比較什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>任務成功率</td>
+<td>哪個更能完成任務</td>
+</tr>
+<tr>
+<td>測試通過率</td>
+<td>程式品質</td>
+</tr>
+<tr>
+<td>Token 消耗</td>
+<td>成本</td>
+</tr>
+<tr>
+<td>執行時間</td>
+<td>效率</td>
+</tr>
+<tr>
+<td>Bug 數量</td>
+<td>可靠性</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>重要提醒：</strong> A/B Test 不是把 A、B 各跑一次就算。必須控制其他變因、取得足夠樣本，才能避免誤判。</p>
+<h3>6. 和 Benchmark 的差別</h3>
+<ul>
+<li><strong>Benchmark（基準測試）</strong>：在標準條件下衡量性能，回答「這個東西有多強」。</li>
+<li><strong>A/B Test</strong>：比較不同方案造成的效果差異，回答「換成 B 會不會比 A 好」。</li>
+</ul>
+<h2>補充資料（補充，非來源內容）</h2>
+<h3>1. 把原文的例子做一次統計檢定</h3>
+<p>原文說「尚須統計檢定」，這裡實際算一次（雙比例 z 檢定，兩組各 1,000 人，80 對 120）：</p>
+<ul>
+<li>合併點擊率 = (80+120) ÷ 2,000 = 10%</li>
+<li>標準誤 = √(0.10 × 0.90 × (1/1000 + 1/1000)) ≈ 0.0134</li>
+<li>z = (0.12 − 0.08) ÷ 0.0134 ≈ <strong>2.98</strong></li>
+<li>雙尾 p 值 ≈ <strong>0.003</strong>，小於常用門檻 0.05</li>
+</ul>
+<p>白話：如果 A、B 其實沒有差別，只因隨機波動就看到這麼大的落差，機率約 0.3%，所以這個差異大概不是巧合。同樣的 8% 對 12%，如果每組只有 100 人（8 人對 12 人），就檢定不出來（p 約 0.35），這就是「樣本要夠」的意思。</p>
+<h3>2. 樣本要多少才夠</h3>
+<p>粗估口訣（Lehr 經驗法則，α=0.05、檢定力 80%）：每組人數 ≈ 16 × p(1−p) ÷ δ²，其中 p 是基準比率，δ 是想偵測的最小差異。</p>
+<ul>
+<li>基準 10%、想偵測 4 個百分點：16 × 0.09 ÷ 0.0016 ≈ <strong>900 人／組</strong>。</li>
+<li>想偵測的差異減半（2 個百分點），需要的人數變 <strong>4 倍</strong>。差異越小越燒樣本。</li>
+</ul>
+<h3>3. 常見的誤判陷阱</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>陷阱</th>
+<th>白話</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>偷看結果就停（peeking）</td>
+<td>每天看、一顯著就收工，會大幅增加「假陽性」。要先決定樣本數或時間，跑完再判斷。</td>
+</tr>
+<tr>
+<td>同時比太多指標或版本</td>
+<td>比 20 個指標，光靠運氣就可能有一個顯著。主要指標要事先指定。</td>
+</tr>
+<tr>
+<td>分組不均（SRM，Sample Ratio Mismatch）</td>
+<td>說好 50/50 結果是 55/45，通常代表分流或記錄有 bug，結果不可信。</td>
+</tr>
+<tr>
+<td>時間太短</td>
+<td>使用者行為有週期（週末與平日不同），至少涵蓋完整週期。</td>
+</tr>
+<tr>
+<td>新奇效應</td>
+<td>新版一開始因為「新」而被多點，之後回落。</td>
+</tr>
+<tr>
+<td>只看統計顯著，不看實際大小</td>
+<td>樣本夠大時，0.1% 的差異也會顯著，但可能不值得上線。</td>
+</tr>
+</tbody>
+</table></div>
+<p>做 A/A 測試（兩組都給原版）可以驗證分流與統計流程有沒有問題：理想上看不到顯著差異。</p>
+<h3>4. 用在 AI Agent 比較時要多留意</h3>
+<ul>
+<li><strong>AI 輸出有隨機性</strong>：同一題同一個 Agent 跑兩次結果可能不同，所以每題要重複跑多次，不能只跑一次。</li>
+<li><strong>配對設計</strong>：這裡不像網站用戶「各看一個版本」，通常是<strong>同一批任務兩個方案都跑</strong>，再逐題比較，比「隨機分兩批不同任務」更省樣本、更準。</li>
+<li><strong>任務要夠多、難度要有代表性</strong>：只挑簡單題或只挑自己熟的題，結論無法推廣。</li>
+<li><strong>公平的條件</strong>：同樣的模型版本、時間限制、工具權限、token 預算；否則差異可能來自條件而非方案本身。</li>
+<li><strong>成功率這類 0／1 結果</strong>可用上面的比例檢定（成對時用 McNemar 檢定）；Token、時間這類連續數值常有極端值，看中位數或用 bootstrap 較穩。</li>
+<li>本知識庫相關：<a href="../../../notes/ai/Agent-Harness-%E6%A8%A1%E5%9E%8B%E5%A4%96%E9%9D%A2%E9%82%A3%E5%B1%A4%E8%BB%9F%E9%AB%94%E6%9C%83%E4%B8%8D%E6%9C%83%E6%B6%88%E5%A4%B1/" rel="noopener">Agent Harness 筆記</a>提到基準測試不等於實際工作，也提過自己可以挑固定小任務在不同工具各跑一次比較；那個做法若要更可靠，就是這裡說的「多題、重複、控制條件」。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A/B Test</td>
+<td>A/B 測試（分組測試、對照實驗）</td>
+<td>隨機把使用者分成兩組，各用一個版本，比較數據差異。</td>
+</tr>
+<tr>
+<td>隨機分配（randomization）</td>
+<td>—</td>
+<td>用隨機方式決定誰用 A 或 B，讓兩組除了版本之外條件相近。</td>
+</tr>
+<tr>
+<td>統計顯著性（statistical significance）</td>
+<td>—</td>
+<td>觀察到的差異不太可能只是隨機波動造成。（補充，非來源內容）</td>
+</tr>
+<tr>
+<td>p 值（p-value）</td>
+<td>—</td>
+<td>假設兩版本其實沒差別，卻看到這麼大差異的機率；越小越不像巧合。（補充，非來源內容）</td>
+</tr>
+<tr>
+<td>相對提升（relative lift）</td>
+<td>—</td>
+<td>新版比原版高多少「比例」，例如 8% → 12% 是 +50%；和「絕對提升 4 個百分點」不同。</td>
+</tr>
+<tr>
+<td>A/A 測試</td>
+<td>—</td>
+<td>兩組都給同一版本，用來檢查分流與統計流程有沒有問題。（補充，非來源內容）</td>
+</tr>
+<tr>
+<td>SRM（Sample Ratio Mismatch）</td>
+<td>分組比例異常</td>
+<td>實際分組比例和設定不符，通常表示分流或記錄有 bug。（補充，非來源內容）</td>
+</tr>
+<tr>
+<td>Benchmark</td>
+<td>基準測試</td>
+<td>在標準條件下衡量性能的測驗，重點是「有多強」，不是兩方案的效果差。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li>這份來源是 ChatGPT 的回答，沒有附引用；基本觀念（隨機分組、統計檢定、控制變因、與 Benchmark 的差別）屬通用常識，可信度高，但要用來做重要決策時，樣本數與檢定方法請另行查證。</li>
+<li>原文最值得記住的一句：<strong>A/B Test 不是各跑一次</strong>，要控制變因、足夠樣本。</li>
+<li>若之後要比較 Claude Code 與 Codex、或單 Agent 與多 Agent 的實際效果，可以直接照「補充資料 4」設計：同一批任務、重複跑、同樣條件、事先決定指標。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/AI-%E8%A9%95%E5%AF%A9%E7%9A%84%E9%9A%94%E9%9B%A2%E8%88%87%E9%98%B2%E5%81%8F%E8%AA%A4-%E7%84%A1%E7%97%95%E5%B0%8D%E8%A9%B1VM%E8%88%87%E7%9B%B2%E8%A9%95/" rel="noopener">AI 評審的隔離與防偏誤：無痕對話、VM 與盲評</a>：同樣在處理比較要公平，那份講盲評與交叉審查</li>
+<li><a href="../../../notes/ai/Agent-Harness-%E6%A8%A1%E5%9E%8B%E5%A4%96%E9%9D%A2%E9%82%A3%E5%B1%A4%E8%BB%9F%E9%AB%94%E6%9C%83%E4%B8%8D%E6%9C%83%E6%B6%88%E5%A4%B1/" rel="noopener">Agent Harness：模型外面那層軟體會不會消失</a>：同樣討論基準測試與實際工作的落差，以及自己做小型比較的做法</li>
+<li><a href="../../../notes/ai/Claude-%E6%8C%87%E6%8F%AE-Codex-%E7%94%A8-codex-exec-%E5%81%9A%E5%94%AF%E8%AE%80%E6%B4%BE%E5%B7%A5/" rel="noopener">Claude 指揮 Codex：用 codex exec 做唯讀派工</a>：其中的「Claude 和 Codex 自動互審」影片只有體感、沒做 A/B 測試，可以用本筆記的方法驗證</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-04：建立（來源：使用者貼上的 ChatGPT 回答；並依使用者要求加入統計檢定算例、樣本數、常見陷阱與 AI Agent 比較的補充資料）</li>
+<li>2026-11-04：補上來源平台為 ChatGPT（對話名稱仍未註明）；算例以 Python 驗證無誤</li>
+<li>2026-11-28：加入相關筆記連結「AI 評審的隔離與防偏誤」</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/A-B-Test-%E7%94%A8%E5%AF%A6%E9%A9%97%E6%AF%94%E8%BC%83%E5%85%A9%E7%A8%AE%E6%96%B9%E6%A1%88%E5%93%AA%E5%80%8B%E5%A5%BD.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code 自動載入的 git 狀態與 includeGitInstructions｜WhoTiger</title>
+<meta name="description" content="Claude Code 在對話開始時會讀一份 git 狀態快照（分支、git status、最近的 commit）放進 context，所以 commit 訊息會被之後每個對話看到；設定 includeGitInstructions: false 或環境變數 CLAUDECODEDISABLEGITINSTRUCTIO">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>Claude Code 自動載入的 git 狀態與 includeGitInstructions</h1>
+<div class="meta">Claude・建立 2026-11-26・更新 2026-11-28</div>
+<div class="tags"><span>#claude-code</span><span>#git</span><span>#context</span><span>#settings</span><span>#隔離</span></div>
+<div class="summary">Claude Code 在對話開始時會讀一份 git 狀態快照（分支、<code>git status</code>、最近的 commit）放進 context，所以 commit 訊息會被之後每個對話看到；設定 <code>includeGitInstructions: false</code> 或環境變數 <code>CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS=1</code> 可以拿掉它。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Claude Code settings reference（<code>includeGitInstructions</code> 條目）</td>
+<td>2026-11-26</td>
+<td><a href="https://code.claude.com/docs/en/settings-reference#includegitinstructions" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Claude Code environment variables</td>
+<td>2026-11-26</td>
+<td><a href="https://code.claude.com/docs/en/env-vars" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>How Claude Code works（What Claude can access）</td>
+<td>2026-11-26</td>
+<td><a href="https://code.claude.com/docs/en/how-claude-code-works" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>官方文件內容以 Claude Code 2.1.309 當時的版本為準（2026-11-26 用 curl 取得原始 Markdown 核對）。</p>
+<h2>核心觀念</h2>
+<h3>Claude Code 自己加進 context 的兩樣 git 東西</h3>
+<p>官方說 Claude Code 會給模型兩項跟 git 有關的 context：</p>
+<ol>
+<li><strong>內建的 commit 與 PR 寫法指引</strong>：放在 Bash 工具的說明裡，教模型怎麼寫 commit、怎麼開 pull request。</li>
+<li><strong>git 狀態快照（git status snapshot）</strong>：內容是目前分支、主分支、<code>git status</code> 的輸出、最近的 commit。<strong>在對話開始時讀一次</strong>。</li>
+</ol>
+<p>重點是第 2 項：</p>
+<ul>
+<li>它是<strong>快照</strong>，對話開始那一刻的狀態，之後不會自動更新（官方寫「reads it when a conversation starts」）。</li>
+<li><strong>最近的 commit 包含 commit 訊息</strong>。在 〈研究專案〉 這次對話實際看到帶了 5 筆（官方沒寫幾筆，這是觀察，不是保證）。</li>
+<li>所以：在某個資料夾開 Claude Code，最近幾筆 commit 訊息會從第一則訊息起就在模型的 context 裡，<strong>不管你有沒有叫它看</strong>。</li>
+</ul>
+<h3>怎麼關掉</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>方式</th>
+<th>寫法</th>
+<th>範圍</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>設定檔</td>
+<td><code>"includeGitInstructions": false</code></td>
+<td>任何設定層級都可以寫（使用者、專案、本機），預設 <code>true</code></td>
+</tr>
+<tr>
+<td>環境變數</td>
+<td><code>CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS=1</code></td>
+<td>單一 session，<strong>優先於設定檔</strong></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>設成 <code>false</code> 會<strong>兩項一起拿掉</strong>（commit／PR 指引和快照），沒辦法只拿掉其中一項。</li>
+<li>官方提到的使用情境：你有自己的 git 工作流程 skill 時。</li>
+<li><strong>雲端 session 本來就不帶快照</strong>（官方寫在 <code>true</code> 的說明裡）。</li>
+<li>非互動模式（<code>claude -p</code>）或 Agent SDK 如果<strong>替換</strong>了 system prompt（<code>--system-prompt</code>、<code>--system-prompt-file</code>、自訂 <code>--agent</code>），即使設定是 <code>true</code> 也不會有快照；想保留就改用 <code>--append-system-prompt</code>。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>git status snapshot</td>
+<td>git 狀態快照</td>
+<td>Claude Code 在對話開始時讀一次的 git 狀態：分支、主分支、<code>git status</code>、最近 commit。</td>
+</tr>
+<tr>
+<td>includeGitInstructions</td>
+<td>（設定名稱）</td>
+<td>Claude Code 設定，<code>false</code> 時不帶入內建 commit／PR 指引與 git 狀態快照，預設 <code>true</code>。</td>
+</tr>
+<tr>
+<td>CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS</td>
+<td>（環境變數）</td>
+<td>設成 <code>1</code> 效果同上，只對單一 session，優先於設定檔。</td>
+</tr>
+<tr>
+<td>system prompt</td>
+<td>系統提示詞</td>
+<td>模型每次回答前先讀的固定指示；Claude Code 的完整內容官方沒有公開。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart LR
+  A[在資料夾開 Claude Code] --&gt; B{includeGitInstructions}
+  B -- true 預設 --&gt; C[讀 git 狀態快照&lt;br/&gt;分支、status、最近 commit 訊息]
+  B -- false 或環境變數=1 --&gt; D[不帶快照&lt;br/&gt;也不帶 commit/PR 指引]
+  C --&gt; E[模型第一則回覆前&lt;br/&gt;就看得到 commit 訊息]
+</code></pre>
+<p><em>圖說：</em> 預設情況下，commit 訊息會跟著快照進到每個新對話的 context。關掉設定之後兩項都不帶。雲端 session 與替換了 system prompt 的 <code>-p</code> 執行，即使是 <code>true</code> 也沒有快照（圖中省略）。</p>
+<h2>實際應用：〈研究專案〉 為什麼限制 commit 訊息（補充，非來源內容）</h2>
+<ul>
+<li>〈研究專案〉 的研究流程（匿名化、盲評、非起草者獨立查證）依賴「某些角色看不到某些內容」。</li>
+<li>如果 commit 訊息寫了研究結論、評分、哪個模型較好、匿名對照，之後在這個資料夾開的任何 Claude Code 對話都會一開始就看到，隔離就破了。</li>
+<li>git 歷史改不掉（<code>rebase</code> 等改寫指令在這個專案已禁止），所以只能<strong>事前預防</strong>。</li>
+<li>2026-11-26 使用者決定：研究期間 commit 訊息只寫編號，到 DR6 COMPLETE 才解除。</li>
+<li>防線分三層，強度不同：
+<ol>
+<li><strong>文字規則</strong>（主防線）：commit 訊息只寫類型、範圍、編號。</li>
+<li><strong>commit-msg hook</strong>：只能檢查格式，判斷不了語意；hook 可被 <code>--no-verify</code> 跳過，也不在 bundle 裡。</li>
+<li><strong><code>includeGitInstructions: false</code></strong>：讓 Claude Code 不帶快照。好處小（訊息本來就只寫編號），代價是少了分支與工作區狀態，也少了內建 commit 指引。</li>
+</ol>
+</li>
+</ul>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>快照不是即時狀態</strong>：對話中途有人 commit 或改檔，快照不會變；要知道現況就實際跑 <code>git status</code>。</li>
+<li><strong>官方沒寫最近 commit 的筆數</strong>，不要依賴「只會載入 5 筆」；往後版本可能改變。</li>
+<li>官方文件也說 Claude Code 的 system prompt 沒有公開，所以其他自動加入的內容只能看文件描述，不能完整核對。</li>
+<li>這個設定只管 Claude Code。Codex、使用者自己在終端機看 <code>git log</code>，都不受影響；隔離還是要靠「commit 訊息本來就不寫敏感內容」。</li>
+<li>查證過程：先請子代理讀官方頁，摘要與原文有落差（只拿到摘要）；最後用 <code>curl</code> 下載官方原始 Markdown 再 <code>grep</code> 條目，才拿到逐字原文。重要設定要對原文，不要只信摘要。</li>
+</ul>
+<h2>原文對照</h2>
+<blockquote>
+<p>"Your git state. Current branch, uncommitted changes, and recent commit history."
+你的 git 狀態：目前分支、尚未 commit 的變更、最近的 commit 歷史。（How Claude Code works）</p>
+</blockquote>
+<blockquote>
+<p>"Claude Code reads it when a conversation starts."
+Claude Code 在對話開始時讀取它（指 git 狀態快照）。（settings reference）</p>
+</blockquote>
+<blockquote>
+<p>"Cloud sessions never include the snapshot"
+雲端 session 永遠不帶這份快照。（settings reference）</p>
+</blockquote>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/AI-%E8%A9%95%E5%AF%A9%E7%9A%84%E9%9A%94%E9%9B%A2%E8%88%87%E9%98%B2%E5%81%8F%E8%AA%A4-%E7%84%A1%E7%97%95%E5%B0%8D%E8%A9%B1VM%E8%88%87%E7%9B%B2%E8%A9%95/" rel="noopener">AI 評審的隔離與防偏誤：無痕對話、VM 與盲評</a>：機器層之外，帳號層（connectors、同步 skill）也會帶內容進對話</li>
+<li><a href="../../../notes/claude/CLAUDE-md-%E7%9A%84-path-%E5%8C%AF%E5%85%A5-%E8%BC%89%E5%85%A5%E6%A9%9F%E5%88%B6%E8%88%87%E9%99%90%E5%88%B6/" rel="noopener">CLAUDE.md 的 @path 匯入：載入機制與限制</a>：另一種「每個對話都自動載入」的內容</li>
+<li><a href="../../../notes/claude/Claude-Code-%E6%AC%8A%E9%99%90%E8%A6%8F%E5%89%87-deny-ask-%E8%88%87%E8%87%AA%E5%8B%95%E6%A8%A1%E5%BC%8F/" rel="noopener">Claude Code 權限規則：deny、ask 與自動模式</a>：〈研究專案〉 的 git 指令 ask／deny 防線</li>
+<li><a href="../../../notes/git/Git-%E6%A0%B8%E5%BF%83%E8%A7%80%E5%BF%B5-%E5%BF%AB%E7%85%A7%E8%88%87%E4%B8%89%E7%A8%AE%E7%8B%80%E6%85%8B/" rel="noopener">Git 核心觀念：快照與三種狀態</a>：〈研究專案〉 納管 git 的背景</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-26：建立（來源：Claude Code 官方 settings reference、env-vars、How Claude Code works；Claude 對話（標題未公開））</li>
+<li>2026-11-28：加入相關筆記連結「AI 評審的隔離與防偏誤」</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Code-%E8%87%AA%E5%8B%95%E8%BC%89%E5%85%A5%E7%9A%84-git-%E7%8B%80%E6%85%8B%E8%88%87-includeGitInstructions.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

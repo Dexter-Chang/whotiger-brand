@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>副檔名 .gs 是什麼語言：Google Apps Script 與其他同名格式｜WhoTiger</title>
+<meta name="description" content="看到 .gs 檔，十之八九是 Google Apps Script（語法就是 JavaScript，跑在 Google 的伺服器上）；但 Gosu、Genie 等語言也用 .gs，要看檔案內容才能確定。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#javascript">JavaScript</a></div>
+<h1>副檔名 .gs 是什麼語言：Google Apps Script 與其他同名格式</h1>
+<div class="meta">JavaScript・建立 2026-12-07・更新 2026-12-08</div>
+<div class="tags"><span>#javascript</span><span>#google-apps-script</span><span>#gas</span><span>#clasp</span><span>#副檔名</span></div>
+<div class="summary">看到 <code>.gs</code> 檔，十之八九是 Google Apps Script（語法就是 JavaScript，跑在 Google 的伺服器上）；但 Gosu、Genie 等語言也用 <code>.gs</code>，要看檔案內容才能確定。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁（查證用）</td>
+<td>google/clasp README</td>
+<td>2026-12-07</td>
+<td><a href="https://github.com/google/clasp" rel="noopener">GitHub</a></td>
+</tr>
+<tr>
+<td>網頁（查證用）</td>
+<td>Apps Script 官方 clasp 指南</td>
+<td>2026-12-07</td>
+<td><a href="https://developers.google.com/apps-script/guides/clasp" rel="noopener">官方文件</a></td>
+</tr>
+<tr>
+<td>網頁（查證用）</td>
+<td>Gosu（Wikipedia）</td>
+<td>2026-12-07</td>
+<td><a href="https://en.wikipedia.org/wiki/Gosu_(programming_language)" rel="noopener">Wikipedia</a></td>
+</tr>
+<tr>
+<td>網頁（查證用）</td>
+<td>Genie 教學（Vala 官方文件）</td>
+<td>2026-12-07</td>
+<td><a href="https://docs.vala.dev/genie/" rel="noopener">docs.vala.dev</a></td>
+</tr>
+<tr>
+<td>網頁（查證用）</td>
+<td>glslang README</td>
+<td>2026-12-07</td>
+<td><a href="https://github.com/KhronosGroup/glslang" rel="noopener">GitHub</a></td>
+</tr>
+<tr>
+<td>網頁（查證用）</td>
+<td>Apps Script V8 執行環境</td>
+<td>2026-12-07</td>
+<td><a href="https://developers.google.com/apps-script/guides/v8-runtime" rel="noopener">官方文件</a></td>
+</tr>
+<tr>
+<td>網頁（查證用）</td>
+<td>Apps Script Properties 服務</td>
+<td>2026-12-07</td>
+<td><a href="https://developers.google.com/apps-script/guides/properties" rel="noopener">官方文件</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>主要內容來自使用者貼上的 Gemini 回覆；表中網頁是建立筆記時另外查證用的來源，查證後的更正寫在「心得與注意事項」。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>最常見：Google Apps Script（GAS）</h3>
+<ul>
+<li><strong>是什麼</strong>：Google 的雲端腳本平台，用來自動化或串接 Google Workspace 服務（試算表、文件、表單、Gmail、雲端硬碟、日曆等）。</li>
+<li><strong>語言</strong>：<code>.gs</code> 檔的內容<strong>就是 JavaScript</strong>，只是不在瀏覽器、也不在自己電腦上跑，而是在 <strong>Google 的伺服器</strong>上執行。</li>
+<li><strong>怎麼開發</strong>：
+<ul>
+<li>直接在瀏覽器的 Apps Script 線上編輯器寫（從試算表「擴充功能 → Apps Script」打開最常見）。</li>
+<li>或用官方命令列工具 <strong>clasp</strong> 把專案拉到本機，用 VS Code 等編輯器寫，再推回雲端。</li>
+</ul>
+</li>
+</ul>
+<h3>其他也用 <code>.gs</code> 的語言</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>語言</th>
+<th>是什麼</th>
+<th><code>.gs</code> 的角色</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gosu</td>
+<td>跑在 JVM（Java 虛擬機）上的靜態型別語言，由 Guidewire 開發，常見於保險業的 Guidewire 系統</td>
+<td><strong>類別（class）檔</strong>用 <code>.gs</code>；程式檔是 <code>.gsp</code>，另有 <code>.gsx</code>（擴充）、<code>.gst</code>（範本）</td>
+</tr>
+<tr>
+<td>Genie</td>
+<td>Vala 編譯器支援的另一種寫法，語法像 Python（用縮排分區塊），主要寫 GNOME 桌面程式</td>
+<td>Genie 原始碼<strong>規定</strong>用 <code>.gs</code>，<code>valac hello.gs</code> 直接編譯；可和 Vala 的 <code>.vala</code> 混在同一專案</td>
+</tr>
+<tr>
+<td>GLSL</td>
+<td>OpenGL 的著色器（shader）語言，3D 繪圖用</td>
+<td><strong>不是標準用法</strong>：官方參考編譯器 glslang 認的幾何著色器副檔名是 <code>.geom</code>，<code>.gs</code> 只是少數專案自訂的習慣</td>
+</tr>
+</tbody>
+</table></div>
+<p>副檔名資料庫還列了一些現在很少見的格式：<a href="https://fileinfo.com/extension/gs" rel="noopener">fileinfo.com</a> 列了 GemStone 文件、Geosoft montaj（地球物理軟體）腳本；<a href="https://www.file-extensions.org/gs-file-extension" rel="noopener">file-extensions.org</a> 另外列了 Gofer（早期與 Haskell 相關、已停止發展的直譯器）原始碼與 eXplorist GPS 航點檔。這兩個都是第三方網站，不是官方來源。</p>
+<h3>怎麼判斷手上的 <code>.gs</code> 是哪一種（補充，非來源內容）</h3>
+<p>看來源和內容最快：</p>
+<ul>
+<li><strong>從 Google 雲端、試算表、clasp 專案來的</strong> → Apps Script。內容常見 <code>SpreadsheetApp</code>、<code>GmailApp</code>、<code>DriveApp</code>、<code>UrlFetchApp</code>，或 <code>onOpen()</code>、<code>doGet()</code> 這類觸發函式。</li>
+<li><strong>有大括號、<code>package</code>、<code>uses java.…</code>、<code>var x : String</code></strong> → Gosu。</li>
+<li><strong>沒有大括號、靠縮排，有 <code>init</code> 進入點</strong> → Genie。</li>
+<li><strong>開頭有 <code>#version</code>、<code>layout(...) in;</code>、<code>EmitVertex()</code></strong> → GLSL 幾何著色器。</li>
+</ul>
+<pre><code class="language-mermaid">flowchart TD
+  A[拿到一個 .gs 檔] --&gt; B{從 Google 試算表&lt;br&gt;或 clasp 專案來的?}
+  B -- 是 --&gt; GAS[Google Apps Script&lt;br&gt;JavaScript]
+  B -- 不確定 --&gt; C{內容有 SpreadsheetApp&lt;br&gt;GmailApp 等?}
+  C -- 有 --&gt; GAS
+  C -- 沒有 --&gt; D{開頭有 #version&lt;br&gt;或 EmitVertex?}
+  D -- 有 --&gt; GLSL[GLSL 幾何著色器]
+  D -- 沒有 --&gt; E{靠縮排分區塊&lt;br&gt;有 init?}
+  E -- 是 --&gt; GENIE[Genie]
+  E -- 否, 有大括號與 uses java --&gt; GOSU[Gosu]
+</code></pre>
+<p><em>圖說：</em> 判斷 <code>.gs</code> 檔是哪種語言的順序：先看來源，再看內容裡的特徵字。整張圖是筆記補充的整理，不是 AI 回覆或官方文件的內容。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Google Apps Script（GAS）</td>
+<td>Google 應用程式指令碼</td>
+<td>Google 的雲端腳本平台，用 JavaScript 自動化 Google 試算表、Gmail 等服務，檔案副檔名 <code>.gs</code>。</td>
+</tr>
+<tr>
+<td>clasp</td>
+<td>Apps Script 命令列工具</td>
+<td>Google 官方的 CLI，讓 Apps Script 專案能在本機用編輯器開發，再推回雲端。</td>
+</tr>
+<tr>
+<td>Gosu</td>
+<td>Gosu 語言</td>
+<td>Guidewire 開發、跑在 JVM 上的靜態型別語言；類別檔用 <code>.gs</code>。</td>
+</tr>
+<tr>
+<td>Genie</td>
+<td>Genie 語言</td>
+<td>Vala 編譯器支援的類 Python 寫法，原始碼副檔名規定為 <code>.gs</code>。</td>
+</tr>
+<tr>
+<td>GLSL（OpenGL Shading Language）</td>
+<td>OpenGL 著色器語言</td>
+<td>寫 GPU 著色器的語言；幾何著色器標準副檔名是 <code>.geom</code>，<code>.gs</code> 只是部分專案的習慣。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Apps Script 的 JavaScript 和一般 JavaScript 的差別（補充，非來源內容）</h2>
+<p>2026-12-07 對照官方文件 <a href="https://developers.google.com/apps-script/guides/v8-runtime" rel="noopener">V8 執行環境</a> 與 <a href="https://developers.google.com/apps-script/guides/properties" rel="noopener">Properties 服務</a> 查證：</p>
+<ul>
+<li><strong>執行環境是 V8</strong>（Chrome、Node.js 用的同一套引擎），可以用 <code>let</code>、<code>const</code>、箭頭函式、class 等新語法。</li>
+<li><strong>但它既不是瀏覽器、也不是 Node.js</strong>：官方明列沒有 <code>window</code>、<code>navigator</code>、Node 的 <code>process</code>，也沒有 <code>fetch</code>、<code>setTimeout</code>、<code>setInterval</code>。要做畫面得另寫 HTML 檔，由 HtmlService 提供（這句未查證）。</li>
+<li><strong>連外部網址用 <code>UrlFetchApp.fetch(url, params)</code></strong>，不是 <code>fetch()</code>。</li>
+<li><strong>不支援 ES 模組</strong>（<code>import</code>／<code>export</code>）：所有 <code>.gs</code> 檔共用同一個全域範圍。要用別人的程式碼，用 Apps Script 的「程式庫」（library）機制，或先打包成單一檔案。官方沒有直接提到 npm 或 <code>require</code>，但沒有 Node 環境，也就不能直接 <code>npm install</code> 來用。</li>
+<li><strong>金鑰可以放「指令碼屬性」</strong>（Script Properties），不要寫死在 <code>.gs</code> 裡。官方說指令碼屬性適合放整個應用程式共用的設定，舉的例子就是外部資料庫的帳號密碼；但它由<strong>這個腳本的所有使用者共用</strong>，官方頁也沒有另外給安全警告，所以只放這個專案自己的金鑰，並把金鑰權限開到最小。</li>
+</ul>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>AI 回覆裡需要更正或補充的地方</strong>（2026-12-07 查證）：
+<ul>
+<li>GLSL：AI 說「部分專案會以 <code>.gs</code> 代表幾何著色器」，這句本身沒錯，但容易誤會成慣例。官方參考編譯器 glslang 依副檔名判斷著色器種類，認的是 <code>.geom</code>，不是 <code>.gs</code>。</li>
+<li>Gosu：AI 沒講清楚 <code>.gs</code> 只是<strong>類別檔</strong>；Gosu 程式檔用 <code>.gsp</code>。</li>
+<li>Apps Script：「用 <code>.gs</code> 是為了和前端 <code>.js</code> 區隔」是 AI 的說法。查過 V8、總覽、Properties 三頁官方文件都沒有解釋副檔名的由來，官方只稱這些檔案為「script files」（未查證）。</li>
+<li>副檔名資料庫：建立筆記時寫成「fileinfo.com 列了 Gofer」，查證後 Gofer 其實只出現在 file-extensions.org，已改正。</li>
+</ul>
+</li>
+<li><strong>clasp 在本機預設存成 <code>.js</code></strong>（<a href="https://github.com/google/clasp" rel="noopener">clasp README</a> 查證）：<code>.clasp.json</code> 的 <code>scriptExtensions</code> 預設 <code>[".js", ".gs"]</code>，README 寫明「pull 時用清單裡第一個副檔名寫檔」，所以 <code>clasp pull</code> 下來預設是 <code>.js</code>。推回雲端後線上編輯器仍顯示 <code>.gs</code>（未查證）。舊設定 <code>fileExtension</code> 在 README 標為 deprecated，但沒寫由哪個取代。</li>
+<li><strong>clasp 3.x 的變化</strong>（同一份 README）：不再幫你把 TypeScript 轉成 JavaScript，要自己用 Rollup 之類的打包工具先轉；需要 Node.js 22 以上；README 也預告 clasp 預設的 OAuth 用戶端會在 2027-03-01 停用，之後登入方式可能要改。</li>
+<li>Gemini 的回覆沒附任何來源連結；上表的查證來源都是建立筆記時另外找的。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/javascript/Google-Apps-Script-%E4%B8%B2-Gemini-%E8%A1%A8%E5%96%AE%E9%80%81%E5%87%BA%E8%87%AA%E5%8B%95%E5%88%86%E9%A1%9E%E8%88%87%E5%AF%84%E4%BF%A1/" rel="noopener">Google Apps Script 串 Gemini：表單送出自動分類與寄信</a>：同一個 Apps Script 小案例的實際做法與實測結果</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-07：建立（來源：使用者貼上的 AI 回覆，平台與對話名稱未提供；另查證 clasp、Gosu、Genie、glslang 來源，更正 GLSL 與 Gosu 的說法）</li>
+<li>2026-12-07：補上來源平台（Gemini（標題未公開））；對照 Apps Script 官方文件與 clasp README 逐條查證，補 V8 限制（無 ES 模組、無 fetch／setTimeout）、指令碼屬性的共用範圍、clasp 3.x 變化，改正副檔名資料庫的出處</li>
+<li>2026-12-08：相關筆記加入「Google Apps Script 串 Gemini：表單送出自動分類與寄信」（來源：Claude 對話（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/javascript/%E5%89%AF%E6%AA%94%E5%90%8D-gs-%E6%98%AF%E4%BB%80%E9%BA%BC%E8%AA%9E%E8%A8%80-Google-Apps-Script-%E8%88%87%E5%85%B6%E4%BB%96%E5%90%8C%E5%90%8D%E6%A0%BC%E5%BC%8F.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

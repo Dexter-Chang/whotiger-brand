@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文件型專案健檢：狀態漂移與單一事實來源｜WhoTiger</title>
+<meta name="description" content="以文件為主的專案，文件就是它的「狀態」；同一個狀態寫在多處、更新頻率又不同，就一定會互相矛盾。解法是每個事實只留一個出處，其他地方用連結指過去，並用機械檢查定期核對。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#engineering">軟體工程</a></div>
+<h1>文件型專案健檢：狀態漂移與單一事實來源</h1>
+<div class="meta">軟體工程・建立 2026-11-17</div>
+<div class="tags"><span>#文件</span><span>#單一事實來源</span><span>#專案健檢</span><span>#規則分層</span><span>#git</span></div>
+<div class="summary">以文件為主的專案，文件就是它的「狀態」；同一個狀態寫在多處、更新頻率又不同，就一定會互相矛盾。解法是每個事實只留一個出處，其他地方用連結指過去，並用機械檢查定期核對。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
+<p>實例是對 <code>C:\Projects\&lt;project&gt;</code>（64 個檔案，幾乎全是 Markdown）做的唯讀掃描，完整報告在該專案的 該專案裡的掃描報告。</p>
+<h2>核心觀念</h2>
+<h3>文件就是狀態</h3>
+<p>這類專案沒有程式在跑，新對話（或新的 AI）接手時靠讀文件知道「現在做到哪、下一步是什麼」。文件寫錯的後果，和程式讀到過期的設定檔一樣：照著錯的狀態往下做。</p>
+<h3>狀態漂移是怎麼發生的</h3>
+<p>同一個事實寫在很多地方，而且各處的更新頻率不同。學習專案的例子：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>事實</th>
+<th>寫在哪些地方</th>
+<th>更新頻率</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>下一次要上什麼</td>
+<td><code>checkpoint.md</code>、進度地圖的「當前入口」段落</td>
+<td>每堂課／里程碑才更新</td>
+<td>兩處寫的下一堂課不同</td>
+</tr>
+<tr>
+<td>單元狀態</td>
+<td>進度地圖、33 份單元文件的第 3 行</td>
+<td>里程碑／從不更新</td>
+<td>單元已進行中，文件仍寫 NOT_STARTED</td>
+</tr>
+<tr>
+<td>檔案開頭的說明</td>
+<td>學習紀錄第 3 行寫「目前沒有紀錄」</td>
+<td>從不更新</td>
+<td>下面明明有兩堂課的紀錄</td>
+</tr>
+</tbody>
+</table></div>
+<p>這不是誰忘了改，而是結構問題：寫了 N 份就要記得改 N 次，遲早會漏。</p>
+<h3>單一事實來源（single source of truth）</h3>
+<p>每個事實只留<strong>一個</strong>出處，其他地方只寫「去哪裡看」。套用到上面的例子：</p>
+<ul>
+<li>「下一次入口」只留在 <code>checkpoint.md</code>，進度地圖改成一句「下一次入口只看 checkpoint」。</li>
+<li>單元文件不寫狀態，只寫「狀態由進度地圖管理」。</li>
+<li>檔案開頭的說明文字不要包含會變的狀態，只寫這份檔案怎麼用。</li>
+</ul>
+<h3>其他會過期的寫法</h3>
+<ul>
+<li><strong>外部狀態的快照</strong>：把別的專案的現況抄一份進來（例如「截至某日某研究在準備階段」），抄的當下就開始過期。除非真的需要，否則只寫「以某某正式紀錄為準」。</li>
+<li><strong>一次性的交接文件</strong>：首次交接用的文件寫著「所有單元未開始」，之後不會再更新。在開頭標明「這是歷史文件，現況看別處」即可，不必改內容。</li>
+<li><strong>重複的內容</strong>：同一段規格貼在 README 和 EXERCISE 兩處，改一邊就不一致。留一份，另一邊改成摘要加連結。</li>
+</ul>
+<h3>決定有沒有落實到每個檔案</h3>
+<p>做了一個決定（例如「之後 Python 一律用 <code>.venv</code> 的完整路徑」），只改了當下那幾個檔案，其他 8 份文件仍是舊指令。決定之後要用搜尋找出所有舊寫法，確認全部改到。</p>
+<h3>規則分層的缺口</h3>
+<p>使用者層規則寫「有更動就自動 commit」，專案層的慣例卻是「git 操作由學生自己做」，但專案層只寫了不代 push、不代 merge，沒有明文寫不代 commit。專案規則比上層嚴格時，<strong>要在專案層明文寫出來</strong>；只靠某次對話的口頭約定，新對話讀不到，就會照上層規則做。</p>
+<h3>步驟的先後順序</h3>
+<p>「把 <code>.claude/settings.local.json</code> 加進 <code>.gitignore</code>」排在產生這個檔案的步驟之後好幾堂課。中間只要做一次 <code>git add .</code> 就可能把它 commit 進去。忽略規則要排在檔案出現<strong>之前</strong>。</p>
+<h3>把健檢做成固定的檢查腳本</h3>
+<p>（來自同一天對我的知識庫的掃描。）健檢做一次只能修一次；同樣的問題下個月會再長出來，因為它們幾乎都是「更新時少做一步」造成的：筆記加了一條連結卻沒改 <code>updated</code>、新筆記沒進目錄、摘要每次都往後追加。</p>
+<ul>
+<li><strong>提示詞規則和機械檢查的差別</strong>：寫在 skill 或規則檔裡的要求，要靠 AI「記得」；專心做事時最容易漏。腳本不會忘，跑一次就知道有沒有做。會反覆出現、又能用程式判斷的規則，就該從提示詞搬到腳本。</li>
+<li><strong>知識庫的做法</strong>：<code>_tools/check_kb.py</code>，只用 Python 標準函式庫、只讀檔不改檔。檢查項目是連結指向的檔案存在、每份筆記在 <code>index.md</code>、每份紀錄在 <code>progress.md</code>、frontmatter 必填欄位、三處日期一致、名詞表沒有重複、摘要長度。有錯誤時結束碼是 1。</li>
+<li><strong>接進流程</strong>：skill 的 commit 步驟前先跑它，這次操作造成的錯誤修掉才 commit。這比 git 的 pre-commit hook 寬鬆（AI 可以跳過），好處是不會擋住使用者自己手動 commit。</li>
+<li><strong>錯誤和警告分開</strong>：一定是錯的（壞連結、日期不一致）列 <code>ERROR</code>；只是建議的（摘要太長）列 <code>WARN</code>，預設不影響結束碼。全部當錯誤的話，很快就會有人習慣忽略整份輸出。</li>
+<li><strong>規則跟著腳本一起改</strong>：範本放寬（允許額外的區塊、檔名上限）時，腳本的規則也要同步，否則腳本會開始報「不是問題的問題」。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>single source of truth（SSOT）</td>
+<td>單一事實來源</td>
+<td>每個事實只在一個地方維護，其他地方用連結或引用指過去，避免多份互相矛盾。</td>
+</tr>
+<tr>
+<td>documentation drift</td>
+<td>文件漂移</td>
+<td>文件內容和實際狀況（或文件彼此之間）漸漸對不上的現象。</td>
+</tr>
+<tr>
+<td>snapshot（文件裡的快照）</td>
+<td>狀態快照</td>
+<td>把某個時間點的外部狀況抄進文件；抄完就不會自己更新。</td>
+</tr>
+<tr>
+<td>mechanical check</td>
+<td>機械檢查</td>
+<td>不靠閱讀判斷，用指令或腳本算出來、可以重跑的檢查，例如數案例編號、驗連結。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p>對文件型專案做健檢的順序。全部是唯讀指令。</p>
+<ol>
+<li>確定範圍與基準：有哪些檔案、在哪個 commit、working tree 乾不乾淨。<pre><code class="language-bash">git ls-files
+git status --short
+git log --oneline
+git remote -v
+</code></pre>
+</li>
+<li>核對「宣稱的數字」和實際內容。文件說有 64 個測試案例，就真的去數。<pre><code class="language-bash">cat lessons/*/EXERCISE.md | grep -oE 'L[0-9]{2}-T[0-9]{2}' | sort -u | wc -l
+</code></pre>
+</li>
+<li>檢查 Markdown 內部連結。用腳本抓出 <code>文字</code>，略過 <code>http</code> 開頭的，確認每個相對路徑的檔案存在。</li>
+<li>檢查 commit 的 email（之後要推上 GitHub 時特別重要）。<pre><code class="language-bash">git log --format='%h %ae %s'
+</code></pre>
+</li>
+<li>檢查換行與檔尾。<pre><code class="language-bash">git ls-files --eol
+</code></pre>
+</li>
+<li>搜尋「可能過期的字串」：初始狀態用語（尚未開始、NOT_STARTED）、舊版的數字、已換人的角色名稱。</li>
+<li>讀完全部文件，把每個事實「寫在哪幾處」列出來交叉比對，再和實際狀態（最新的 commit、最新的進度紀錄）對照。</li>
+<li>寫報告：每個發現附檔名與行號、現在寫什麼、為什麼是問題、建議怎麼改；依急迫程度分批；最後列出需要使用者決定的事，以及這次<strong>沒有</strong>檢查的範圍。</li>
+</ol>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart TD
+  A[一個事實&lt;br/&gt;例如：下一堂課是什麼] --&gt; B{寫在幾個地方？}
+  B -- 多處 --&gt; C[各處更新頻率不同]
+  C --&gt; D[互相矛盾&lt;br/&gt;新對話讀到錯的狀態]
+  B -- 一處 --&gt; E[其他地方只放連結]
+  E --&gt; F[改一次就全部正確]
+  D --&gt; G[健檢：列出每個事實的出處&lt;br/&gt;交叉比對]
+  G --&gt; E
+</code></pre>
+<p><em>圖說：</em> 同一個事實寫在多處時，因為更新頻率不同而互相矛盾；健檢把每個事實的出處列出來比對，再收斂成只留一處、其他地方放連結。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>先做機械檢查，再做閱讀判斷</strong>：數字、連結、email 這類可以用指令算的，先算出來。這次算完發現數字全部一致，就能把注意力放在真正的問題（狀態沒同步）。</li>
+<li><strong>發現要附行號</strong>：寫「某份文件過期」沒辦法直接動手；寫「<code>checkpoint.md</code> 第 19 行」才能。</li>
+<li><strong>分清楚查證過和沒查證的</strong>：這次沒有開外部連結、沒有讀另一個專案，報告裡明寫。引用別處的摘要時要說來源，不要寫成自己核對過。</li>
+<li><strong>不要現在就把很遠的內容補完</strong>：離現在還很遠的單元，細節補了也會過期。改成寫一條規則「上到那個單元前再補」。</li>
+<li><strong>別的對話正在改同一個資料夾時，不要用 <code>git add -A</code></strong>：這次要 commit 知識庫時，發現有另一個對話留下未提交的修改和未追蹤檔。<code>git add -A</code> 會把別人的半成品一起 commit。做法是先看 <code>git status</code>，只 <code>git add</code> 自己改的那幾個路徑；別人正在改的檔案先不碰。</li>
+<li><strong>用 Python 寫入 Windows 路徑時的跳脫字元</strong>：這次又踩到一次，細節寫在 <a href="../../../notes/powershell/PowerShell-%E7%B7%A8%E7%A2%BC%E9%99%B7%E9%98%B1-%E7%84%A1-BOM-UTF-8-%E8%85%B3%E6%9C%AC%E8%AE%8A%E4%BA%82%E7%A2%BC/" rel="noopener">PowerShell 編碼陷阱</a> 的「用腳本改檔案時小心跳脫字元」。</li>
+<li>這份筆記來自 AI 對話；「單一事實來源」是常見的工程原則，其餘是這次掃描的實際觀察。</li>
+<li><strong>檢查腳本自己也會誤判，結果要抽樣複核</strong>：第一版腳本只看內文的 Markdown 連結，回報 6 份對話原文「沒有被引用」；實際上它們寫在紀錄 frontmatter 的 <code>transcript:</code> 欄位。寫進報告前用 <code>grep</code> 檔名複核才發現。腳本說「有問題」的每一類，至少抽一筆人工確認。</li>
+<li><strong>位元組數不是字數</strong>：Git Bash 的 <code>awk '{print length($0)}'</code> 在這台電腦上算的是位元組，中文一個字 3 個位元組。第一版報告把「1,586 位元組」寫成「1,586 個字元」，實際是 776 個字。要算字數用 Python 的 <code>len()</code>。</li>
+<li><strong>用 heredoc 把 Python 程式塞給終端機時，反斜線會被多吃一層</strong>：<code>C:\\temp\\…</code> 寫進檔案後變成 <code>C:\&lt;TAB&gt;emp…</code>（<code>\t</code> 被當成 Tab）。含 Windows 路徑的內容改用寫檔工具，或把腳本存成 <code>.py</code> 檔再執行。</li>
+<li><strong>多個對話同時寫同一個資料夾會互相蓋掉</strong>：整理期間另一個對話也在這個知識庫新增筆記，結果那份筆記沒進 <code>index.md</code>。大範圍整理共用檔案（目錄、進度總覽、名詞表）前，先停掉其他會寫入的對話；做不到就小批次修改、每批立刻 commit，最後再跑一次檢查。</li>
+<li><strong>檢查腳本放在 repo 裡會被其他對話馬上用到</strong>：腳本一 commit，另一個對話就照它的警告自己縮短了摘要。這是好事，也表示腳本的規則要先想清楚再放進去。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Claude-Code-hook-%E7%B5%90%E6%9D%9F%E7%A2%BC%E8%88%87-Stop-hook-%E5%AF%A6%E6%B8%AC/" rel="noopener">Claude Code hook 結束碼與 Stop hook 實測</a>：把檢查接到收工時的 Stop hook</li>
+<li><a href="../../../notes/claude/learning-notes-Skill-%E8%A8%AD%E8%A8%88%E7%B4%80%E9%8C%84/" rel="noopener">learning-notes Skill 設計紀錄</a>：<code>check_kb.py</code> 檢查的就是這個 skill 維護的目錄、名詞表與日期</li>
+<li><a href="../../../notes/git/Git-%E6%A0%B8%E5%BF%83%E8%A7%80%E5%BF%B5-%E5%BF%AB%E7%85%A7%E8%88%87%E4%B8%89%E7%A8%AE%E7%8B%80%E6%85%8B/" rel="noopener">Git 核心觀念：快照與三種狀態</a>：<code>git ls-files --eol</code> 的讀法、<code>.gitignore</code> 與 <code>.gitattributes</code></li>
+<li><a href="../../../notes/powershell/PowerShell-%E7%B7%A8%E7%A2%BC%E9%99%B7%E9%98%B1-%E7%84%A1-BOM-UTF-8-%E8%85%B3%E6%9C%AC%E8%AE%8A%E4%BA%82%E7%A2%BC/" rel="noopener">PowerShell 編碼陷阱：無 BOM UTF-8 腳本變亂碼</a>：用腳本改檔案時跳脫字元汙染檔案</li>
+<li><a href="../../../notes/claude/CLAUDE-md-%E7%9A%84-path-%E5%8C%AF%E5%85%A5-%E8%BC%89%E5%85%A5%E6%A9%9F%E5%88%B6%E8%88%87%E9%99%90%E5%88%B6/" rel="noopener">CLAUDE.md 的 @path 匯入：載入機制與限制</a>：使用者層與專案層規則怎麼載入</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-17：建立（來源：Claude Code 對話（標題未公開），對 〈學習專案〉 的全專案掃描）</li>
+<li>2026-11-17：加入「把健檢做成固定的檢查腳本」與五條踩坑心得（來源：Claude Code 對話（標題未公開），對我的知識庫的掃描）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/engineering/%E6%96%87%E4%BB%B6%E5%9E%8B%E5%B0%88%E6%A1%88%E5%81%A5%E6%AA%A2-%E7%8B%80%E6%85%8B%E6%BC%82%E7%A7%BB%E8%88%87%E5%96%AE%E4%B8%80%E4%BA%8B%E5%AF%A6%E4%BE%86%E6%BA%90.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

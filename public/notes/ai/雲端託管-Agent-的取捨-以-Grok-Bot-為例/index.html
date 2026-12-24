@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雲端託管 Agent 的取捨：以 Grok Bot 為例｜WhoTiger</title>
+<meta name="description" content="Grok Bot 是供應商在雲端替你養一台電腦、讓 agent 登入你的工具代你操作；方便，但「誰握有你的登入、隔離單位是什麼、資料留多久」這幾件事官方頁面沒講清楚，甚至互相矛盾。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
+<h1>雲端託管 Agent 的取捨：以 Grok Bot 為例</h1>
+<div class="meta">AI・建立 2026-11-20</div>
+<div class="tags"><span>#ai-agent</span><span>#grok-bot</span><span>#雲端託管</span><span>#隔離</span><span>#資料主權</span></div>
+<div class="summary">Grok Bot 是供應商在雲端替你養一台電腦、讓 agent 登入你的工具代你操作；方便，但「誰握有你的登入、隔離單位是什麼、資料留多久」這幾件事官方頁面沒講清楚，甚至互相矛盾。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>官方公告</td>
+<td>Introducing Grok Bot（2026-08-11）</td>
+<td>2026-11-20 讀取</td>
+<td><a href="https://x.ai/news/introducing-grok-bot" rel="noopener">x.ai</a></td>
+</tr>
+<tr>
+<td>官方頁</td>
+<td>Grok Bot 產品頁（含 FAQ、定價）</td>
+<td>2026-11-20 讀取</td>
+<td><a href="https://x.ai/bot" rel="noopener">x.ai/bot</a></td>
+</tr>
+<tr>
+<td>官方公告</td>
+<td>Grok Bot 1.0（2026-11-11）</td>
+<td>2026-11-20 讀取</td>
+<td><a href="https://x.ai/news/grok-bot-1-0" rel="noopener">x.ai</a></td>
+</tr>
+<tr>
+<td>第三方報導</td>
+<td>ForkLog（AI 翻譯）</td>
+<td>2026-11-20</td>
+<td><a href="https://forklog.com/en/spacexai-launches-grok-bot-messenger-with-ai-agents/" rel="noopener">原文</a></td>
+</tr>
+<tr>
+<td>競品行銷頁</td>
+<td>Atomic Bot：What Is Grok Bot?</td>
+<td>2026-11-20</td>
+<td><a href="https://atomicbot.ai/blog/what-is-grok-bot" rel="noopener">原文</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p><strong>讀取範圍：</strong> 三個 x.ai 頁面都是由網頁讀取工具抓取（非瀏覽器逐字閱讀）。x.ai 的 security 頁、企業 FAQ、資料處理附錄三頁回 HTTP 403，<strong>沒讀到</strong>，所以資料留存、刪除、隔離的官方細節是缺的。我沒有註冊、購買或試用 Grok Bot。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<h3>Grok Bot 是什麼（官方說法）</h3>
+<ul>
+<li>是一群「全天候在線」的 agent：你交代任務，它在雲端自己的電腦上登入你用的工具、像你一樣操作，做完把結果交回來，<strong>只有需要你核准時才來問你</strong>。使用者關電腦也會繼續跑。</li>
+<li><strong>時間線：</strong> 2026-08-11 以 beta 推出；2026-11-11 官方發布 1.0（產品頁寫「已離開 beta」）。所以報導裡的「付費 beta」說法已經過時。</li>
+<li><strong>方案與價格：</strong> 產品頁個人方案為 Premium 每月 $30、Super $100、Ultra $200（Super 約 Premium 用量的 3.5 倍、Ultra 約 12 倍）；超出每週用量按 token 成本另計。Team 方案價格頁面沒顯示。八月公告用的是另一套方案名稱（SuperGrok、Cursor 各級方案），兩邊沒對照，企業版從「候補名單」變成「已開放」。</li>
+<li><strong>記憶：</strong> 官方說 Bot 會記得對話、保存記憶；留存多久沒寫。</li>
+</ul>
+<h3>官方頁面自己就互相矛盾：VM 到底共用嗎？</h3>
+<p>對話最初的疑問是「每個 agent 一台 VM，還是全部共用一台」，這在不同來源說法不一：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>來源</th>
+<th>說法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>官方公告（2026-08-11）</td>
+<td>同一頁有兩句：一句說 Bot 有自己的電腦，另一句說 Bot 在雲端「共用」一台自己的電腦</td>
+</tr>
+<tr>
+<td>官方產品頁</td>
+<td>每個 Bot 有自己的電腦</td>
+</tr>
+<tr>
+<td>官方 1.0 公告</td>
+<td>沒寫電腦架構</td>
+</tr>
+<tr>
+<td>ForkLog（第三方）</td>
+<td>每個 agent 一台雲端 VM</td>
+</tr>
+<tr>
+<td>Atomic Bot（競品行銷頁）</td>
+<td>同一使用者的所有 Bot 共用一台持久電腦，檔案、瀏覽器 session、app 登入都共用，隔離以「使用者」為單位；並引述官方 FAQ 與一句「不要把不同 Bot 當成安全邊界」</td>
+</tr>
+</tbody>
+</table></div>
+<p>結論：<strong>未確定。</strong> Atomic Bot 引述的那些官方句子，我這次讀的官方頁面都沒找到（官方頁面也沒有「Bot 是不是安全邊界」的說法）；可能是文件版本不同、在我沒讀到的 security 頁裡，也可能是轉述有誤。在讀到官方 security 頁之前，不要把「共用一台」或「各自一台」當成事實。</p>
+<h3>雲端託管 agent 的取捨框架（補充，非來源內容）</h3>
+<p>下面是我整理的判斷框架，用來比較「供應商託管」和「自己掌控」兩種做法，不是來源內容：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>要問的問題</th>
+<th>Grok Bot 官方頁面能確認的</th>
+<th>沒寫的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>誰握有你的登入？</td>
+<td>「登入一次，它就像你一樣用你的 app 和網站」；1.0 說登入處理更順</td>
+<td>憑證怎麼存、怎麼限縮範圍、怎麼撤銷</td>
+</tr>
+<tr>
+<td>隔離單位是什麼？</td>
+<td>1.0：「Bot 尊重每個人的權限」；企業可設 DLP、憑證、代理、網路控制</td>
+<td>不同 Bot 之間是不是安全邊界</td>
+</tr>
+<tr>
+<td>什麼時候要問你？</td>
+<td>只在需要核准時、敏感動作前會問；敏感動作可經「Auto Review」</td>
+<td>哪些動作算敏感的完整清單</td>
+</tr>
+<tr>
+<td>資料留多久、刪了會怎樣？</td>
+<td>電腦傳輸與儲存加密、可退出訓練</td>
+<td>留存期限；刪 Bot 時那台電腦的檔案與瀏覽器登入會不會一起清掉</td>
+</tr>
+<tr>
+<td>用什麼模型？可以選嗎？</td>
+<td>—</td>
+<td>模型名稱、使用者能不能選（Atomic Bot 說沒有選擇權，ForkLog 與官方頁都沒寫）</td>
+</tr>
+<tr>
+<td>有沒有稽核紀錄？</td>
+<td>1.0 有團隊用量分析</td>
+<td>動作稽核日誌（第三方說「即將推出」，官方頁沒寫）</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>對照 Hermes Agent：</em> Hermes 預設把資料放在你自己電腦的 <code>~/.hermes/</code>，指令核准、黑名單、記憶寫入開關都是你自己設定的（見 <a href="../../../notes/ai/Hermes-Agent-%E8%A8%98%E6%86%B6%E8%88%87-Skill-%E6%A9%9F%E5%88%B6-%E5%B8%B8%E9%A7%90%E8%A8%98%E6%86%B6%E6%AA%94-%E6%AD%B7%E5%8F%B2%E6%90%9C%E5%B0%8B%E8%88%87%E6%A0%B8%E5%87%86%E8%A8%AD%E5%AE%9A/" rel="noopener">Hermes 的記憶與 Skill 機制</a>）；代價是你要自己顧安全與維運。託管版把維運省掉，同時把上面這些問題的答案交給供應商。</p>
+<pre><code class="language-mermaid">flowchart LR
+  U[你] --&gt;|交代任務| B[Grok Bot]
+  B --&gt;|在供應商的雲端電腦上&lt;br/&gt;用你的登入操作| T[你的 app 與網站]
+  B --&gt;|敏感動作前| A{需要你核准？}
+  A --&gt;|是| U
+  B --&gt;|做完的結果| U
+</code></pre>
+<p><em>圖說：</em> 資料流從你出發，經供應商的雲端電腦到你的各種工具，再把結果交回你。「登入」與「雲端電腦上的檔案與瀏覽器 session」放在供應商那一側，這是和自架（本機）agent 最大的差別；核准點是唯一讓你介入的地方。圖是依官方「只有需要你核准時才回來找你」的描述畫的簡化版。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Grok Bot</td>
+<td>Grok Bot（雲端 agent 產品）</td>
+<td>SpaceXAI 的雲端 agent：在供應商的雲端電腦上登入你的工具代你操作；2026-08 beta、2026-11-11 發布 1.0。</td>
+</tr>
+<tr>
+<td>vendor-hosted agent</td>
+<td>供應商託管 agent</td>
+<td>agent 跑在供應商的雲端、登入與資料也放在供應商那邊，相對於自己電腦上跑的 agent。</td>
+</tr>
+<tr>
+<td>isolation boundary</td>
+<td>隔離邊界</td>
+<td>兩個東西之間「一個出事不會影響另一個」的界線；要問清楚是以使用者、以 agent 還是以工作為單位。</td>
+</tr>
+<tr>
+<td>audit log</td>
+<td>稽核日誌</td>
+<td>記錄 agent 每個動作的紀錄，事後可以追查做了什麼；和用量分析不同。</td>
+</tr>
+<tr>
+<td>Auto Review</td>
+<td>自動審查</td>
+<td>Grok Bot 產品頁 FAQ 提到：敏感動作執行前可以先經過的審查步驟（細節未寫）。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>自己做 AI 助理時的啟示（補充，非來源內容）</h2>
+<ul>
+<li>Grok Bot 驗證「雲端常駐、代操作軟體」是有人付費的方向，而且已經正式發行。個人專案不必和它比功能。</li>
+<li>它的取捨正好是可以區隔的地方：<strong>憑證與資料在誰手上、隔離單位、能否換模型、留存與刪除、稽核</strong>。這些是評估雲端託管型方案時該逐項問的問題；現在的答案多半是「官方沒寫」。</li>
+<li>Grok Bot 不是操作你的電腦，而是在<strong>它的</strong>電腦上用你的登入操作；<strong>把真實登入放到供應商那邊</strong>這點要另外審。</li>
+</ul>
+<h2>原文對照</h2>
+<p>依工具讀取結果，未逐字對照原始頁面：</p>
+<blockquote>
+<p>"Bots have their own computer."
+Bot 有自己的電腦。（官方公告 2026-08-11）</p>
+</blockquote>
+<blockquote>
+<p>"Bots share a computer of their own in the cloud"
+Bot 共用一台自己的雲端電腦。（同一篇公告的另一句）</p>
+</blockquote>
+<blockquote>
+<p>"Every Bot has its own computer"
+每個 Bot 都有自己的電腦。（產品頁）</p>
+</blockquote>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>官方頁面也會互相矛盾，而且會隨時間變。</strong> 同一篇公告內就有「有自己的電腦」和「共用一台」兩種說法；beta 時的資料到 11/11 就變了（1.0、方案名稱、價格、企業版開放）。用到新產品資料時，一定要記下<strong>讀取日期</strong>和<strong>每個說法出自哪一頁</strong>。</li>
+<li><strong>競品行銷頁可以當線索，不能當事實。</strong> 「不要把 Bot 當安全邊界」那句警告我只在競品頁看到、官方頁沒找到；寫決策時要標「未驗證」。</li>
+<li><strong>我自己上一輪的說法也要更正：</strong> 對話中我曾說「付費 beta」，那是 8 月報導的狀態，現在已是 1.0；也曾說 Grok Bot「綁 xAI 自家模型」，查無證據，官方頁沒講模型名稱與是否可選。</li>
+<li><strong>還沒查到的：</strong> security 頁、企業 FAQ、資料處理附錄（403）；資料留存與刪除；模型；稽核。要補查要請使用者從瀏覽器看，或另想辦法。</li>
+<li>官方頁面的用字同時出現「SpaceXSI」與 Cursor 相關連結，我只照實記錄、沒釐清它們的關係。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/Hermes-Agent-%E8%A8%98%E6%86%B6%E8%88%87-Skill-%E6%A9%9F%E5%88%B6-%E5%B8%B8%E9%A7%90%E8%A8%98%E6%86%B6%E6%AA%94-%E6%AD%B7%E5%8F%B2%E6%90%9C%E5%B0%8B%E8%88%87%E6%A0%B8%E5%87%86%E8%A8%AD%E5%AE%9A/" rel="noopener">Hermes Agent 的記憶與 Skill 機制：常駐記憶檔、歷史搜尋與核准設定</a>：同一次對話的另一個對照案例，偏本機自管</li>
+<li><a href="../../../notes/ai/Agent-Harness-%E6%A8%A1%E5%9E%8B%E5%A4%96%E9%9D%A2%E9%82%A3%E5%B1%A4%E8%BB%9F%E9%AB%94%E6%9C%83%E4%B8%8D%E6%9C%83%E6%B6%88%E5%A4%B1/" rel="noopener">Agent Harness：模型外面那層軟體會不會消失</a>：這篇已有 Grok Bot 的架構與官方公告來源；本篇補上資料歸屬與隔離這個角度</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-20：建立（來源：x.ai 三個官方頁、ForkLog、Atomic Bot、Claude 對話（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/%E9%9B%B2%E7%AB%AF%E8%A8%97%E7%AE%A1-Agent-%E7%9A%84%E5%8F%96%E6%8D%A8-%E4%BB%A5-Grok-Bot-%E7%82%BA%E4%BE%8B.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

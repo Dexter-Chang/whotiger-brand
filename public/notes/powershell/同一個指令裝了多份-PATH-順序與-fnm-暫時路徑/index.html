@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>同一個指令裝了多份：PATH 順序與 fnm 暫時路徑｜WhoTiger</title>
+<meta name="description" content="同一個指令名稱（例如 codex）可能裝了好幾份；打指令時跑哪一份取決於 PATH 的順序，而且終端機、Claude、排程看到的 PATH 不一定一樣，所以自動化要用完整路徑並記錄版本。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#powershell">PowerShell</a></div>
+<h1>同一個指令裝了多份：PATH 順序與 fnm 暫時路徑</h1>
+<div class="meta">PowerShell・建立 2026-10-31・更新 2026-12-01</div>
+<div class="tags"><span>#powershell</span><span>#path</span><span>#npm</span><span>#fnm</span><span>#codex</span><span>#windows</span></div>
+<div class="summary">同一個指令名稱（例如 <code>codex</code>）可能裝了好幾份；打指令時跑哪一份取決於 PATH 的順序，而且終端機、Claude、排程看到的 PATH 不一定一樣，所以自動化要用完整路徑並記錄版本。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>PATH 順序決定誰先被執行</h3>
+<p>打 <code>codex</code> 時，Windows 會依 PATH 環境變數裡資料夾的順序往下找，<strong>第一個找到的就是被執行的那份</strong>，後面的同名程式被「遮蔽」。所以兩份並存不一定會壞，但容易搞混版本。</p>
+<p>這次 Codex 的實際狀況是<strong>三份</strong>：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>來源</th>
+<th>位置</th>
+<th>版本（當時）</th>
+<th>在 PATH 嗎</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>npm 全域安裝（fnm 管理的 Node）</td>
+<td><code>AppData\Local\fnm_multishells\&lt;編號&gt;\</code></td>
+<td>0.166.0</td>
+<td>在，終端機裡排第一</td>
+</tr>
+<tr>
+<td>OpenAI 獨立安裝器</td>
+<td><code>AppData\Local\Programs\OpenAI\Codex\bin\codex.exe</code></td>
+<td>0.155.0</td>
+<td>在，排第二</td>
+</tr>
+<tr>
+<td>Codex 桌面 App 內建</td>
+<td><code>C:\Program Files\WindowsApps\OpenAI.Codex_…\app\resources\codex.exe</code></td>
+<td>0.166.0-alpha.5.1</td>
+<td>不在，由 App 自己管理</td>
+</tr>
+</tbody>
+</table></div>
+<h3>為什麼「我的終端機」和「Claude」看到的不一樣</h3>
+<ul>
+<li>npm 的全域位置在 fnm 產生的 <code>fnm_multishells\&lt;編號&gt;</code> 底下，這是 <strong>每開一個終端機才建立的暫時資料夾</strong>（Junction，指向 fnm 的預設 Node 版本）。</li>
+<li>從 Claude 或排程腳本呼叫時，PATH 裡沒有這個暫時資料夾，所以只看得到獨立版。</li>
+<li>結果：使用者在終端機測到 0.166.0，Claude 實際跑的卻是 0.155.0，兩邊版本對不上。</li>
+</ul>
+<pre><code class="language-mermaid">flowchart LR
+  T[使用者的終端機] --&gt;|PATH 含 fnm 暫時資料夾| N[npm 版 0.166.0]
+  C[Claude 或排程] --&gt;|PATH 沒有 fnm 暫時資料夾| S[獨立版 0.155.0]
+</code></pre>
+<p><em>圖說：</em> 同一個指令名稱，因為各環境的 PATH 不同，實際跑到不同的程式與版本。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PATH</td>
+<td>執行檔搜尋路徑</td>
+<td>Windows 找指令時依序搜尋的資料夾清單。</td>
+</tr>
+<tr>
+<td>shadowing</td>
+<td>遮蔽</td>
+<td>同名程式在 PATH 較後面，因為前面已有一份而永遠不會被執行。</td>
+</tr>
+<tr>
+<td>fnm（Fast Node Manager）</td>
+<td>Node 版本管理工具</td>
+<td>讓一台電腦切換多個 Node.js 版本；每個終端機會產生自己的暫時資料夾（<code>fnm_multishells</code>）。</td>
+</tr>
+<tr>
+<td>Junction</td>
+<td>目錄連接點</td>
+<td>一種指向別的資料夾的連結；<code>Get-Item</code> 的 <code>LinkType</code> 欄位會顯示。</td>
+</tr>
+<tr>
+<td><code>npm prefix -g</code></td>
+<td>npm 全域安裝位置</td>
+<td>顯示 npm 把全域套件裝在哪個資料夾。</td>
+</tr>
+<tr>
+<td>standalone installer</td>
+<td>獨立安裝器</td>
+<td>不透過 npm、自己管理安裝與更新的版本，不依賴 Node.js。</td>
+</tr>
+<tr>
+<td>MSIX／AppxPackage</td>
+<td>Windows 應用程式套件</td>
+<td>桌面 App 的安裝格式，檔案放在 <code>WindowsApps</code> 底下，用 <code>Get-AppxPackage</code> 查。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p>找出「這個指令到底有幾份、各是哪裡來的」：</p>
+<ol>
+<li><strong>列出所有同名指令（依 PATH 順序）。</strong><pre><code class="language-powershell">Get-Command codex -All | Select-Object Name, CommandType, Source
+where.exe codex
+</code></pre>
+</li>
+<li><strong>查 npm 版：</strong> 全域位置與版本。<pre><code class="language-powershell">npm prefix -g
+npm list -g @openai/codex --depth=0
+</code></pre>
+</li>
+<li><strong>查獨立版：</strong> 直接用完整路徑問版本。<pre><code class="language-powershell">&amp; "$env:LOCALAPPDATA\Programs\OpenAI\Codex\bin\codex.exe" --version
+</code></pre>
+</li>
+<li><strong>查桌面 App 內建版：</strong><pre><code class="language-powershell">$pkg = Get-AppxPackage OpenAI.Codex
+&amp; "$($pkg.InstallLocation)\app\resources\codex.exe" --version
+</code></pre>
+</li>
+<li><strong>查路徑是不是連結，指向哪裡：</strong><pre><code class="language-powershell">Get-Item -LiteralPath &lt;資料夾&gt; -Force | Select-Object FullName, LinkType, Target
+</code></pre>
+</li>
+<li><strong>查有沒有被環境變數指定：</strong><pre><code class="language-powershell">[Environment]::GetEnvironmentVariable("CODEX_CLI_PATH", "User")
+</code></pre>
+</li>
+<li><strong>其他安裝管理員也順便查：</strong> <code>winget list --query Codex</code>、<code>scoop list</code>、<code>choco list</code>、<code>pnpm list -g</code>。</li>
+</ol>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>不急著刪。</strong> 兩份並存沒有證據會互相衝突；先確認自己要用哪一份，再整併。</li>
+<li><strong>自動化一律寫完整路徑，並先記錄 <code>--version</code>。</strong> 不依賴 PATH 順序，萬一之後版本變了還能追得到。</li>
+<li><strong>判斷是不是自己裝出來的：</strong> npm 安裝時顯示 <code>added N packages</code> 代表原本沒有、是新裝；若原本就有，通常會顯示 <code>changed</code>（補充，非來源內容）。這次是 <code>added 2 packages</code>，所以第二份是使用者自己裝出來的，原本的 0.155.0 就是獨立版。</li>
+<li><strong>移除 npm 版：</strong> 用 <code>npm uninstall -g @openai/codex</code>，不要直接刪 fnm 的資料夾或 Junction（ChatGPT 的建議）。這次使用者已自行移除，之後 PATH 上只剩獨立版 0.166.0。</li>
+<li><strong>桌面 App 內建那份別動。</strong> 它是 App 自己管理的檔案，不在 PATH 上。</li>
+<li><strong>截圖沒顯示輸出就不能下結論。</strong> 使用者查 <code>CODEX_CLI_PATH</code> 的那張截圖停在指令那一行，看不到輸出；Claude 這邊查是空的，只代表 Claude 的環境沒設，不代表使用者層級沒設。</li>
+<li><strong>「ChatGPT 說核對過官方安裝程式原始碼」這點未查證。</strong> 筆記只採用能由截圖與指令輸出直接看到的事實。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/Claude-%E6%8C%87%E6%8F%AE-Codex-%E7%94%A8-codex-exec-%E5%81%9A%E5%94%AF%E8%AE%80%E6%B4%BE%E5%B7%A5/" rel="noopener">Claude 指揮 Codex：用 codex exec 做唯讀派工</a>：這次整理多份安裝，是為了讓派工腳本固定用同一份 Codex</li>
+<li><a href="../../../notes/powershell/PowerShell-%E7%B7%A8%E7%A2%BC%E9%99%B7%E9%98%B1-%E7%84%A1-BOM-UTF-8-%E8%85%B3%E6%9C%AC%E8%AE%8A%E4%BA%82%E7%A2%BC/" rel="noopener">PowerShell 編碼陷阱：無 BOM UTF-8 腳本變亂碼</a>：同樣是「不同環境行為不一樣」的 Windows 坑</li>
+<li><a href="../../../notes/powershell/%E6%8E%92%E7%A8%8B%E8%B7%B3%E5%87%BA%E9%BB%91%E8%A6%96%E7%AA%97-WindowStyle-Hidden-%E4%BB%8D%E6%9C%83%E9%96%83%E8%88%87-conhost-headless/" rel="noopener">排程跳出黑視窗：-WindowStyle Hidden 仍會閃與 conhost --headless</a></li>
+<li><a href="../../../notes/powershell/%E6%90%AC%E7%A7%BB%E5%B0%88%E6%A1%88%E8%B3%87%E6%96%99%E5%A4%BE-venv-git-worktree-%E8%88%87%E9%9B%9C%E6%B9%8A%E9%A9%97%E8%AD%89/" rel="noopener">搬移專案資料夾：venv、git worktree 與雜湊驗證</a>：搬資料夾時哪些絕對路徑會壞掉</li>
+<li><a href="../../../notes/claude/Claude-Code-%E7%B5%82%E7%AB%AF%E6%A9%9F%E7%89%88%E6%9B%B4%E6%96%B0-%E8%87%AA%E5%8B%95%E6%9B%B4%E6%96%B0%E8%88%87%E6%9B%B4%E6%96%B0%E7%B4%80%E9%8C%84%E6%AC%84%E4%BD%8D/" rel="noopener">Claude Code 終端機版更新：自動更新與 Last update attempt 欄位</a>：終端機版與桌面版是兩份、版本各自更新</li>
+<li><a href="../../../notes/powershell/Windows-%E5%A5%97%E4%BB%B6%E7%AE%A1%E7%90%86-scoop-winget-uv-%E7%9A%84%E6%9B%B4%E6%96%B0%E8%88%87%E7%9B%A4%E9%BB%9E/" rel="noopener">Windows 套件管理：scoop、winget、uv 的更新與盤點</a>：同一個工具只用一個管理器安裝，避免多份</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-10-31：建立（來源：Claude 對話（標題未公開）、AI 對話（標題未公開））</li>
+<li>2026-12-01：加上相關筆記「搬移專案資料夾」、「Claude Code 終端機版更新」</li>
+<li>2026-12-01：加上相關筆記「Windows 套件管理」</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/powershell/%E5%90%8C%E4%B8%80%E5%80%8B%E6%8C%87%E4%BB%A4%E8%A3%9D%E4%BA%86%E5%A4%9A%E4%BB%BD-PATH-%E9%A0%86%E5%BA%8F%E8%88%87-fnm-%E6%9A%AB%E6%99%82%E8%B7%AF%E5%BE%91.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

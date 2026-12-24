@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gmail 分類與篩選器：通知信被歸到促銷內容怎麼辦｜WhoTiger</title>
+<meta name="description" content="Gmail 會自動把信分到「主要、促銷內容、最新動態…」等類別，重要的通知信可能被歸到你沒在看的分頁；用 category: 搜尋找出它在哪，再用電腦版的篩選器讓同寄件者永遠進「主要」。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#gmail">Gmail</a></div>
+<h1>Gmail 分類與篩選器：通知信被歸到促銷內容怎麼辦</h1>
+<div class="meta">Gmail・建立 2026-11-05</div>
+<div class="tags"><span>#gmail</span><span>#篩選器</span><span>#收件匣類別</span><span>#通知信</span></div>
+<div class="summary">Gmail 會自動把信分到「主要、促銷內容、最新動態…」等類別，重要的通知信可能被歸到你沒在看的分頁；用 <code>category:</code> 搜尋找出它在哪，再用電腦版的篩選器讓同寄件者永遠進「主要」。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Gmail 說明：建立篩選器</td>
+<td>2026-11-05</td>
+<td><a href="https://support.google.com/mail/answer/6579?hl=zh-Hant" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Gmail 說明：搜尋運算子</td>
+<td>2026-11-05</td>
+<td><a href="https://support.google.com/mail/answer/7190?hl=zh-Hant" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<p><strong>事情經過：</strong> 使用者設了 104 職缺通知，卻一直以為「幾乎沒收過通知信」。其實 104 每天凌晨寄一封「配對日報」，一直都在，只是被 Gmail 自動歸到「促銷內容」，而使用者平常只看「主要」分頁。</p>
+<p><strong>收件匣類別是自動分的。</strong> Gmail 把進到收件匣的信再分成主要、社交、促銷內容、最新動態、論壇等類別。分錯類別的信不會進垃圾郵件，也不會有任何提示。</p>
+<p><strong>「收件匣」標籤不代表它在主要。</strong> 手機版搜尋結果中，每封信都顯示「收件匣」標籤，無法看出它在哪個類別。要判斷類別，要用搜尋運算子 <code>category:</code>。</p>
+<p><strong>手機的「移至主要」只對那一封信有效。</strong> 實測：在手機上把一封信移到主要，新寄來的信仍然被分到促銷內容。要讓「這個寄件者以後都進主要」，要在電腦版建<strong>篩選器</strong>。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>category（類別）</td>
+<td>收件匣類別</td>
+<td>Gmail 自動把信分成主要、社交、促銷內容、最新動態、論壇等分頁。</td>
+</tr>
+<tr>
+<td>filter</td>
+<td>篩選器</td>
+<td>依條件（寄件者、關鍵字…）自動對符合的信做動作，例如加標籤、加星號、改分類。</td>
+</tr>
+<tr>
+<td>search operator</td>
+<td>搜尋運算子</td>
+<td>搜尋框裡可用的限定語法，例如 <code>from:</code>、<code>category:</code>。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<ol>
+<li><strong>用搜尋找出信在哪個類別。</strong> 把 <code>jobbank</code> 換成你的寄件者關鍵字（打開信看寄件者）。官方列出的值有 <code>primary</code>、<code>social</code>、<code>promotions</code>、<code>updates</code>、<code>forums</code>、<code>reservations</code>、<code>purchases</code>。<pre><code>from:jobbank category:primary
+from:jobbank category:promotions
+from:jobbank category:updates
+</code></pre>
+寄件者關鍵字中間不要有空格；手機截圖中的 <code>from:job bank</code> 會搜不準。</li>
+<li><strong>在電腦版 Gmail 建篩選器。</strong>
+<ul>
+<li>搜尋框輸入 <code>from:jobbank</code>，按 Enter。</li>
+<li>點搜尋框右邊的小箭頭 →「建立篩選器」。</li>
+<li>一定要勾「分類為」並選「主要」，才會把信放進主要分頁；只勾「永不移至垃圾郵件」「永遠將其標示為重要」不夠（「重要」是重要性標記，不等於主要分頁，實測第一次就是漏勾這項）。</li>
+<li>要處理既有的舊信，在<strong>儲存的那一次</strong>勾「將篩選器同時套用到相符的會話群組」。</li>
+</ul>
+</li>
+<li><strong>隔天驗證。</strong> 看下一封新寄來的信是否直接出現在「主要」，不要只看舊信。</li>
+</ol>
+<pre><code class="language-mermaid">flowchart TD
+  A[沒看到通知信] --&gt; B{用 category: 搜尋}
+  B --&gt;|在促銷內容或最新動態| C[電腦版建篩選器 分類為主要]
+  B --&gt;|在垃圾郵件| D[按「不是垃圾郵件」並建篩選器]
+  B --&gt;|搜不到| E[回 104 查通知設定是否有寄]
+  C --&gt; F[隔天看新信是否進主要]
+</code></pre>
+<p><em>圖說：</em> 找不到通知信時的判斷順序：先用搜尋看它在哪，再決定處理方式。圖是整理者畫的，並非來源內容。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>「沒收到」不一定是沒寄。</strong> 先確認信有沒有寄、在哪個類別，再去檢查寄件端的設定，可以少繞很多路。</li>
+<li><strong>第一次建的篩選器漏了「分類為：主要」（2026-11-05 實測）：</strong> 只勾了「永不移至垃圾郵件」「永遠標示為重要」，結果 10/24、10/27、11/03、11/05 的信仍在促銷內容，只有 11/04 在主要（可能是使用者手動移的，未確認）。編輯篩選器補勾「分類為：主要」並勾「套用到相符的會話群組」、更新後，搜尋 <code>from:jobbank category:promotions</code> 變成 0 封，11/05 那封出現在主要。</li>
+<li><strong>「套用到相符的會話群組」每次重開編輯畫面都顯示沒勾，這是正常的：</strong> 它是儲存當下執行一次的動作，不是篩選器保存的設定（這是實測現象加上對 Gmail 的認知，官方頁面沒找到明講）。驗證要看結果，不要看勾選框。</li>
+<li><strong>用「隔天的新信」做最後驗證：</strong> 目前確認的是舊信都已移出；新寄來的信是否直接進主要，要等 2026-11-06 的日報。</li>
+<li><strong>官方文件查證狀況（2026-11-05）：</strong>
+<ul>
+<li><code>category:</code> 運算子及上述七個值，官方搜尋運算子頁面有列出。</li>
+<li>官方建立篩選器頁面只寫電腦版的操作步驟（「你可以在電腦上使用 Gmail 的篩選器…」），<strong>沒有明說手機 App 不能建篩選器</strong>；對話中「手機版不能建」是 AI 說法，未查證，實際上使用者是在電腦版建成功的。</li>
+<li><code>in:spam</code> 在官方該頁面沒有列出（對話中曾建議使用，未查證）；官方列的是 <code>in:anywhere</code>，會包含垃圾郵件與垃圾桶。</li>
+<li>篩選器的動作選項官方頁面擷取內容被截斷，無法對照；實測編輯畫面有「分類為」，也有「永不移至垃圾郵件」「永遠將其標示為重要」，其中只有「分類為」會決定分頁。</li>
+</ul>
+</li>
+</ul>
+<h2>實測畫面（2026-11-05，使用者提供的截圖）</h2>
+<p>圖檔在 <code>assets/Gmail-分類與篩選器-通知信被歸到促銷內容怎麼辦/</code>，圖說寫的是當時實際看到的內容。</p>
+<p><strong>一、問題階段：日報看起來「沒有」</strong></p>
+<p><em>（截圖未公開：手機搜尋 from:job bank）</em>
+<em>手機搜尋 <code>from:job bank</code>（中間有空格）仍列出 104 日報（11/05、11/04、11/03），每封都只顯示「收件匣」標籤，看不出屬於哪個分頁。</em></p>
+<p><em>（截圖未公開：手機主要分頁 11/05 沒有 104）</em>
+<em>手機「主要」分頁：11/05 上午的信有其他幾封訂閱信，沒有 104 日報。</em></p>
+<p><em>（截圖未公開：往下捲仍沒有）</em>
+<em>往下捲，頂端有一列「促銷內容」摘要，104 日報不在主要，就是被收進促銷內容。</em></p>
+<p><em>（截圖未公開：電腦版進階搜尋）</em>
+<em>電腦版搜尋框 <code>from:jobbank</code> 展開的進階搜尋面板，「寄件者」欄顯示 <code>jobbank</code>；篩選器就是從這裡「繼續」建立。</em></p>
+<p><em>（截圖未公開：促銷內容仍有舊日報）</em>
+<em>第一次建好篩選器後，促銷內容裡仍有 10/24、10/27、11/03 的 104 日報（未讀圓點），表示舊信沒被移出。</em></p>
+<p><em>（截圖未公開：手機搜尋 11/05 日報）</em>
+<em>在郵件中搜尋的列表裡可見 11/05 凌晨 12:50 的 104 日報，仍在促銷區（同一畫面還有 Google 贊助廣告，屬無關內容）。</em></p>
+<p><em>（截圖未公開：11/04 日報）</em>
+<em>11/04 的 104 日報顯示為灰色（已讀）並出現在這個列表，和 11/05 的狀況不同，所以當時才有「有的移出、有的還在」的矛盾。</em></p>
+<p><em>（截圖未公開：10/24 日報內容）</em>
+<em>打開 10/24 日報：標題「適合你大展身手的工作 5 筆」，寄件者 <code>jobbank@example.com</code>，這就是 <code>from:jobbank</code> 的由來。</em></p>
+<p><strong>二、找到原因：篩選器漏勾</strong></p>
+<p><img src="../../../assets/Gmail-%E5%88%86%E9%A1%9E%E8%88%87%E7%AF%A9%E9%81%B8%E5%99%A8-%E9%80%9A%E7%9F%A5%E4%BF%A1%E8%A2%AB%E6%AD%B8%E5%88%B0%E4%BF%83%E9%8A%B7%E5%85%A7%E5%AE%B9%E6%80%8E%E9%BA%BC%E8%BE%A6/09-%E7%AF%A9%E9%81%B8%E5%99%A8%E7%B7%A8%E8%BC%AF%E7%95%AB%E9%9D%A2-%E6%BC%8F%E5%8B%BE%E5%88%86%E9%A1%9E%E7%82%BA.png" alt="篩選器編輯畫面">
+<em>編輯畫面只勾「永不移至垃圾郵件」「永遠將其標示為重要」，「分類為」沒勾；「將篩選器同時套用到相符的會話群組」重開後顯示未勾（該項本來就不會保存）。</em></p>
+<p><strong>三、修好之後</strong></p>
+<p><em>（截圖未公開：category:promotions 為 0）</em>
+<em>補勾「分類為：主要」後，搜尋 <code>from:jobbank category:promotions</code>，結果「沒有與…相符」，舊日報都已移出促銷內容。</em></p>
+<p><em>（截圖未公開：主要分頁出現 11/05 日報）</em>
+<em>手機主要分頁出現 11/05 凌晨 12:50 的 104 日報，確認修好。新信（11/06 起）是否直接進主要，尚待明天驗證。</em></p>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/gmail/Claude-Gmail-%E9%80%A3%E6%8E%A5%E5%99%A8-%E6%AC%8A%E9%99%90%E7%AF%84%E5%9C%8D%E8%88%87%E9%99%90%E5%88%B6%E6%96%B9%E5%BC%8F/" rel="noopener">Claude Gmail 連接器：權限範圍與限制方式</a>（讓 Claude 讀這些通知信時的權限設定）</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-05：建立（來源：Claude 對話（標題未公開）、Gmail 官方說明兩頁）</li>
+<li>2026-11-05：補實測：第一次漏勾「分類為：主要」，補勾後舊信全移出；更正先前寫「已勾分類為主要」的錯誤；說明「套用到相符會話群組」不會保存勾選</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/gmail/Gmail-%E5%88%86%E9%A1%9E%E8%88%87%E7%AF%A9%E9%81%B8%E5%99%A8-%E9%80%9A%E7%9F%A5%E4%BF%A1%E8%A2%AB%E6%AD%B8%E5%88%B0%E4%BF%83%E9%8A%B7%E5%85%A7%E5%AE%B9%E6%80%8E%E9%BA%BC%E8%BE%A6.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows 保留檔名：nul 檔案怎麼刪除｜WhoTiger</title>
+<meta name="description" content="nul 是 Windows 保留給裝置的名稱，一般方式不好處理叫這個名字的檔案；在完整路徑前加 \\?\，用 PowerShell 就能檢查並刪除。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#powershell">PowerShell</a></div>
+<h1>Windows 保留檔名：nul 檔案怎麼刪除</h1>
+<div class="meta">PowerShell・建立 2026-12-01</div>
+<div class="tags"><span>#windows</span><span>#powershell</span><span>#保留檔名</span><span>#檔案系統</span></div>
+<div class="summary"><code>nul</code> 是 Windows 保留給裝置的名稱，一般方式不好處理叫這個名字的檔案；在完整路徑前加 <code>\\?\</code>，用 PowerShell 就能檢查並刪除。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Naming Files, Paths, and Namespaces（Microsoft Learn）</td>
+<td>2026-12-01</td>
+<td><a href="https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>官方網頁只讀到搜尋結果摘要，沒有逐頁讀完全文。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<ul>
+<li><strong>保留裝置名稱</strong>：<code>CON</code>、<code>PRN</code>、<code>AUX</code>、<code>NUL</code>、<code>COM1</code>～、<code>LPT1</code>～ 等名稱代表裝置，不建議拿來當檔名；官方說明後面直接加副檔名（例如 <code>NUL.txt</code>）也視同 <code>NUL</code>。</li>
+<li><strong><code>\\?\</code> 前置詞</strong>：放在完整路徑前面，告訴 Windows API 不要解析路徑字串、直接交給檔案系統，所以 <code>nul</code> 會被當成普通檔名。只能用在絕對路徑，而且不是所有 API 都支援。</li>
+<li><strong>怎麼出現的（推測，未查證）</strong>：常見情況是在 Git Bash 這類 POSIX shell 裡寫了 Windows 習慣的 <code>&gt; nul</code>，結果真的建立一個叫 <code>nul</code> 的檔案；POSIX shell 要寫 <code>/dev/null</code>。這次的檔案是 0 位元組，實際成因沒有追查。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>reserved device name</td>
+<td>保留裝置名稱</td>
+<td>Windows 保留給裝置用的名稱，例如 <code>NUL</code>、<code>CON</code>。</td>
+</tr>
+<tr>
+<td><code>\\?\</code></td>
+<td>長路徑前置詞</td>
+<td>讓 Windows API 跳過路徑解析，直接交給檔案系統。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p>2026-12-01 在 Windows 11、PowerShell 7 實測成功。</p>
+<ol>
+<li>先看清楚要刪的是什麼（大小、時間）：<pre><code class="language-powershell">Get-Item -LiteralPath '\\?\C:\temp\nul' -Force | Select-Object Length, LastWriteTime
+</code></pre>
+</li>
+<li>確認可以刪之後刪除：<pre><code class="language-powershell">Remove-Item -LiteralPath '\\?\C:\temp\nul' -Force
+</code></pre>
+</li>
+<li>驗證已經不存在（應回傳 <code>False</code>）：<pre><code class="language-powershell">Test-Path -LiteralPath '\\?\C:\temp\nul'
+</code></pre>
+</li>
+</ol>
+<h2>心得與注意事項</h2>
+<ul>
+<li>用 <code>-LiteralPath</code>，避免路徑裡的字元被當成萬用字元。</li>
+<li>刪除前先看大小與內容，確認不是有資料的檔案。</li>
+<li>Windows PowerShell 5.1 沒有實測。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/powershell/PowerShell-%E7%9B%B8%E5%B0%8D%E8%B7%AF%E5%BE%91%E9%99%B7%E9%98%B1-NET-%E6%96%B9%E6%B3%95%E4%B8%8D%E8%B7%9F%E8%91%97-Set-Location/" rel="noopener">PowerShell 相對路徑陷阱：.NET 方法不跟著 Set-Location</a>：同樣是 PowerShell 路徑解讀方式造成的坑</li>
+<li><a href="../../../notes/powershell/%E6%90%AC%E7%A7%BB%E5%B0%88%E6%A1%88%E8%B3%87%E6%96%99%E5%A4%BE-venv-git-worktree-%E8%88%87%E9%9B%9C%E6%B9%8A%E9%A9%97%E8%AD%89/" rel="noopener">搬移專案資料夾：venv、git worktree 與雜湊驗證</a>：用 <code>\\?\</code> 讀 <code>nul</code> 檔做雜湊比對</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-01：建立（來源：Claude 對話中實際刪除一個 <code>nul</code> 檔，並對照 Microsoft Learn 搜尋摘要）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/powershell/Windows-%E4%BF%9D%E7%95%99%E6%AA%94%E5%90%8D-nul-%E6%AA%94%E6%A1%88%E6%80%8E%E9%BA%BC%E5%88%AA%E9%99%A4.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

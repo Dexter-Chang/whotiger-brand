@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>公開 repo 前清掉 commit 裡的個人信箱｜WhoTiger</title>
+<meta name="description" content="每個 commit 都記著作者與提交者的信箱，repo 公開後任何人都看得到；趁還沒 push，把舊 commit 的信箱改成 GitHub 的 noreply 信箱，改寫後要逐一比對內容沒變。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#git">Git</a></div>
+<h1>公開 repo 前清掉 commit 裡的個人信箱</h1>
+<div class="meta">Git・建立 2026-12-08・更新 2026-12-13</div>
+<div class="tags"><span>#git</span><span>#github</span><span>#隱私</span><span>#rebase</span><span>#noreply</span></div>
+<div class="summary">每個 commit 都記著作者與提交者的信箱，repo 公開後任何人都看得到；趁還沒 push，把舊 commit 的信箱改成 GitHub 的 noreply 信箱，改寫後要逐一比對內容沒變。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>官方文件</td>
+<td>Setting your commit email address</td>
+<td>2026-12-08</td>
+<td><a href="https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/setting-your-commit-email-address" rel="noopener">GitHub Docs</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>信箱藏在 commit 裡，不在檔案裡</h3>
+<p>掃描檔案內容找不到信箱，不代表安全：commit 的<strong>作者（author）</strong>和<strong>提交者（committer）</strong>欄位各存一個信箱，<code>git log</code> 就看得到。先用這行檢查整個歷史用過哪些信箱：</p>
+<pre><code class="language-bash">git log --all --format='%ae%n%ce' | sort -u
+</code></pre>
+<h3>noreply 信箱</h3>
+<p>GitHub 為每個帳號提供一個不會收信的信箱，格式是 <code>ID+使用者名稱@users.noreply.github.com</code>（帳號設定的 Emails 頁可以看到）。把 repo 的 <code>git config user.email</code> 設成它，之後的 commit 就不會帶出真實信箱。</p>
+<h3>改寫歷史什麼時候安全</h3>
+<p>改寫 commit 會讓它和之後所有 commit 的 SHA 都變掉。危險在於<strong>別人手上有舊版本</strong>：已經 push、別人 clone 過，兩邊歷史就對不起來，只能 force push。改寫前確認：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>會出問題的情況</th>
+<th>檢查指令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>已經有 remote、push 過</td>
+<td><code>git remote -v</code></td>
+</tr>
+<tr>
+<td>有其他分支或 worktree 從舊 commit 分出去</td>
+<td><code>git branch -a</code>、<code>git worktree list</code></td>
+</tr>
+<tr>
+<td>有 tag、stash 指著舊 commit</td>
+<td><code>git tag</code>、<code>git stash list</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>全部沒有，就只是改自己電腦上的紀錄。最好的時機是<strong>建 GitHub repo 之前</strong>。</p>
+<h2>操作流程</h2>
+<ol>
+<li>先備份整個 repo 成一個檔：<pre><code class="language-bash">git bundle create &lt;暫存區&gt;/before-rewrite.bundle --all
+</code></pre>
+</li>
+<li>記下每個 commit 的 tree（檔案內容的雜湊），改寫後用來比對：<pre><code class="language-bash">git log --format='%T %s' &gt; trees-before.txt
+</code></pre>
+</li>
+<li>從第一個 commit 開始重放，只改信箱是舊信箱的那幾個，日期維持原樣：<pre><code class="language-bash">GIT_SEQUENCE_EDITOR=: git rebase --root --committer-date-is-author-date \
+  --exec 'if [ "$(git log -1 --format=%ae)" = "舊信箱" ]; then GIT_COMMITTER_DATE="$(git log -1 --format=%aI)" git commit --amend --no-edit --no-verify --quiet --author="名字 &lt;noreply 信箱&gt;"; fi'
+</code></pre>
+<code>GIT_SEQUENCE_EDITOR=:</code> 讓 rebase 不開編輯器（這個環境不能用互動模式）；<code>--amend</code> 時的提交者信箱取自目前的 <code>user.email</code>，所以要先設好 noreply。</li>
+<li>比對：<pre><code class="language-bash">git log --format='%T %s' | diff - trees-before.txt &amp;&amp; echo "內容相同"
+git log --all --format='%ae%n%ce' | sort -u
+</code></pre>
+</li>
+</ol>
+<h3>已經公開、有 merge commit 的 repo：改用 filter-branch</h3>
+<p>上面的 <code>rebase</code> 會把合併 commit（merge commit）攤平，歷史形狀就變了；也不會改 tag。repo 已經公開、裡面有 merge 或 tag 時，改用 <code>git filter-branch --env-filter</code>，只換信箱、保留結構：</p>
+<pre><code class="language-bash">git bundle create &lt;暫存區&gt;/before.bundle --all
+git log main --tags --format='%T %aI %cI %s' &gt; before.txt
+NR="noreply 信箱" FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch -f --env-filter '
+  case "$GIT_AUTHOR_EMAIL" in *@example.com) GIT_AUTHOR_EMAIL="$NR";; esac
+  case "$GIT_COMMITTER_EMAIL" in *@example.com) GIT_COMMITTER_EMAIL="$NR";; esac
+  export GIT_AUTHOR_EMAIL GIT_COMMITTER_EMAIL' --tag-name-filter cat -- main --tags
+git log main --tags --format='%T %aI %cI %s' | diff - before.txt &amp;&amp; echo "內容與日期相同"
+</code></pre>
+<ul>
+<li><code>--env-filter</code> 只改環境變數（名字、信箱、日期），檔案內容不動，所以 tree 會一樣；作者與提交日期也保留。</li>
+<li><code>--tag-name-filter cat</code> 讓 tag 跟著指到改寫後的 commit。</li>
+<li>舊的分支會留在 <code>refs/original/</code>，比對時用 <code>main --tags</code>，不要用 <code>--all</code>，不然會看到舊信箱。</li>
+<li>已公開的 repo 要 force push：<code>git push --force-with-lease origin main</code>，tag 另外 <code>git push --force origin refs/tags/&lt;tag&gt;</code>。<code>--force-with-lease</code> 會先確認 GitHub 上的分支還是改寫前那一版，不一樣就拒絕，不會蓋掉別人推的東西。</li>
+<li>推完用 <code>gh api "repos/&lt;帳號&gt;/&lt;repo&gt;/commits?per_page=100" --jq '.[].commit.author.email'</code> 從 GitHub 讀回確認。</li>
+</ul>
+<h2>實測紀錄（2026-12-08）</h2>
+<p><code>ai-handoff-workflow-demo</code> 有 4 個 commit，前 2 個作者是個人 Gmail。照上面流程改寫後，4 個 commit 的 tree 與改寫前逐一相同，作者與提交者日期都維持原值，<code>git log --all</code> 只剩 noreply 信箱，再建公開 repo 並 push。</p>
+<h2>實測紀錄（2026-12-09）</h2>
+<p>5 個已經公開的 demo 與網站 repo（4～36 個 commit，其中 3 個有 merge commit、1 個有 tag）照上面的 filter-branch 做法改寫：每個 commit 的 tree、作者與提交日期都和改寫前相同，force push 後 GitHub 讀回只剩 noreply 與 <code>noreply@github.com</code>。</p>
+<h2>延伸：從私人 repo 公開部分內容（2026-12-13）</h2>
+<p>要公開的只是私人 repo 的一部分（例如知識庫的 <code>notes/</code>）時，不要直接幫原 repo 接 remote（歷史 commit 裡有不打算公開的資料夾），改用「單向匯出」到另一個獨立 repo，新 repo 一開始就把 <code>user.email</code> 設成 noreply。allowlist、替換規則與事後掃描、設定值去識別化、截圖清 EXIF、同步模式的完整做法見 <a href="../../../notes/security/%E7%A7%81%E4%BA%BA%E7%AD%86%E8%A8%98%E5%85%AC%E9%96%8B%E5%89%8D%E7%9A%84%E5%8E%BB%E8%AD%98%E5%88%A5%E5%8C%96-%E5%96%AE%E5%90%91%E5%8C%AF%E5%87%BA-allowlist-%E8%88%87%E4%BA%8B%E5%BE%8C%E6%8E%83%E6%8F%8F/" rel="noopener">私人筆記公開前的去識別化：單向匯出、allowlist 與事後掃描</a>。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li>
+<p><strong>信箱也會從網頁操作漏出來</strong>：這次幾個 repo 裡的舊信箱，都來自在 GitHub 網頁上做的 commit（提交者是 <code>GitHub &lt;noreply@github.com&gt;</code>）。GitHub 帳號 Emails 設定的「Keep my email address private」打開時，網頁操作會改用 noreply；個人頁的 Public email 要先取消這個勾選才能選，所以<strong>不建議公開信箱</strong>，要聯絡方式另外放網站。（依 GitHub Docs「Setting your commit email address」）</p>
+</li>
+<li>
+<p><strong>網頁 commit 會失去 Verified 標章</strong>：網頁上做的 commit 由 GitHub 代為簽章，改寫後簽章不再有效，GitHub 不再顯示 Verified。（補充，非來源內容）</p>
+</li>
+<li>
+<p><strong>force push 建議由本人執行</strong>：AI 只準備指令，由人確認後自己跑。</p>
+</li>
+<li>
+<p><strong>改寫前的 bundle 要放長期位置</strong>：放在暫存區可能被系統清掉。</p>
+</li>
+<li>
+<p><strong>只看檔案內容會漏掉</strong>：當天掃過 repo 檔案沒有信箱，是檢查 commit 作者時才發現。公開前兩邊都要查。</p>
+</li>
+<li>
+<p><strong>舊 commit 還留在本機</strong>：改寫後舊 commit 仍在 reflog 裡，但 push 只會送出目前分支看得到的 commit，不會傳上去。</p>
+</li>
+<li>
+<p><strong>改寫後 SHA 全變</strong>：筆記、紀錄裡寫過的舊 SHA 要跟著更新或加註。</p>
+</li>
+<li>
+<p>（補充，非來源內容）GitHub 帳號的 Emails 設定裡有「Block command line pushes that expose my email」，打開後 push 含私人信箱的 commit 會被擋下，可以當最後一道防線。</p>
+</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>author／committer</td>
+<td>作者／提交者</td>
+<td>每個 commit 各存一組名字、信箱、日期；rebase 會改提交者，不會改作者。</td>
+</tr>
+<tr>
+<td>noreply email</td>
+<td>不收信信箱</td>
+<td>GitHub 提供的 <code>ID+帳號@users.noreply.github.com</code>，用來隱藏真實信箱。</td>
+</tr>
+<tr>
+<td>git bundle</td>
+<td>git 打包檔</td>
+<td>把 repo 的 commit 與分支打成一個檔，可以當備份或從它 clone 回來。</td>
+</tr>
+<tr>
+<td><code>git filter-branch</code></td>
+<td>批次改寫歷史</td>
+<td>對每個 commit 套用過濾指令重新產生；<code>--env-filter</code> 只改名字、信箱、日期。</td>
+</tr>
+<tr>
+<td><code>--force-with-lease</code></td>
+<td>有條件的強制推送</td>
+<td>只有遠端分支仍是自己預期的那一版時才覆蓋，避免蓋掉別人的 commit。</td>
+</tr>
+<tr>
+<td>tree</td>
+<td>樹物件</td>
+<td>一個 commit 的檔案內容快照；tree 雜湊相同代表檔案內容完全一樣。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/git/Git-%E6%A0%B8%E5%BF%83%E8%A7%80%E5%BF%B5-%E5%BF%AB%E7%85%A7%E8%88%87%E4%B8%89%E7%A8%AE%E7%8B%80%E6%85%8B/" rel="noopener">Git 核心觀念：快照與三種狀態</a>：commit 是快照、沒有 remote 就推不出去</li>
+<li><a href="../../../notes/security/%E7%A7%81%E4%BA%BA%E7%AD%86%E8%A8%98%E5%85%AC%E9%96%8B%E5%89%8D%E7%9A%84%E5%8E%BB%E8%AD%98%E5%88%A5%E5%8C%96-%E5%96%AE%E5%90%91%E5%8C%AF%E5%87%BA-allowlist-%E8%88%87%E4%BA%8B%E5%BE%8C%E6%8E%83%E6%8F%8F/" rel="noopener">私人筆記公開前的去識別化：單向匯出、allowlist 與事後掃描</a>：單向匯出公開部分內容的完整流程</li>
+<li><a href="../../../notes/network/Cloudflare-Email-Routing-%E7%94%A8%E7%B6%B2%E5%9F%9F%E8%A8%AD%E8%BD%89%E5%AF%84%E4%BF%A1%E7%AE%B1/" rel="noopener">Cloudflare Email Routing：用網域設轉寄信箱</a>：不公開私人信箱，改用網域轉寄信箱當聯絡方式</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-08：建立（來源：Claude（標題未公開））</li>
+<li>2026-12-09：新增已公開、有 merge commit 的 repo 改用 filter-branch 與 force push 的做法、5 個 repo 實測、Keep my email private 的影響（來源：Claude（標題未公開））</li>
+<li>2026-12-13：新增「從私人 repo 公開部分內容」：單向匯出、allowlist、事後掃描、設定值也要去識別化；心得補佔位字被當成 HTML、截圖與內文同標準（來源：Claude Code（標題未公開））</li>
+<li>2026-12-13：「從私人 repo 公開部分內容」縮成摘要，完整做法移到新筆記；佔位字與截圖兩條心得一併移過去（來源：Claude（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/git/%E5%85%AC%E9%96%8B-repo-%E5%89%8D%E6%B8%85%E6%8E%89-commit-%E8%A3%A1%E7%9A%84%E5%80%8B%E4%BA%BA%E4%BF%A1%E7%AE%B1.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

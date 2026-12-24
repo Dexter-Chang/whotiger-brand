@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloudflare Email Routing：用網域設轉寄信箱｜WhoTiger</title>
+<meta name="description" content="網域在 Cloudflare 時，可以用 Email Routing 建一個像 dexter@whotiger.com 的地址，寄來的信自動轉到自己的 Gmail，網站上就不必公開 Gmail；但它只負責收信轉寄，不能用這個地址寄信。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#network">網路</a></div>
+<h1>Cloudflare Email Routing：用網域設轉寄信箱</h1>
+<div class="meta">網路・建立 2026-12-09</div>
+<div class="tags"><span>#network</span><span>#dns</span><span>#email</span><span>#cloudflare</span><span>#mx</span><span>#隱私</span></div>
+<div class="summary">網域在 Cloudflare 時，可以用 Email Routing 建一個像 <code>dexter@whotiger.com</code> 的地址，寄來的信自動轉到自己的 Gmail，網站上就不必公開 Gmail；但它只負責收信轉寄，不能用這個地址寄信。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>官方文件</td>
+<td>Route emails</td>
+<td>2026-12-09</td>
+<td><a href="https://developers.cloudflare.com/email-service/get-started/route-emails/" rel="noopener">Cloudflare Docs</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>Email Routing addresses</td>
+<td>2026-12-09</td>
+<td><a href="https://developers.cloudflare.com/email-service/configuration/email-routing-addresses/" rel="noopener">Cloudflare Docs</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>Limits</td>
+<td>2026-12-09</td>
+<td><a href="https://developers.cloudflare.com/email-service/platform/limits/" rel="noopener">Cloudflare Docs</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>為什麼要轉寄信箱</h3>
+<p>個人網站要放聯絡信箱，但直接放 Gmail 容易被爬去寄垃圾信，也把私人信箱公開了。轉寄信箱是網域底下的一個地址，本身沒有信箱空間，收到的信直接轉到你指定的信箱。地址被濫用時，刪掉規則、換一個地址就好，Gmail 不受影響。</p>
+<pre><code class="language-mermaid">flowchart LR
+    A[對方寄信到 dexter@whotiger.com] --&gt; B[DNS 的 MX 紀錄指向 Cloudflare]
+    B --&gt; C[Cloudflare 依 Routing Rule 比對地址]
+    C --&gt; D[轉寄到已驗證的 Gmail]
+</code></pre>
+<p>圖說：寄件端查網域的 MX 紀錄找到 Cloudflare 的收信主機，Cloudflare 依規則把信轉到已驗證的目的地址。</p>
+<h3>會新增的 DNS 紀錄</h3>
+<p>啟用時 Cloudflare 自動加三類紀錄（官方文件只列種類，下面的值是 <code>whotiger.com</code> 實際查到的）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>紀錄</th>
+<th>作用</th>
+<th>實際值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MX</td>
+<td>告訴別人「寄到這個網域的信送去哪台主機」</td>
+<td><code>route1</code>／<code>route2</code>／<code>route3.mx.cloudflare.net</code></td>
+</tr>
+<tr>
+<td>TXT（SPF）</td>
+<td>宣告哪些主機可以代表這個網域送信</td>
+<td><code>v=spf1 include:_spf.mx.cloudflare.net ~all</code></td>
+</tr>
+<tr>
+<td>TXT（DKIM）</td>
+<td>轉寄的信加數位簽章，收件端可驗證沒被竄改</td>
+<td><code>cf2024-1._domainkey</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>網域原本若已有其他服務的 MX 紀錄，啟用會失敗（錯誤 2008），要照官方「從其他服務搬過來」的步驟處理。設定前可先查：</p>
+<pre><code class="language-powershell">nslookup -type=MX whotiger.com 1.1.1.1
+</code></pre>
+<h2>操作流程</h2>
+<ol>
+<li>Cloudflare 後台：<strong>Compute → Email Service → Email Routing</strong>，點 <strong>Onboard Domain</strong>，選網域，確認 DNS 紀錄後點 <strong>Done</strong>。DNS 通常 5～15 分鐘生效，最久 24 小時。</li>
+<li><strong>Destination Addresses</strong> 填要收信的 Gmail，到 Gmail 點 Cloudflare 寄來的 <strong>Verify email address</strong>。沒驗證的目的地址不能用在規則裡。</li>
+<li>選網域 → <strong>Routing Rules</strong> → <strong>Create routing rule</strong>：Email pattern 填名稱（例如 <code>dexter</code>），Action 選 <strong>Send to an email</strong>，Destination 選已驗證的 Gmail，<strong>Save</strong>。</li>
+<li>不要開 <strong>Catch-all</strong>：開了之後寄到任何亂打的地址都會轉進來，垃圾信變多。</li>
+<li>用另一個信箱寄信到新地址，確認 Gmail 收得到。</li>
+</ol>
+<p>選單名稱：Cloudflare 已把 Email Routing 移到「Email Service」底下，介面改版時找 Email Routing 就對了。</p>
+<h2>實測紀錄（2026-12-09）</h2>
+<p><code>whotiger.com</code> 原本沒有任何 MX 紀錄，照上面步驟設好 <code>dexter@whotiger.com</code> 轉到 Gmail，測試信收得到。之後把這個地址放到個人網站 <code>https://dexter.whotiger.com/</code> 的聯絡區塊與首頁「寫信給我」按鈕。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>只能收、不能寄</strong>：Email Routing 只做收信轉寄。從 Gmail 直接回信，對方看到的是 Gmail。要用網域地址寄信，得另外用 Worker 回覆或 Cloudflare 的寄信服務（Email Sending），限制較多（官方 Limits 頁）。</li>
+<li><strong>費用</strong>：讀過的三頁官方文件都沒寫 Email Routing 的價格；這次設定過程沒有要求付費（未查證官方價目）。</li>
+<li><strong>網頁上同時寫出地址</strong>：<code>mailto:</code> 連結在沒設定寄信程式的電腦上點了沒反應，地址要另外以文字寫出來讓人複製。</li>
+<li><strong>限制</strong>：每個帳號最多 200 個目的地址、每個網域最多 200 條規則（官方 Limits 頁）。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Email Routing</td>
+<td>信件轉寄</td>
+<td>Cloudflare 的功能，把寄到網域地址的信轉到其他信箱。</td>
+</tr>
+<tr>
+<td>MX record</td>
+<td>郵件交換紀錄</td>
+<td>DNS 紀錄，指定收這個網域信件的主機。</td>
+</tr>
+<tr>
+<td>SPF</td>
+<td>寄件者政策架構</td>
+<td>TXT 紀錄，列出可以代表網域寄信的主機，降低被冒用。</td>
+</tr>
+<tr>
+<td>DKIM</td>
+<td>網域金鑰識別郵件</td>
+<td>用數位簽章證明信件來自這個網域、內容沒被改過。</td>
+</tr>
+<tr>
+<td>catch-all</td>
+<td>全收規則</td>
+<td>網域下任何地址的信都收進來，容易收到大量垃圾信。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/deploy/Railway-%E9%83%A8%E7%BD%B2-GitHub-%E8%87%AA%E5%8B%95%E9%83%A8%E7%BD%B2-Dockerfile-%E8%88%87%E8%87%AA%E8%A8%82%E7%B6%B2%E5%9F%9F/" rel="noopener">Railway 部署：GitHub 自動部署、Dockerfile 與自訂網域</a>：同一個網域在 Cloudflare 的 DNS 設定</li>
+<li><a href="../../../notes/git/%E5%85%AC%E9%96%8B-repo-%E5%89%8D%E6%B8%85%E6%8E%89-commit-%E8%A3%A1%E7%9A%84%E5%80%8B%E4%BA%BA%E4%BF%A1%E7%AE%B1/" rel="noopener">公開 repo 前清掉 commit 裡的個人信箱</a>：同一次處理中清掉 commit 裡的私人信箱，聯絡方式改用轉寄信箱</li>
+<li><a href="../../../notes/network/IP-%E5%8F%8D%E6%9F%A5%E7%B6%B2%E5%9F%9F%E8%88%87-PTR-%E7%B4%80%E9%8C%84%E6%9F%A5%E8%A9%A2/" rel="noopener">IP 反查網域與 PTR 紀錄查詢</a>：DNS 紀錄查詢的其他用法</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-09：建立（來源：Claude（標題未公開）、Cloudflare Docs）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/network/Cloudflare-Email-Routing-%E7%94%A8%E7%B6%B2%E5%9F%9F%E8%A8%AD%E8%BD%89%E5%AF%84%E4%BF%A1%E7%AE%B1.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

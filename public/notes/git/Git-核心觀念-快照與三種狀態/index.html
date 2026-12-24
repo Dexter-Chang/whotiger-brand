@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git 核心觀念：快照與三種狀態｜WhoTiger</title>
+<meta name="description" content="Git 把每次提交（commit）存成整個專案的快照（snapshot），幾乎所有操作都在本機完成、所有資料都用雜湊值（hash）驗證；檔案會在「已修改 → 已暫存 → 已提交」三種狀態之間移動，對應工作目錄、暫存區、Git 目錄三個區域。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#git">Git</a></div>
+<h1>Git 核心觀念：快照與三種狀態</h1>
+<div class="meta">Git・建立 2026-10-25・更新 2026-12-08</div>
+<div class="tags"><span>#git</span><span>#版本控制</span><span>#snapshot</span><span>#staging-area</span></div>
+<div class="summary">Git 把每次提交（commit）存成整個專案的<strong>快照（snapshot）</strong>，幾乎所有操作都在本機完成、所有資料都用雜湊值（hash）驗證；檔案會在「已修改 → 已暫存 → 已提交」三種狀態之間移動，對應工作目錄、暫存區、Git 目錄三個區域。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Git - What is Git?（Pro Git 第 2 版，1.3 Getting Started）</td>
+<td>2026-10-25</td>
+<td><a href="https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 7 段私人 AI 對話作為來源，未公開。</p>
+<blockquote>
+<p>本筆記的三張圖取自 Pro Git 一書（Scott Chacon、Ben Straub 著），該書以 CC BY-NC-SA 3.0 授權公開。</p>
+</blockquote>
+<h2>核心觀念</h2>
+<p>學 Git 之前，最好先把對其他版本控制系統（VCS，例如 CVS、Subversion、Perforce）的印象放下。Git 的指令看起來差不多，但<strong>儲存和看待資料的方式完全不同</strong>，搞懂這點之後用起來比較不會混淆。</p>
+<h3>1. 存的是快照，不是差異</h3>
+<ul>
+<li><strong>多數舊式 VCS 是「差異式」（delta-based）</strong>：每個檔案存一份原始版本，之後只記錄每次改了哪裡（差異，delta）。要還原某個版本，得從原始檔一路套用差異。</li>
+<li><strong>Git 存的是「快照」</strong>：每次提交時，Git 把當下<strong>所有檔案的樣子</strong>拍一張照存起來，並記住這張快照的參照。</li>
+<li>為了省空間，<strong>沒改過的檔案不會再存一份</strong>，只留一個連結指向上一個版本裡完全相同的那份檔案。</li>
+<li>所以 Git 比較像一個「迷你檔案系統」，資料是<strong>一連串的快照</strong>。</li>
+</ul>
+<h3>2. 幾乎所有操作都在本機</h3>
+<ul>
+<li>整個專案歷史都存在你自己電腦上，<strong>看歷史紀錄、比對舊版本都不用連到伺服器</strong>，所以幾乎是瞬間完成。</li>
+<li>沒網路、沒連 VPN 也能照常工作、照常提交，等有網路再上傳（push）。</li>
+<li>對比：Perforce 沒連伺服器幾乎什麼都不能做；Subversion、CVS 離線時可以改檔案，但<strong>不能提交</strong>。</li>
+</ul>
+<h3>3. 資料完整性有保障</h3>
+<ul>
+<li>Git 存任何東西之前都會先算一個<strong>校驗碼（checksum）</strong>，之後就用這個校驗碼來稱呼它。</li>
+<li>用的是 <strong>SHA-1 雜湊</strong>：40 個十六進位字元組成的字串，例如：<pre><code>24b9da6552252987aa493b52f8696cd6d3b00373
+</code></pre>
+</li>
+<li>Git 資料庫裡的東西是<strong>依內容的雜湊值存放，不是依檔名</strong>。</li>
+<li>結果：任何檔案或資料夾被改動、傳輸中毀損，Git 都一定會發現。這些雜湊值在 Git 裡到處都看得到。</li>
+</ul>
+<h3>4. Git 通常只會「新增」資料</h3>
+<ul>
+<li>幾乎所有 Git 操作都是<strong>往資料庫裡加東西</strong>，很難讓它做出無法復原或刪除資料的事。</li>
+<li><strong>已經提交（commit）的快照很難弄丟</strong>，尤其是有定期推送（push）到另一個儲存庫時。</li>
+<li>但<strong>還沒提交的修改</strong>一樣可能弄丟或改壞。</li>
+<li>如何救回資料，原書在後面的「Undoing Things」章節介紹。</li>
+</ul>
+<h3>5. 三種狀態與三個區域（最重要）</h3>
+<p>檔案在 Git 裡有三種狀態：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>狀態</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>已修改（modified）</strong></td>
+<td>檔案改了，但還沒提交進資料庫。</td>
+</tr>
+<tr>
+<td><strong>已暫存（staged）</strong></td>
+<td>把某個已修改檔案的「目前版本」標記起來，要放進下一次提交。</td>
+</tr>
+<tr>
+<td><strong>已提交（committed）</strong></td>
+<td>資料已經安全存進本機資料庫。</td>
+</tr>
+</tbody>
+</table></div>
+<p>對應到 Git 專案的三個區域：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>區域</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>工作目錄（working tree）</strong></td>
+<td>從資料庫取出（checkout）的某一個版本，放在磁碟上讓你使用、修改。</td>
+</tr>
+<tr>
+<td><strong>暫存區（staging area，又叫 index）</strong></td>
+<td>一個檔案，通常放在 Git 目錄裡，記錄「下一次提交要放哪些內容」。</td>
+</tr>
+<tr>
+<td><strong>Git 目錄（<code>.git</code> 資料夾）</strong></td>
+<td>存放專案的中繼資料和物件資料庫，是 Git 最重要的部分；<strong>複製（clone）儲存庫時複製的就是它</strong>。</td>
+</tr>
+</tbody>
+</table></div>
+<p>判斷檔案狀態的方法：</p>
+<ul>
+<li>某個版本已經在 Git 目錄裡 → <strong>已提交</strong></li>
+<li>改過、而且已經加進暫存區 → <strong>已暫存</strong></li>
+<li>從上次取出後改過、但還沒暫存 → <strong>已修改</strong></li>
+</ul>
+<h3>6. commit 不等於上傳：沒有 remote 就推不出去</h3>
+<p>（來自 Claude 對話（標題未公開））</p>
+<ul>
+<li><code>git init</code> 只在本機建立 <code>.git</code>，<strong>不會連到任何伺服器</strong>。之後的 commit 全部存在自己電腦上。</li>
+<li>要上傳，得先用 <code>git remote add</code> 設定遠端（例如 GitHub 的網址），再 <code>git push</code>。沒有 remote，<code>git push</code> 根本不知道要推去哪裡。</li>
+<li>檢查方法：<code>git remote -v</code> 沒有任何輸出，就代表這個 repo 沒有遠端。</li>
+<li>實例：<code>C:\Projects\&lt;project&gt;</code> 放了含不公開資料的研究壓縮檔，仍然可以 commit 進 git，因為它只在本機、沒有 remote；README 也寫明「不得 push」。哪天要接 GitHub，先想清楚裡面有沒有不能公開的檔案，<strong>一旦推上去就很難徹底收回</strong>。</li>
+</ul>
+<h3>7. 「LF will be replaced by CRLF」警告是什麼</h3>
+<p>（來自 Claude 對話（標題未公開），2026-10-29 在〈研究專案〉實測）</p>
+<p>commit 時出現：</p>
+<pre><code>warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+</code></pre>
+<ul>
+<li>
+<p><strong>換行字元有兩種</strong>：Linux／macOS 用 LF（<code>\n</code>），Windows 傳統上用 CRLF（<code>\r\n</code>）。</p>
+</li>
+<li>
+<p><strong><code>core.autocrlf=true</code></strong>（Windows 版 Git 安裝時的預設，寫在 <code>C:/Program Files/Git/etc/gitconfig</code>）會讓 Git 做兩件事：</p>
+<ul>
+<li>存進 repo（index）時一律轉成 LF；</li>
+<li>取出到工作目錄（checkout）時轉成 CRLF。</li>
+</ul>
+</li>
+<li>
+<p>警告的意思是：「你這個檔案現在是 LF，<strong>下次 Git 取出它時會改成 CRLF</strong>」。內容沒變，只有換行字元會變，<strong>不是錯誤</strong>，不用處理。</p>
+</li>
+<li>
+<p><strong>二進位檔不受影響</strong>：Git 判斷是二進位檔（例如 ZIP、圖片）就不做換行轉換，原封不動存。所以 ZIP 的 SHA-256 不會因為 git 而改變。</p>
+</li>
+<li>
+<p>實測結果（<code>git ls-files --eol</code>）：</p>
+<pre><code>i/lf    w/lf    attr/    README.md
+i/-text w/-text attr/    sources/archive.zip
+</code></pre>
+<p><code>i/</code> 是 repo 裡存的、<code>w/</code> 是工作目錄裡的：README 兩邊都是 LF；ZIP 標 <code>-text</code>，代表被當成二進位檔，不轉換。<code>git show --numstat</code> 對 ZIP 顯示 <code>-  -</code>（不算行數），也是二進位的意思。</p>
+</li>
+<li>
+<p>查自己的設定：<code>git config --show-origin core.autocrlf</code>，會同時告訴你值和寫在哪個設定檔。</p>
+</li>
+<li>
+<p><strong>同一個 repo 的工作目錄可以混用兩種換行</strong>（2026-11-08 在 <code>〈學習專案〉</code> 查到）：<code>i/lf w/crlf</code> 24 個、<code>i/lf w/lf</code> 32 個。repo 裡存的全是 LF，只有工作目錄不同。依 <code>autocrlf=true</code> 的轉換規則，比較時 CRLF 會轉回 LF，所以換行不同不會讓 <code>git diff</code> 出現整份變更（這點是推論，沒有另外實測把換行改掉的情況）。要確認修改有沒有動到換行，看 <code>git ls-files --eol</code> 的 <code>w/</code> 欄前後是否一致。</p>
+</li>
+<li>
+<p><strong>用 SHA-256 認定版本的檔案，要叫 Git 不要轉換</strong>（2026-11-17 規劃一個腳本 repo 時想到）：換行從 CRLF 變 LF，內容「看起來」一樣，但每個位元組的雜湊完全不同。有些流程用 SHA-256 認定核准的腳本版本，所以腳本的 repo 要在 <code>.gitattributes</code> 寫 <code>*.ps1 -text</code>（以及 <code>.cmd</code>、<code>.json</code> 等），讓 Git 原樣存取，取出的檔案雜湊才會等於核准值。<code>-text</code> 只是不轉換，<code>git diff</code> 照樣看得到差異。</p>
+<ul>
+<li>實測（<code>C:\Projects\&lt;project&gt;</code>，<code>.gitattributes</code> 只寫一行 <code>* -text</code>）：<code>git ls-files --eol</code> 顯示 CRLF 檔是 <code>i/crlf w/crlf</code>（repo 裡也原樣存 CRLF），<code>git cat-file blob v1.2.1:src/script.ps1 | sha256sum</code> 等於核准的 SHA-256。</li>
+<li>要比對「某個檔案」和「某個 tag 裡的版本」是否位元組相同，用 <code>git hash-object --no-filters &lt;檔案&gt;</code> 對 <code>git rev-parse &lt;tag&gt;:&lt;路徑&gt;</code>：<code>--no-filters</code> 讓 Git 不套用任何轉換，直接算原始位元組的 blob 編號。</li>
+<li>補回歷史：把舊版備份依序放進同一個路徑 commit，用環境變數 <code>GIT_AUTHOR_DATE</code> 設成當時的時間、每版打 tag，之後 <code>git diff v1.2.0 v1.2.1</code> 就能看每一版改了什麼。committer 日期維持實際 commit 的時間，看得出是事後補的。</li>
+</ul>
+</li>
+</ul>
+<pre><code class="language-mermaid">flowchart LR
+  W1["工作目錄&lt;br/&gt;README.md（LF 或 CRLF）"] -- "git add（轉成 LF）" --&gt; I["repo／index&lt;br/&gt;一律存 LF"]
+  I -- "checkout（轉成 CRLF）" --&gt; W2["工作目錄&lt;br/&gt;README.md（CRLF）"]
+  Z["ZIP（二進位）"] -- "不轉換，原樣存取" --&gt; I
+</code></pre>
+<p><em>圖說：</em> <code>core.autocrlf=true</code> 時，文字檔進 repo 轉成 LF、取出時轉成 CRLF；ZIP 這類二進位檔兩個方向都不轉換。（依對話說明與實測結果繪製。）</p>
+<h3>8. <code>.gitignore</code> 的黑名單與白名單寫法</h3>
+<p>（來自 Claude 對話（標題未公開），2026-11-04 實際操作）</p>
+<p><code>.gitignore</code> 列出「git 不要管」的檔案。一般寫法是<strong>黑名單</strong>：預設全部納入，只把不要的列進去。但 <code>.gitignore</code> 也支援<strong>白名單</strong>：先全部忽略，再逐一放行。這是 git 內建功能，不用額外安裝或設定。</p>
+<pre><code>/*          ← 忽略根目錄下所有東西
+!CLAUDE.md  ← 開頭的 ! 代表「例外：這個不要忽略」
+!hooks/     ← 放行整個資料夾
+skills/synced/   ← 放行後的資料夾裡，個別子資料夾仍可再忽略
+</code></pre>
+<ul>
+<li><strong>後面的規則蓋掉前面的</strong>，所以一定是先寫 <code>/*</code>，再寫 <code>!</code> 例外。</li>
+<li><strong>要放行資料夾裡的檔案，資料夾本身要先放行</strong>（<code>!hooks/</code>）。git 不會進入被忽略的資料夾，裡面的 <code>!檔名</code> 不會生效。</li>
+<li>查某個檔案被哪一條規則擋住：<code>git check-ignore -v 檔名</code>。</li>
+</ul>
+<p>兩種寫法的取捨：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>黑名單（一般做法）</th>
+<th>白名單</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>預設</td>
+<td>全部納入</td>
+<td>全部不納入</td>
+</tr>
+<tr>
+<td>新檔案</td>
+<td>自動進版控</td>
+<td>不會進，要手動放行</td>
+</tr>
+<tr>
+<td>忘記設定的後果</td>
+<td>可能把憑證、暫存檔 commit 進去</td>
+<td>只是漏管控，不會洩漏</td>
+</tr>
+<tr>
+<td>適合</td>
+<td>專案程式碼（檔案多又常新增）</td>
+<td>放滿雜物的資料夾</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-mermaid">flowchart TD
+  F["新增一個檔案"] --&gt; Q{"採用哪種寫法？"}
+  Q -- "黑名單" --&gt; B1{"有列進 .gitignore？"}
+  B1 -- "有" --&gt; N1["不納入"]
+  B1 -- "忘了列" --&gt; R1["被納入，可能洩漏憑證"]
+  Q -- "白名單" --&gt; B2{"有用 ! 放行？"}
+  B2 -- "有" --&gt; Y2["納入版控"]
+  B2 -- "忘了放行" --&gt; R2["不納入，只是漏管控，之後補一行即可"]
+</code></pre>
+<p><em>圖說：</em> 「忘記設定」時兩種寫法的結果不同：黑名單會多管（風險是洩漏），白名單會少管（風險只是漏掉備份）。（依對話說明繪製。）</p>
+<p>實例：<code>C:\Users\&lt;user&gt;\.claude</code> 裡有 <code>.credentials.json</code> 和約 240 MB 的對話紀錄，所以改用白名單，只放行 <code>CLAUDE.md</code>、<code>settings.json</code>、<code>hooks/</code>、<code>skills/</code>（其中 <code>skills/synced/</code> 是帳號同步來的，再忽略）。一般專案檔案多又常新增，用黑名單比較省事。</p>
+<p><strong><code>*</code> 放在哪裡，意思就不同</strong>（來自實作課程）：<code>*</code> 代表「這個位置可以是任何字」。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>規則</th>
+<th>符合的檔名</th>
+<th>不符合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.env</code></td>
+<td>名稱剛好是 <code>.env</code>（任何子目錄都算）</td>
+<td><code>.env.local</code></td>
+</tr>
+<tr>
+<td><code>.env.*</code></td>
+<td>以 <code>.env.</code> <strong>開頭</strong>：<code>.env.local</code>、<code>.env.production</code></td>
+<td><code>.env</code></td>
+</tr>
+<tr>
+<td><code>*.pyc</code></td>
+<td>以 <code>.pyc</code> <strong>結尾</strong>：<code>main.pyc</code></td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>.gitignore</code> 只擋「還沒被追蹤」的檔案；已經 commit 過的檔案，事後加進 ignore 也不會從歷史消失。被忽略的東西通常是<strong>秘密</strong>（<code>.env</code>、<code>secrets/</code>）或<strong>能重新產生的東西</strong>（<code>.venv/</code>、<code>__pycache__/</code>）。查目前有哪些檔案被忽略：<code>git status --short --ignored</code>，開頭是 <code>!!</code> 的就是。</p>
+<h3>9. Git 設定的三個層級與 <code>--show-origin</code></h3>
+<p>（來自實作課程，2026-11-08 在 <code>〈學習專案〉</code> 實作）</p>
+<p>Git 設定分三層，<strong>越下面優先</strong>：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>層級</th>
+<th>參數</th>
+<th>範圍</th>
+<th>存放位置（這台電腦）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>system</td>
+<td><code>--system</code></td>
+<td>整台電腦</td>
+<td><code>C:/Program Files/Git/etc/gitconfig</code>（安裝 Git 時寫入）</td>
+</tr>
+<tr>
+<td>global</td>
+<td><code>--global</code></td>
+<td>目前的 Windows 帳號</td>
+<td><code>C:/Users/&lt;user&gt;/.gitconfig</code></td>
+</tr>
+<tr>
+<td>local</td>
+<td>不加參數，在 repo 裡執行</td>
+<td>單一 repo</td>
+<td><code>.git/config</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>查某個設定的值<strong>和它來自哪一層</strong>：</p>
+<pre><code class="language-powershell">git config --show-origin --get init.defaultBranch
+</code></pre>
+<p>輸出有兩欄，第一欄是來源檔、第二欄是值：</p>
+<pre><code class="language-text">file:C:/Program Files/Git/etc/gitconfig	master
+</code></pre>
+<p><strong>實際踩到的坑：</strong> system 層級的 <code>init.defaultBranch=master</code>，直接 <code>git init</code> 會建出 <code>master</code> 分支，但課程流程用 <code>main</code>。解法是<strong>只在這次 init 指定分支名稱</strong>，不必改任何設定檔：</p>
+<pre><code class="language-powershell">git init -b main     # -b 的完整寫法是 --initial-branch
+</code></pre>
+<p>驗證：<code>git symbolic-ref HEAD</code> 輸出 <code>refs/heads/main</code>，或 <code>git status</code> 第一行是 <code>On branch main</code>。</p>
+<pre><code class="language-mermaid">flowchart TD
+  S["system&lt;br/&gt;C:/Program Files/Git/etc/gitconfig"] --&gt; G["global&lt;br/&gt;~/.gitconfig"] --&gt; L["local&lt;br/&gt;.git/config"]
+  L --&gt; R["實際生效的值&lt;br/&gt;（同一項目以最下層為準）"]
+</code></pre>
+<p><em>圖說：</em> 同一個設定項目在多層都有值時，越靠近 repo 的那層會蓋過上面的。（依課程說明繪製。）</p>
+<h3>10. 用 GitHub noreply 地址，不讓個人信箱進 commit 歷史</h3>
+<p>（來自實作課程）</p>
+<ul>
+<li>每個 commit 都會<strong>永久</strong>記下作者的 <code>user.email</code>。repo 推上 GitHub 之後，看得到 repo 的人就看得到這個信箱。</li>
+<li>GitHub 提供一個專屬的 <strong>noreply 地址</strong>，格式是 <code>數字+帳號@users.noreply.github.com</code>，可以取代真實信箱，而且本來就設計成可以公開。</li>
+<li>一定要在<strong>第一個 commit 之前</strong>設定好；已經寫進歷史的信箱很難改掉。</li>
+</ul>
+<p>操作步驟：</p>
+<ol>
+<li>
+<p>GitHub（確認登入的是要用的那個帳號）→ Settings → Emails。</p>
+</li>
+<li>
+<p>勾選「Keep my email addresses private」，它的說明文字裡就有 noreply 地址。</p>
+</li>
+<li>
+<p>「Block command line pushes that expose my email」可以不勾（勾了會擋下其他還在用真實信箱的專案的 push）。</p>
+</li>
+<li>
+<p>在 repo 裡只設 local 層級，<strong>不加 <code>--global</code></strong>，其他專案不受影響：</p>
+<pre><code class="language-powershell">git config user.email "&lt;你的 noreply 地址&gt;"
+git config --show-origin user.email   # 第一欄要是 file:.git/config
+</code></pre>
+</li>
+<li>
+<p>commit 之後用 <code>git show --stat</code> 確認 <code>Author:</code> 那一行是 noreply 地址。</p>
+</li>
+</ol>
+<p><strong>踩過的坑：</strong> 第一次回報「設好了」，但 <code>--show-origin</code> 查到的來源仍是 <code>~/.gitconfig</code>，代表命令沒有在 repo 裡成功執行。<strong>一定要用 <code>--show-origin</code> 驗證來源，不能只看值。</strong></p>
+<h3>11. 讀懂 <code>git status</code></h3>
+<p>（來自實作課程）</p>
+<p><code>git status</code> 只列出「和上一個快照不同的東西」，並依狀態分組在三個標題下：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>標題</th>
+<th>意思</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Changes to be committed</code></td>
+<td>已在 index，下一個 commit 會寫進去</td>
+<td>剛 <code>git add</code> 的新檔案</td>
+</tr>
+<tr>
+<td><code>Changes not staged for commit</code></td>
+<td>已追蹤的檔案被改了，但還沒 add</td>
+<td>修改過的 <code>goal.txt</code></td>
+</tr>
+<tr>
+<td><code>Untracked files</code></td>
+<td>Git 還沒追蹤的檔案</td>
+<td>剛建立、從沒 add 過的檔案</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>已追蹤又<strong>沒有變動</strong>的檔案，<code>git status</code> 不會列出來。所以 commit 之後，剛才那個檔案就從清單消失了。</li>
+<li>每個標題下的括號是 Git 給的提示命令，例如怎麼 unstage。<strong>這行提示只會出現在那個標題底下</strong>：沒有東西被 stage 時，就沒有 <code>Changes to be committed</code>，也就看不到 unstage 的提示。</li>
+<li>unstage 的提示命令<strong>會變</strong>：還沒有任何 commit 時，Git 建議 <code>git rm --cached &lt;file&gt;</code>；有 commit 之後改成建議 <code>git restore --staged &lt;file&gt;</code>。</li>
+<li>資料夾裡全部都是 untracked 檔案時，Git 會把它縮成一行（例如 <code>docs/</code>）；只要裡面有一個已追蹤的檔案，就會往下展開顯示。</li>
+<li><code>nothing added to commit but untracked files present</code> 代表 index 是空的，現在 commit 不會有任何東西。</li>
+</ul>
+<p><strong>短格式</strong> <code>git status --short</code> 用兩欄字母表示狀態：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>顯示</th>
+<th>第 1 欄（index）</th>
+<th>第 2 欄（working tree）</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>?? file</code></td>
+<td>—</td>
+<td>—</td>
+<td>untracked</td>
+</tr>
+<tr>
+<td><code>A  file</code></td>
+<td>A（新增）</td>
+<td>空白</td>
+<td>新檔案已 stage</td>
+</tr>
+<tr>
+<td><code> M file</code></td>
+<td>空白</td>
+<td>M</td>
+<td>改了但還沒 stage</td>
+</tr>
+<tr>
+<td><code>M  file</code></td>
+<td>M</td>
+<td>空白</td>
+<td>改動已 stage</td>
+</tr>
+</tbody>
+</table></div>
+<p>一個檔案從頭到尾的狀態變化：</p>
+<pre><code class="language-mermaid">flowchart LR
+  U["untracked"] -- "git add" --&gt; S["staged&lt;br/&gt;Changes to be committed"]
+  S -- "git commit" --&gt; C["tracked、未修改&lt;br/&gt;（status 不列出）"]
+  C -- "編輯檔案" --&gt; M["modified, not staged&lt;br/&gt;Changes not staged for commit"]
+  M -- "git add" --&gt; S
+  S -- "git restore --staged" --&gt; M
+</code></pre>
+<p><em>圖說：</em> 「tracked（已追蹤）」不是 <code>git status</code> 的標題，而是一個大範圍：檔案只要 commit 過就是 tracked，之後可能是未修改、modified 或 staged。（依課程實作繪製；<code>git restore --staged</code> 那條是取消 stage 的路徑。）</p>
+<p><strong>「全部 stage，只排除一個檔案」的做法：</strong></p>
+<pre><code class="language-powershell">git add .                                          # . 代表目前目錄底下全部
+git restore --staged progress/environment-check.md # 只把這個檔案拿出 index，磁碟內容不動
+</code></pre>
+<p><code>git log --oneline</code> 則是一行一個 commit，<strong>最新的在最上面</strong>，前面的英數字串是 commit 編號的縮寫。</p>
+<h3>12. <code>git diff</code> 與 <code>git diff --staged</code>：比較的是哪兩個區域</h3>
+<p>（來自實作課程）</p>
+<pre><code class="language-text">          git diff --staged            git diff
+HEAD（最新 commit） ←———→ index（stage） ←———→ working tree（磁碟）
+</code></pre>
+<ul>
+<li><strong><code>git diff</code></strong>：working tree 和 index 的差異，也就是「改了但還沒 add」的內容。</li>
+<li><strong><code>git diff --staged</code></strong>：index 和最新 commit 的差異，也就是「已經 add、下一次 commit 會寫進去」的內容。</li>
+<li>所以 <code>git add</code> 之後，<code>git diff</code> 會變成<strong>沒有輸出</strong>，同一份變更改在 <code>git diff --staged</code> 裡出現。內容完全一樣，只是換了一個區域。</li>
+<li>反過來說：<strong><code>git commit</code> 只會存 index 裡的東西。</strong>改了檔案沒有 add 就 commit，快照裡仍是舊內容，改動還留在 working tree。</li>
+</ul>
+<p>實際輸出（把一行目標改長）：</p>
+<pre><code class="language-text">diff --git a/lessons/L00-environment/work/goal.txt b/lessons/L00-environment/work/goal.txt
+index e89c6f4..beb103a 100644
+--- a/lessons/L00-environment/work/goal.txt
++++ b/lessons/L00-environment/work/goal.txt
+@@ -1 +1 @@
+-我要真正的能了解整個git流程
+\ No newline at end of file
++我要真正的能了解整個git流程還要實際操作過指令
+\ No newline at end of file
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>片段</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--- a/…</code> ／ <code>+++ b/…</code></td>
+<td><code>a</code> 是比較的舊方，<code>b</code> 是新方</td>
+</tr>
+<tr>
+<td><code>@@ -1 +1 @@</code></td>
+<td>舊版第 1 行換成新版第 1 行</td>
+</tr>
+<tr>
+<td><code>-</code> 開頭／<code>+</code> 開頭</td>
+<td>刪掉的行／加入的行。Git 以「行」為單位比較：一行裡改一個字，也會顯示成刪一整行、加一整行</td>
+</tr>
+<tr>
+<td><code>\ No newline at end of file</code></td>
+<td>那一版的檔案結尾沒有換行。新舊兩版都出現，代表結尾格式沒變</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant H as HEAD（最新 commit）
+  participant I as index
+  participant W as working tree
+  Note over W: 編輯 goal.txt
+  Note over I,W: git diff 有輸出（W 與 I 不同）
+  W-&gt;&gt;I: git add
+  Note over I,W: git diff 無輸出
+  Note over H,I: git diff --staged 有輸出（I 與 H 不同）
+  I-&gt;&gt;H: git commit
+  Note over H,W: 兩種 diff 都無輸出
+</code></pre>
+<p><em>圖說：</em> 同一份變更隨著 <code>git add</code>、<code>git commit</code> 從右邊移到左邊，所以有輸出的 diff 指令也跟著換。（依課程實作繪製。）</p>
+<h3>13. 把「已經存在的大型專案」納入 git：先盤點、再寫忽略規則、最後驗證</h3>
+<p>（來自 Claude 對話（標題未公開），2026-11-17 實際操作：<code>C:\Projects\&lt;project&gt;</code>，約 2.4 萬個檔案、其中 1,136 個設成 Windows 唯讀）</p>
+<p>新專案從零開始 <code>git init</code> 很簡單；<strong>已經有內容的專案</strong>不能直接 <code>git init</code> 再 <code>git add -A</code>，因為 <code>git add -A</code> 會把資料夾裡<strong>所有沒被忽略的東西</strong>都收進去，包含你沒注意到的巨檔。順序是：</p>
+<ol>
+<li>
+<p><strong>盤點</strong>：每個頂層資料夾有多少檔、多大；有沒有疑似祕密的檔名（<code>.env</code>、<code>.key</code>、<code>.pem</code>、含 <code>credential</code>／<code>token</code> 的檔名）；有沒有超過 20 MB 的單檔。</p>
+<pre><code class="language-powershell">Get-ChildItem -Force | ForEach-Object { &lt;# 對每個資料夾加總 Length #&gt; }
+Get-ChildItem -Recurse -Force -File | Where-Object { $_.Name -match '^\.env|\.key$|\.pem$' -or $_.Length -gt 20MB }
+</code></pre>
+<p>檔名含 <code>token</code> 的結果大多是程式庫裡的 <code>tokenizer.py</code> 這類誤判，要人工看過，不能直接當祕密也不能直接略過。</p>
+</li>
+<li>
+<p><strong>分類決定進不進版控</strong>：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>例子（本次）</th>
+<th>處理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>祕密</td>
+<td><code>.env</code>、<code>secrets/</code></td>
+<td>忽略（本次沒有實際的祕密檔，但規則先寫好）</td>
+</tr>
+<tr>
+<td>可重建的環境</td>
+<td><code>.venv-transcription/</code>（294 MB）、pip 快取</td>
+<td>忽略</td>
+</tr>
+<tr>
+<td>可重新下載的大檔</td>
+<td><code>models/</code>（3.4 GB 模型權重）</td>
+<td>忽略</td>
+</tr>
+<tr>
+<td>巨大的原始素材</td>
+<td><code>videos/</code>（1.45 GB）</td>
+<td>忽略（這是取捨，見下方）</td>
+</tr>
+<tr>
+<td>有 manifest／雜湊登錄的證據檔</td>
+<td><code>evidence/</code>、<code>metadata/</code></td>
+<td><strong>一定要進</strong>，而且位元組不能變</td>
+</tr>
+</tbody>
+</table></div>
+</li>
+<li>
+<p><strong>寫 <code>.gitignore</code> 與 <code>.gitattributes</code></strong>，再 <code>git add -A</code>。</p>
+</li>
+<li>
+<p><strong>commit 前先驗證</strong>（見下方），確認沒有收進不該收的、也沒漏掉該收的。</p>
+</li>
+</ol>
+<p><strong>忽略規則不能直接套模板</strong>：<code>__pycache__/</code>、<code>*.pyc</code> 是常見的忽略項目，但這個專案的凍結證據 manifest 裡<strong>登錄了 <code>.pyc</code> 檔</strong>（<code>evidence/…/manifest.json</code> 等），其中 2 個還是唯讀的凍結檔。若照模板忽略，版控裡的檔案集合就和 manifest 對不上。做法是先用 <code>git status --short --ignored</code> 看被忽略的有哪些，再用 <code>git ls-files -o -i --exclude-standard</code> 列出被規則擋住的檔案、拿去和 manifest 比對（<code>Select-String</code> 搜 <code>pyc</code>）；有登錄的就把那條忽略規則拿掉，只忽略 <code>.venv*/</code> 這種明確不屬於證據的路徑。代價是之後在這個專案裡執行 Python 產生的新 <code>__pycache__</code> 會顯示成 untracked，要自己留意，這是刻意選擇的（補充：這個取捨是依本專案的 manifest 決定的，別的專案不一定需要）。</p>
+<p><strong><code>.gitattributes</code> 用 <code>* -text</code></strong>：換行轉換會改變位元組，雜湊就對不上（第 7 節）。本專案的 <code>evidence/</code> 以 SHA-256 認定凍結檔，所以整個 repo 一律不轉換。另外在這個 repo 的 local 層設了 <code>core.autocrlf=false</code>、<code>core.safecrlf=false</code>（不再為換行發警告）、<code>core.longpaths=true</code>（Windows 路徑超過 260 字元時 git 才不會失敗）、<code>core.quotepath=false</code>（<code>測試紀錄</code> 這類中文路徑才不會被顯示成 <code>\346\270...</code> 的跳脫碼）。（補充：<code>-text</code> 本身已經足以讓 git 不轉換，<code>autocrlf=false</code> 是雙重保險，沒有另外實測兩者缺一時的差異。）</p>
+<p><strong>驗證清單</strong>（commit 前後各做一次，不要只相信 <code>git add</code> 沒報錯）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>要確認什麼</th>
+<th>指令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>哪些被忽略（開頭 <code>!!</code>）</td>
+<td><code>git status --short --ignored</code></td>
+</tr>
+<tr>
+<td>實際收進幾個檔</td>
+<td><code>git diff --cached --name-only</code> 再計數（本次 4,048）</td>
+</tr>
+<tr>
+<td>有沒有祕密類檔名被收進去</td>
+<td>對上面的清單用 <code>Select-String</code> 搜 <code>\.env</code>、<code>\.key$</code>、<code>credentials</code></td>
+</tr>
+<tr>
+<td>commit 後工作區是否乾淨</td>
+<td><code>git status --short</code> 無輸出</td>
+</tr>
+<tr>
+<td>位元組有沒有被 git 動過</td>
+<td>用 <code>git show HEAD:&lt;路徑&gt;</code> 取出 blob，與工作目錄的檔案各算 SHA-256 比對</td>
+</tr>
+</tbody>
+</table></div>
+<p>位元組比對實測：一個凍結的 ZIP 與一個 CRLF 的 Markdown，從 commit 取出後的 SHA-256 都和工作目錄的檔案一致。這證明至少這兩種（二進位、CRLF 文字）沒被改；只抽驗了這兩個，不是全部 4,048 個。</p>
+<p><strong>其他實測發現</strong>：</p>
+<ul>
+<li><strong>唯讀屬性不擋 <code>git add</code></strong>：<code>git add</code> 只讀取檔案，所以 1,136 個唯讀的凍結檔都能正常 commit。反過來，之後若用 git 還原（<code>checkout</code>／<code>restore</code>）覆寫這些唯讀檔，可能會被 Windows 拒絕（推論，沒有實測）；而且凍結檔本來就不該被覆寫。</li>
+<li><strong><code>.git</code> 約 345 MB，比被納管的內容小很多</strong>：被納管的內容粗估約 1.2 GB（<code>evidence</code> 521 MB＋<code>metadata</code> 554 MB＋<code>outputs</code> 約 76 MB 等，是目錄大小加總，不是精確值）。推測是文字檔被壓縮、相同內容的檔案只存一份（物件依內容雜湊存放，第 3 節）；沒有實際驗證是哪一個因素貢獻多少。</li>
+<li><strong>大檔要不要進版控是取捨</strong>：影片已是壓縮格式，git 壓不小，進版控會讓 <code>.git</code> 多約 1.4 GB 且每次 clone 都得帶著。若只是想確保影片沒被改過，可以改成只記錄雜湊清單（補充，非對話內容）；若之後想追蹤，把 <code>.gitignore</code> 的 <code>videos/</code> 拿掉再 commit 一次即可。</li>
+<li><strong>被忽略的東西不在版控裡，換電腦要自己重建</strong>：<code>.venv</code>、<code>models/</code> 都不會跟著 repo 走，要在別處重新安裝與下載。</li>
+</ul>
+<pre><code class="language-mermaid">flowchart TD
+  A["既有專案資料夾"] --&gt; B["盤點：大小、疑似祕密、巨檔"]
+  B --&gt; C{"這類檔案要進版控嗎？"}
+  C -- "祕密／可重建／可重新下載／巨檔" --&gt; D["寫進 .gitignore"]
+  C -- "有 manifest 登錄的證據" --&gt; E["不忽略，.gitattributes 設 -text"]
+  D --&gt; F["git add -A"]
+  E --&gt; F
+  F --&gt; G["驗證：--ignored 清單、檔案數、祕密檔名、雜湊比對"]
+  G --&gt; H["git commit"]
+</code></pre>
+<p><em>圖說：</em> 納管既有專案的順序：先盤點再分類，分類結果分成「寫進忽略清單」與「必須原樣納管」兩條路，兩條合流後暫存，驗證通過才 commit。（依本次對話實作過程繪製。）</p>
+<h3>14. 納管之後才出現的風險：git 會覆寫唯讀檔、資料進了歷史、空資料夾不見</h3>
+<p>第 13 節講「怎麼安全地收進去」。收進去之後，專案多了一個新的工具（git），它本身也會帶來原本沒有的風險。以下是 〈研究專案〉 納管當天做全專案掃描時整理出來的（2026-11-17）。</p>
+<p><strong>（1）唯讀屬性擋得住腳本，擋不住 git</strong></p>
+<p>〈研究專案〉 把 1,136 個凍結檔設成 Windows 唯讀屬性，用來擋腳本誤寫。在專案外用兩個假檔案建測試 repo 實測（git 2.53.0.windows.1），結果：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>對唯讀檔的結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>shell 直接寫入（<code>&gt;</code> 重導向）</td>
+<td>被擋，<code>Permission denied</code>，內容不變</td>
+</tr>
+<tr>
+<td><code>git checkout &lt;分支&gt;</code></td>
+<td>成功覆寫；唯讀屬性消失；修改時間變成當下</td>
+</tr>
+<tr>
+<td><code>git reset --hard</code></td>
+<td>成功；唯讀屬性消失</td>
+</tr>
+<tr>
+<td><code>git checkout &lt;分支&gt; -- &lt;檔&gt;</code></td>
+<td>成功覆寫；唯讀屬性消失</td>
+</tr>
+<tr>
+<td><code>git restore</code></td>
+<td>成功覆寫；唯讀屬性消失</td>
+</tr>
+<tr>
+<td><code>git clean -fd</code></td>
+<td>成功<strong>刪除</strong>唯讀的未追蹤檔</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>原因：唯讀屬性是「防呆」，不是「存取控制」。它讓一般的「開檔寫入」失敗，但 git 重寫檔案的做法是<strong>先拿掉屬性、刪掉舊檔、再建新檔</strong>，所以不受影響，而且全程沒有任何警告。</li>
+<li>新建出來的檔案不帶唯讀屬性，修改時間（mtime）是當下。內容如果回到 commit 的版本，SHA-256 還是相符；但「用修改時間判斷檔案有沒有被動過」的檢查會失敗。</li>
+<li>所以<strong>從 git 還原或 clone 出來的副本，和原本的資料夾不完全等價</strong>：位元組一樣，屬性和時間不一樣。</li>
+<li>對策：
+<ul>
+<li>在專案規則裡明列這個 repo 只能用哪些 git 指令。不會動工作區的：<code>add</code>、<code>commit</code>、<code>status</code>、<code>diff</code>、<code>log</code>、<code>show</code>、<code>fsck</code>、<code>bundle</code>。會重寫或刪除工作區檔案的：<code>checkout</code>、<code>restore</code>、<code>reset --hard</code>、<code>stash</code>、<code>clean</code>、<code>rebase</code>、<code>merge</code>、切換分支。</li>
+<li>維持單一分支，不開功能分支（切分支就會重寫檔案）。</li>
+<li>真的要從 git 還原時，還原後重設唯讀屬性、重驗 Hash，並另外記錄修改時間已經改變。</li>
+</ul>
+</li>
+</ul>
+<p><strong>（2）受限資料一旦 commit，就跟著整個 repo 走</strong></p>
+<ul>
+<li>「角色隔離」（某些角色不能看受限資料）原本靠「不把那些檔案交給對方」做到。全部 commit 進同一個 repo 後，只要把 repo push 出去或 clone 給別人，對方就拿到全部，連歷史版本也在內。</li>
+<li>放進 git 歷史的內容很難真的移除（要改寫歷史，所有 commit SHA 都會變）。</li>
+<li>對策：含受限資料的 repo 明訂<strong>永不設 remote</strong>；要給別人材料時，從核准的清單逐檔挑出，不要給整個資料夾或 clone。真的需要放上 GitHub，就另建一個只含可公開內容的 repo，不要對原 repo 改寫歷史。</li>
+</ul>
+<p><strong>（3）不設 remote 也能備份：<code>git bundle</code></strong></p>
+<ul>
+<li>沒有 remote 的 repo 只有本機一份，硬碟壞了就全沒了。</li>
+<li><code>git bundle create &lt;檔名&gt;.bundle --all</code> 把整個 repo（含全部歷史）打包成<strong>單一檔案</strong>，可以放到外接硬碟或加密的儲存空間；還原時 <code>git clone &lt;檔名&gt;.bundle &lt;資料夾&gt;</code>。（補充，非來源內容：指令寫法依 git 官方文件，這次對話只提出做法、沒有實際執行。）</li>
+<li>被 <code>.gitignore</code> 排除的東西（例如原始影片）不在 bundle 裡，要另外複製，並留一份 SHA-256 清單當備份驗證的依據。</li>
+<li><strong>實際做過一次（2026-11-17，個人知識庫）</strong>：<pre><code class="language-bash">git bundle create docs/backup.bundle --all
+git bundle verify docs/backup.bundle
+</code></pre>
+<code>verify</code> 回報 <code>The bundle records a complete history.</code> 才算打包成功。340 多個 commit、約 6 MB 的圖片，打包後是一個 6.4 MB 的檔案。</li>
+<li><strong>bundle 是某個時間點的快照</strong>：之後的新 commit 不會自動進去，要重新產生一份（檔名帶日期就看得出是哪一天的）。</li>
+<li><strong>bundle 放在 repo 裡面時，要加進 <code>.gitignore</code></strong>（例如 <code>docs/*.bundle</code>）。否則備份檔自己會被 commit，下一次打包又把上一份備份包進去，越包越大。</li>
+<li><strong>放在同一顆硬碟只擋得住一半</strong>：擋得住誤刪資料夾、<code>.git</code> 損壞；擋不住硬碟故障。真正的備份要再複製一份到另一顆硬碟或雲端硬碟。</li>
+</ul>
+<p><strong>（4）git 不追蹤空資料夾</strong></p>
+<ul>
+<li>git 只記錄檔案，不記錄資料夾。空資料夾不會進 commit，clone 出來就沒有。〈研究專案〉 有 8 個空資料夾屬於這種情況。</li>
+<li>常見做法是在空資料夾放一個 <code>.gitkeep</code> 佔位檔（補充，非來源內容）。但<strong>凍結的證據樹不能這樣做</strong>：多一個檔，manifest 的檔案數就對不上。這種情況只在文件記一筆即可。</li>
+<li><code>.gitkeep</code> 只是大家約定的檔名，<strong>git 本身沒有特別處理它</strong>，任何檔案都行（例如放一份 <code>README.md</code> 說明這個資料夾放什麼，比空檔更有用）。內容一律不想進版本庫、但資料夾要留著時，改放一個 <code>.gitignore</code>，內容寫 <code>*</code> 與 <code>!.gitignore</code> 兩行（補充，非來源內容）。kb-notes 測試時，Claude 就自己替知識庫的 <code>notes/</code>、<code>records/</code>、<code>assets/</code>、<code>sources/</code> 加了 <code>.gitkeep</code>（2026-12-07）；v0.1.4 起把它寫進 kb-notes 的初始化步驟（只在用 git 管理時放），讓「初始化」那個 commit 真的包含資料夾結構。</li>
+</ul>
+<p><strong>（5）用 <code>git fsck</code> 檢查物件庫</strong></p>
+<ul>
+<li><code>git fsck</code> 檢查 <code>.git</code> 裡的物件有沒有損壞或缺漏，沒有輸出代表正常。它只讀不寫，適合放在定期檢查裡。</li>
+</ul>
+<p><strong>（6）被別的紀錄引用過 Hash 的檔案改了：舊值留著，驗證舊快照改用 commit 的 blob</strong>（2026-11-20，〈研究專案〉 更新 <code>AGENTS.md</code>）</p>
+<ul>
+<li>情境：<code>AGENTS.md</code> 的 SHA-256 被一份已登錄的 Manifest 引用。內容追加註記後，現行檔案的 Hash 變了，但那份 Manifest 記的是<strong>當時的快照</strong>，不會因此失效。</li>
+<li>做法（依審查用的對話唯讀核對後的回覆，已對 commit 驗證）：
+<ul>
+<li>舊的 Hash 原樣保存，不去改歷史紀錄；新的 Hash 在<strong>下一次</strong>獲授權登錄的 Manifest 當新基準，不必為這次更新單獨登錄決策。</li>
+<li>要驗證「舊快照」時，從改動前的 commit 取出舊版（用那次改動的父 commit，用 <code>git show &lt;父 commit&gt;:AGENTS.md</code>），位元組數與完整 SHA-256 都符合原紀錄。</li>
+<li><strong>會直接讀現行檔案的舊驗證器</strong>，驗到被改過的那一項會得到新的 Hash，所以那一項要改用父 commit 的 blob 核對。</li>
+</ul>
+</li>
+<li>這是第 7 節「用 SHA-256 認定版本的檔案」的延伸：git 讓「某個時間點的位元組」永遠取得回來，所以不用為了保住舊 Hash 而不敢更新文件。（依審查對話的回覆整理；<code>git show &lt;commit&gt;:路徑</code> 的用法與第 13 節相同，沒有另外重跑。）</li>
+</ul>
+<pre><code class="language-mermaid">flowchart TD
+  A["唯讀檔（已 commit）"] --&gt; B{"誰要改它？"}
+  B -- "腳本或 shell 直接寫入" --&gt; C["被擋：Permission denied"]
+  B -- "git checkout / restore / reset --hard" --&gt; D["成功覆寫"]
+  B -- "git clean（未追蹤檔）" --&gt; E["成功刪除"]
+  D --&gt; F["唯讀屬性消失、修改時間改變；內容回到 commit 版本時雜湊仍相符"]
+</code></pre>
+<p><em>圖說：</em> 同一個唯讀檔遇到不同來源的寫入，結果不同：腳本被擋，git 不被擋。依 2026-11-17 在專案外用假檔案的實測結果繪製。</p>
+<h3>15. 暫存區不必等於工作區的檔案：只提交自己那幾行</h3>
+<p>第 5 節說三個區域各自獨立。平常用 <code>git add 檔名</code>，是把<strong>工作區的整個檔案</strong>複製進暫存區，所以容易以為「暫存區就是工作區的副本」。其實暫存區只是一張清單，記著「下一次 commit，每個路徑要用哪一份內容」；那份內容可以和工作區的檔案不一樣。</p>
+<p><strong>什麼時候用得到（2026-11-17 實際遇到）：</strong> 知識庫的 <code>index.md</code> 有另一個工作階段改到一半、還沒提交的修改，我也要在同一個檔案加幾行。直接 <code>git add index.md</code> 會把對方未完成的修改一起提交。需要的是：commit 只含我的那幾行，對方的修改原樣留在工作區。</p>
+<p><strong>做法：</strong> 不經過工作區，直接把「HEAD 版本加上我的修改」做成一份內容放進暫存區。</p>
+<ol>
+<li>取出 HEAD 版本的內容，套上自己的修改，交給 <code>git hash-object -w --stdin</code>。它把內容寫進 git 的物件庫，回傳這份內容的編號（blob 的雜湊）。<pre><code class="language-bash">BLOB=$( (git show HEAD:f.txt; echo "D（我的）") | git hash-object -w --stdin )
+</code></pre>
+</li>
+<li>告訴暫存區「這個路徑下一次 commit 用這份內容」。<code>100644</code> 是一般檔案的模式。<pre><code class="language-bash">git update-index --cacheinfo 100644,$BLOB,f.txt
+</code></pre>
+</li>
+<li>工作區的檔案也套上同樣的修改（這樣工作區同時有對方的和我的）。</li>
+<li><code>git commit</code>。</li>
+</ol>
+<p><strong>在暫存 repo 的實測（2026-11-17）：</strong> 檔案原本三行 A、B、C，先模擬別人把 B 改到一半，再照上面做：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>檢查</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>git status --short</code></td>
+<td><code>MM f.txt</code>：左邊的 M 是暫存區和 HEAD 不同，右邊的 M 是工作區和暫存區不同</td>
+</tr>
+<tr>
+<td><code>git diff --cached</code></td>
+<td>只有 <code>+D（我的）</code></td>
+</tr>
+<tr>
+<td><code>git diff</code></td>
+<td>只有 B 那一行（別人的修改）</td>
+</tr>
+<tr>
+<td>commit 之後</td>
+<td>commit 只有 1 行新增；<code>git status</code> 仍顯示 <code> M f.txt</code>，別人的修改還在工作區</td>
+</tr>
+</tbody>
+</table></div>
+<p>這也是第 11 節「<code>--short</code> 兩欄」和第 12 節「<code>git diff</code> 比的是哪兩個區域」的實際例子：同一個檔案可以同時「已暫存一部分、還有一部分沒暫存」。</p>
+<p><strong>一般人的做法是 <code>git add -p</code></strong>（補充，非來源內容）：它會把檔案的修改切成一塊一塊，逐塊問你要不要暫存，效果相同。它是互動式的，要有人在終端機回答，AI 在這個環境不能用，所以才改用上面兩個底層指令。</p>
+<p><strong>注意：</strong></p>
+<ul>
+<li>兩個修改落在<strong>同一行</strong>時，這招分不開，照樣要人決定。</li>
+<li>內容要用和 repo 相同的換行（這個知識庫是 LF），否則暫存區的版本整份檔案都會顯示成修改（見第 7 節）。</li>
+<li>這只是補救。真正的原則是不要讓兩個代理同時改同一個工作區（見 專案治理角色：單一寫入者與職責分離）；這次是寫到一半才發現另一個工作階段也在改。</li>
+</ul>
+<p><strong>對方的修改已經「暫存」時（2026-12-01 實際遇到）：</strong> 上面的做法假設對方的修改只在工作區。這次知識庫裡另一個對話已經把 <code>progress.md</code> 的修改 <code>git add</code> 進暫存區、還沒 commit；我也要改 <code>progress.md</code> 的另一列。這時直接 <code>git commit</code> 會把對方暫存的東西一起帶走，用 <code>git update-index</code> 改暫存區又會蓋掉對方暫存的內容。做法是<strong>另開一份暫時的暫存區</strong>：</p>
+<ol>
+<li>環境變數 <code>GIT_INDEX_FILE</code> 指到暫存資料夾裡的新檔，git 這時就改用那份暫存區，真正的暫存區完全不動。</li>
+<li><code>git read-tree HEAD</code>：讓這份暫時暫存區等於 HEAD。</li>
+<li>跟上面一樣，用 <code>git hash-object -w</code> 做出「HEAD 版本加上我的那一列」，再 <code>git update-index --cacheinfo</code> 放進去；其他只有我改的檔案照常 <code>git add</code>。</li>
+<li><code>git commit</code>，再取消 <code>GIT_INDEX_FILE</code>，回到真正的暫存區。</li>
+<li>真正的暫存區還記著舊的 HEAD，要補回來：對方那個檔案重新 <code>git add</code>（工作區本來就同時有雙方的修改，加完以後和新 HEAD 只差對方那一列）；只有我改的檔案用 <code>git reset -- 路徑</code>（讓暫存區等於新 HEAD）。</li>
+<li>用 <code>git status --short</code> 和 <code>git diff --cached</code> 確認：暫存區只剩對方原本暫存的內容，和開始前一樣。</li>
+</ol>
+<h3>16. 搬動或改名檔案用 <code>git mv</code>：歷史不會斷，但連結要自己改</h3>
+<p>（2026-11-17，個人知識庫：把一份放錯資料夾的檔案從 <code>records/</code> 搬到 <code>sources/</code>。）</p>
+<ul>
+<li><code>git mv 舊路徑 新路徑</code> 等於「搬檔案＋<code>git add</code> 新路徑＋<code>git rm</code> 舊路徑」三件事一次做完。<code>git status --short</code> 會顯示 <code>R  舊路徑 -&gt; 新路徑</code>（R 是 rename）。</li>
+<li>git 其實<strong>不記錄「改名」這個動作</strong>。它存的是快照（第 1 節），「改名」是 git 事後比較兩個快照，發現一個檔案消失、另一個內容相同或很像的檔案出現，才判斷成改名。所以直接用檔案總管搬、再 <code>git add -A</code>，結果一樣；<code>git mv</code> 只是省事、不容易漏。</li>
+<li>因為是比內容判斷的，<strong>搬檔案和大改內容不要放在同一個 commit</strong>：內容差太多，git 會認成「刪一個、加一個」，<code>git log --follow 新路徑</code> 就追不回搬動前的歷史。</li>
+<li><strong>git 不會幫你改其他檔案裡的連結</strong>。搬完之後，所有指向舊路徑的相對連結都要自己找出來改：<pre><code class="language-bash">git grep -n "舊檔名"
+</code></pre>
+這次改了三處，再用連結檢查腳本確認沒有漏（見<a href="../../../notes/engineering/%E6%96%87%E4%BB%B6%E5%9E%8B%E5%B0%88%E6%A1%88%E5%81%A5%E6%AA%A2-%E7%8B%80%E6%85%8B%E6%BC%82%E7%A7%BB%E8%88%87%E5%96%AE%E4%B8%80%E4%BA%8B%E5%AF%A6%E4%BE%86%E6%BA%90/" rel="noopener">文件型專案健檢：狀態漂移與單一事實來源</a>的 <code>check_kb.py</code>）。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>blob</td>
+<td>內容物件</td>
+<td>git 物件庫裡存「一份檔案內容」的物件，用內容的雜湊當編號；不含檔名。</td>
+</tr>
+<tr>
+<td><code>git hash-object -w</code></td>
+<td>寫入物件</td>
+<td>把一份內容寫進 git 物件庫並回傳它的編號；不動工作區、也不動暫存區。</td>
+</tr>
+<tr>
+<td><code>git update-index --cacheinfo</code></td>
+<td>直接改暫存區</td>
+<td>指定「這個路徑在暫存區用哪一個 blob」，不必經過工作區的檔案。</td>
+</tr>
+<tr>
+<td><code>git add -p</code></td>
+<td>分塊暫存</td>
+<td>把一個檔案的修改切成幾塊，逐塊決定要不要放進暫存區；互動式指令。</td>
+</tr>
+<tr>
+<td><code>.gitignore</code></td>
+<td>忽略清單</td>
+<td>列出 git 不要管的檔案；可用黑名單（只列不要的）或白名單（先全忽略再用 <code>!</code> 放行）。</td>
+</tr>
+<tr>
+<td>whitelist（<code>.gitignore</code> 白名單）</td>
+<td>白名單寫法</td>
+<td>先用 <code>/*</code> 全部忽略，再用 <code>!</code> 開頭的規則逐一放行；忘記設定只會漏管控，不會洩漏檔案。</td>
+</tr>
+<tr>
+<td>VCS（version control system）</td>
+<td>版本控制系統</td>
+<td>記錄檔案每次變動、可回到舊版本的系統，例如 Git、Subversion、CVS、Perforce。</td>
+</tr>
+<tr>
+<td>delta-based</td>
+<td>差異式（版本控制）</td>
+<td>每個檔案存原始版本，之後只記錄每次的差異；多數舊式 VCS 用這種方式。</td>
+</tr>
+<tr>
+<td>snapshot</td>
+<td>快照</td>
+<td>某個時間點整個專案所有檔案的樣子；Git 每次提交就存一張。</td>
+</tr>
+<tr>
+<td>git commit</td>
+<td>提交版本</td>
+<td>把暫存區的內容存成一張快照，永久寫進 Git 目錄。</td>
+</tr>
+<tr>
+<td>checksum</td>
+<td>校驗碼</td>
+<td>依資料內容算出的一串值，內容只要有變，值就不同，用來偵測竄改或毀損。</td>
+</tr>
+<tr>
+<td>SHA-1</td>
+<td>SHA-1 雜湊</td>
+<td>Git 用來算校驗碼的演算法，結果是 40 個十六進位字元。</td>
+</tr>
+<tr>
+<td>object database</td>
+<td>物件資料庫</td>
+<td>Git 目錄裡存放所有快照與檔案內容的地方，依內容雜湊值存放。</td>
+</tr>
+<tr>
+<td>repository（repo）</td>
+<td>儲存庫</td>
+<td>用 git 管理的專案資料夾；其中的 <code>.git</code> 就是 Git 目錄。</td>
+</tr>
+<tr>
+<td>working tree</td>
+<td>工作目錄</td>
+<td>從 Git 目錄取出的某一個版本，實際放在磁碟上讓你編輯的檔案。</td>
+</tr>
+<tr>
+<td>staging area（index）</td>
+<td>暫存區</td>
+<td>記錄「下一次提交要包含哪些變更」的檔案。</td>
+</tr>
+<tr>
+<td>Git directory（<code>.git</code>）</td>
+<td>Git 目錄</td>
+<td>存放中繼資料和物件資料庫的資料夾，clone 時複製的就是它。</td>
+</tr>
+<tr>
+<td>modified</td>
+<td>已修改</td>
+<td>檔案改了但還沒暫存、也還沒提交。</td>
+</tr>
+<tr>
+<td>staged</td>
+<td>已暫存</td>
+<td>已標記要放進下一次提交的修改。</td>
+</tr>
+<tr>
+<td>committed</td>
+<td>已提交</td>
+<td>已安全存進本機資料庫的狀態。</td>
+</tr>
+<tr>
+<td>checkout</td>
+<td>取出</td>
+<td>把 Git 目錄裡某個版本的檔案放到工作目錄。</td>
+</tr>
+<tr>
+<td>clone</td>
+<td>複製儲存庫</td>
+<td>把別處的整個儲存庫（含 Git 目錄）複製一份到本機。</td>
+</tr>
+<tr>
+<td>git remote</td>
+<td>遠端設定</td>
+<td>repo 記住的遠端位置（例如 GitHub 網址）；沒有設定就無法 push。</td>
+</tr>
+<tr>
+<td>LF／CRLF</td>
+<td>換行字元</td>
+<td>LF（<code>\n</code>）是 Linux／macOS 的換行，CRLF（<code>\r\n</code>）是 Windows 傳統的換行。</td>
+</tr>
+<tr>
+<td>core.autocrlf</td>
+<td>自動換行轉換</td>
+<td>Git 設定；<code>true</code> 時文字檔存進 repo 轉 LF、取出時轉 CRLF。Windows 版 Git 預設為 <code>true</code>。</td>
+</tr>
+<tr>
+<td>binary file（<code>-text</code>）</td>
+<td>二進位檔</td>
+<td>Git 判斷不是文字的檔案（ZIP、圖片等），不做換行轉換，原樣存取。</td>
+</tr>
+<tr>
+<td>Git 設定層級（system／global／local）</td>
+<td>設定的三層</td>
+<td>system 是整台電腦、global 是目前帳號、local 是單一 repo（<code>.git/config</code>）；同一項目以越靠近 repo 的層級為準。</td>
+</tr>
+<tr>
+<td><code>git config --show-origin</code></td>
+<td>顯示設定來源</td>
+<td>同時印出設定值和它來自哪個設定檔，用來確認是哪一層生效。</td>
+</tr>
+<tr>
+<td>init.defaultBranch</td>
+<td>預設初始分支</td>
+<td><code>git init</code> 時建立的第一個分支名稱；這台電腦的 system 層級是 <code>master</code>。</td>
+</tr>
+<tr>
+<td><code>git init -b</code></td>
+<td>指定初始分支</td>
+<td><code>--initial-branch</code> 的縮寫，只對這次 init 有效，不改任何設定檔。</td>
+</tr>
+<tr>
+<td>GitHub noreply email</td>
+<td>GitHub 隱私信箱</td>
+<td><code>數字+帳號@users.noreply.github.com</code>，可取代真實信箱寫進 commit，避免個人信箱外洩。</td>
+</tr>
+<tr>
+<td>user.email</td>
+<td>提交者信箱</td>
+<td>commit 時寫進作者欄位的信箱，會永久留在歷史裡。</td>
+</tr>
+<tr>
+<td>tracked／untracked</td>
+<td>已追蹤／未追蹤</td>
+<td>檔案只要 commit 過就是 tracked；從沒 add 過的是 untracked。</td>
+</tr>
+<tr>
+<td>unstage</td>
+<td>取消暫存</td>
+<td>把檔案從 index 拿出來，磁碟內容不變；指令是 <code>git restore --staged</code>。</td>
+</tr>
+<tr>
+<td><code>git restore --staged</code></td>
+<td>取消暫存指令</td>
+<td>有 commit 之後的 unstage 指令；還沒有 commit 時 Git 會建議 <code>git rm --cached</code>。</td>
+</tr>
+<tr>
+<td><code>git status --short</code></td>
+<td>短格式狀態</td>
+<td>用兩欄字母表示狀態：第 1 欄是 index、第 2 欄是 working tree，<code>??</code> 代表 untracked。</td>
+</tr>
+<tr>
+<td><code>git diff --staged</code></td>
+<td>已暫存差異</td>
+<td>比較 index 和最新 commit（HEAD）；<code>git diff</code> 則比較 working tree 和 index。</td>
+</tr>
+<tr>
+<td>HEAD</td>
+<td>目前所在的 commit</td>
+<td>指向目前分支最新的 commit；<code>git diff --staged</code> 拿它和 index 比較。</td>
+</tr>
+<tr>
+<td>hunk header（<code>@@ -1 +1 @@</code>）</td>
+<td>區塊標頭</td>
+<td>diff 裡標示「舊版第幾行換成新版第幾行」的那一行。</td>
+</tr>
+<tr>
+<td><code>* -text</code>（<code>.gitattributes</code>）</td>
+<td>全部不轉換</td>
+<td>寫在 <code>.gitattributes</code>，讓所有檔案都原樣存取、不做換行轉換，位元組與雜湊才不變。</td>
+</tr>
+<tr>
+<td><code>git ls-files -o -i --exclude-standard</code></td>
+<td>列出被忽略的檔案</td>
+<td><code>-o</code> 未追蹤、<code>-i</code> 被忽略，只列被 <code>.gitignore</code> 擋住的檔案；比 <code>status --ignored</code> 更適合拿去比對。</td>
+</tr>
+<tr>
+<td><code>core.longpaths</code></td>
+<td>啟用長路徑</td>
+<td>Git 設定；Windows 路徑超過 260 字元時，設為 <code>true</code> 才不會操作失敗。</td>
+</tr>
+<tr>
+<td><code>core.quotepath</code></td>
+<td>路徑引號跳脫</td>
+<td>Git 設定；<code>false</code> 時中文路徑照原樣顯示，不變成 <code>\346\270...</code>。</td>
+</tr>
+<tr>
+<td><code>git show HEAD:&lt;路徑&gt;</code></td>
+<td>取出 commit 中的檔案</td>
+<td>印出該路徑在最新 commit 裡的內容；可轉存成檔案算雜湊，驗證 git 沒改動位元組。</td>
+</tr>
+<tr>
+<td>read-only attribute</td>
+<td>唯讀屬性</td>
+<td>Windows 檔案的一個標記，讓一般的開檔寫入失敗；可以被解除，git 重寫檔案時也不受它限制，所以只是防呆、不是存取控制。</td>
+</tr>
+<tr>
+<td>mtime（modification time）</td>
+<td>修改時間</td>
+<td>檔案內容最後一次被寫入的時間；git 重寫檔案後會變成當下，即使內容和原本一樣。</td>
+</tr>
+<tr>
+<td><code>git bundle</code></td>
+<td>打包 repo</td>
+<td>把整個 repo 連同歷史打包成單一檔案，不需要 remote 就能備份或搬移；可以直接 <code>git clone</code> 這個檔案還原。</td>
+</tr>
+<tr>
+<td><code>git bundle verify</code></td>
+<td>驗證打包檔</td>
+<td>檢查 bundle 檔是否完整、能不能還原；回報 complete history 才算成功。</td>
+</tr>
+<tr>
+<td><code>git mv</code></td>
+<td>搬動或改名</td>
+<td>搬檔案並同時把新舊路徑的變更加進暫存區；git 事後靠內容相似度判斷成改名（rename）。</td>
+</tr>
+<tr>
+<td><code>git log --follow</code></td>
+<td>跨改名追歷史</td>
+<td>查單一檔案的歷史時，連改名前的 commit 一起列出來。</td>
+</tr>
+<tr>
+<td><code>git fsck</code></td>
+<td>檢查物件庫</td>
+<td>檢查 <code>.git</code> 裡的物件有沒有損壞或缺漏；只讀不寫，沒有輸出代表正常。</td>
+</tr>
+<tr>
+<td><code>git clean</code></td>
+<td>清除未追蹤檔</td>
+<td>刪除工作區裡沒被追蹤的檔案（<code>-f</code> 強制、<code>-d</code> 含資料夾）；刪掉的東西不在 git 裡，找不回來。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p>Git 的基本工作循環（原書這一節只講觀念，沒有教指令）：</p>
+<ol>
+<li><strong>在工作目錄修改檔案</strong>。此時檔案是「已修改」。</li>
+<li><strong>挑選要放進下次提交的修改，加入暫存區</strong>。只有被挑選的部分會進到下一次提交，所以可以把一堆修改分成幾次有意義的提交。此時是「已暫存」。</li>
+<li><strong>提交</strong>：把暫存區的內容當成一張快照，永久存進 Git 目錄。此時是「已提交」。</li>
+</ol>
+<blockquote>
+<p>補充（不在這一頁的內容）：第 2 步對應的指令是 <code>git add</code>，第 3 步是 <code>git commit</code>，原書第 2 章會正式介紹。</p>
+</blockquote>
+<h2>圖解</h2>
+<h3>差異式儲存 vs. 快照式儲存</h3>
+<p><img src="../../../assets/Git-%E6%A0%B8%E5%BF%83%E8%A7%80%E5%BF%B5-%E5%BF%AB%E7%85%A7%E8%88%87%E4%B8%89%E7%A8%AE%E7%8B%80%E6%85%8B/01-deltas.png" alt="其他 VCS：以差異方式儲存"></p>
+<p><em>圖說：</em> 舊式 VCS 的做法。橫軸是時間上的五個版本（Version 1～5），每一列是一個檔案（File A、B、C）。每個檔案只在有改動的版本記一筆差異（Δ1、Δ2…），沒改的版本就空著；要還原某版本得把差異一路疊加上去。</p>
+<p><img src="../../../assets/Git-%E6%A0%B8%E5%BF%83%E8%A7%80%E5%BF%B5-%E5%BF%AB%E7%85%A7%E8%88%87%E4%B8%89%E7%A8%AE%E7%8B%80%E6%85%8B/02-snapshots.png" alt="Git：以快照方式儲存"></p>
+<p><em>圖說：</em> Git 的做法。每個版本都是一張完整快照，列出當下 A、B、C 三個檔案的版本（如 A1、B、C2）。<strong>虛線框</strong>代表該檔案這一版沒有變動，Git 不重存，只連結到上一版那份一模一樣的檔案。</p>
+<pre><code class="language-mermaid">flowchart LR
+  subgraph 差異式["其他 VCS：存差異"]
+    A0[File A 原始] --&gt; AD1[Δ1] --&gt; AD2[Δ2]
+  end
+  subgraph 快照式["Git：存快照"]
+    V1["Version 1&lt;br/&gt;A, B, C"] --&gt; V2["Version 2&lt;br/&gt;A1, B(連結), C1"] --&gt; V3["Version 3&lt;br/&gt;A1(連結), B(連結), C2"]
+  end
+</code></pre>
+<h3>三個區域與工作循環</h3>
+<p><img src="../../../assets/Git-%E6%A0%B8%E5%BF%83%E8%A7%80%E5%BF%B5-%E5%BF%AB%E7%85%A7%E8%88%87%E4%B8%89%E7%A8%AE%E7%8B%80%E6%85%8B/03-areas.png" alt="工作目錄、暫存區與 Git 目錄"></p>
+<p><em>圖說：</em> 三條直線由左到右是工作目錄（Working Directory）、暫存區（Staging Area）、Git 目錄（.git directory / Repository）。由 Git 目錄往左「Checkout the project」把版本取出到工作目錄；改完後「Stage Fixes」把修改送進暫存區；最後「Commit」把暫存區內容存進 Git 目錄。</p>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant W as 工作目錄
+  participant S as 暫存區
+  participant G as Git 目錄
+  G-&gt;&gt;W: checkout（取出某個版本）
+  W-&gt;&gt;S: stage（挑選修改加入暫存）
+  S-&gt;&gt;G: commit（存成快照）
+</code></pre>
+<h3>檔案的三種狀態</h3>
+<pre><code class="language-mermaid">stateDiagram-v2
+  [*] --&gt; 已提交: 取出（checkout）後尚未修改
+  已提交 --&gt; 已修改: 編輯檔案
+  已修改 --&gt; 已暫存: 加入暫存區
+  已暫存 --&gt; 已提交: commit
+  已暫存 --&gt; 已修改: 暫存後又再修改
+</code></pre>
+<p><em>圖說：</em> 檔案從乾淨的已提交狀態開始，編輯後變成已修改，加入暫存區後變成已暫存，提交後又回到已提交。暫存後如果又改了，新的修改要再暫存一次才會進到提交裡。（最後一條「暫存後又再修改」是依原書觀念推得的補充。）</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>「快照」不等於每次都整份複製</strong>：沒變的檔案只存連結，所以不用擔心 Git 很佔空間。</li>
+<li><strong>離線也能 commit</strong>：commit 是存進本機資料庫，跟上傳（push）是兩回事。</li>
+<li><strong>還沒 commit 的東西才是最容易丟的</strong>；已 commit、尤其已 push 到別處的資料很難真的弄丟。所以養成常 commit 的習慣。</li>
+<li><strong>暫存區是 Git 跟其他 VCS 最不一樣的地方之一</strong>：它讓你決定「這次提交只放哪些修改」，不必一次把所有改動全部提交。</li>
+<li>Git 用內容雜湊值存資料，所以看到一長串 40 字元的十六進位字串時，那就是某個物件（例如一次提交）的「身分證」。</li>
+<li><strong>在 Windows 看到 LF→CRLF 警告不用慌</strong>：只是換行字元的提醒。真的要檔案保持 LF（例如給 Linux 執行的 shell 腳本），才需要另外用 <code>.gitattributes</code> 指定（補充，非對話內容）。</li>
+<li><strong>含機密的 repo 先確認沒有 remote</strong>：<code>git remote -v</code> 空白才代表推不出去。</li>
+<li><strong>資料夾裡有憑證或大量雜物，就用 <code>.gitignore</code> 白名單</strong>：黑名單靠記性，忘了列就可能把憑證 commit 進去；白名單忘了放行只是漏管控。新增想管控的檔案時，記得補一行 <code>!檔名</code>。</li>
+<li><strong>證據有時間點</strong>（實作課程）：拿來判斷的輸出，必須在最後一個動作<strong>之後</strong>取得。課堂上一張在 <code>git add .</code> 之前拍的 status 截圖，讓人誤以為 Git 沒給 unstage 提示；查 <code>.git/index</code> 的修改時間才發現截圖比 add 早。</li>
+<li><strong>「說改好了」不等於磁碟上改好了</strong>（實作課程）：編輯器沒存檔、改錯檔案都很常見。要用 <code>git diff</code>、<code>--show-origin</code> 或直接讀檔確認。</li>
+<li><strong>預測和測試判定是兩回事</strong>（實作課程）：事前預測猜錯，代表有觀念要補；PASS／FAIL 只看實際結果符不符合測試規格的 expected，不看自己猜得準不準。</li>
+<li><strong>新的一天要重跑環境命令</strong>（實作課程）：PowerShell 在 S1 和 S2 之間自動從 7.6.6 更新成 7.6.9，沿用舊紀錄就會寫錯。</li>
+<li><strong>既有專案納管前，先盤點再 <code>git add -A</code></strong>（第 13 節）：<code>git add -A</code> 會收進所有沒被忽略的東西，先看大小與疑似祕密檔名，才不會把 3 GB 的模型或憑證 commit 進去。</li>
+<li><strong>忽略規則要對照 manifest，不要照抄模板</strong>（第 13 節）：<code>__pycache__</code>、<code>*.pyc</code> 通常該忽略，但凍結證據的 manifest 若登錄了它們，忽略就會讓版控與 manifest 對不上。</li>
+<li><strong>驗證要看實際位元組</strong>（第 13 節）：<code>git add</code> 沒報錯不代表內容沒被轉換；用 <code>git show HEAD:&lt;路徑&gt;</code> 取出再算 SHA-256，和工作檔比對才算證據。</li>
+<li><strong>唯讀屬性是防呆，不是存取控制</strong>（第 14 節）：它擋腳本、不擋 git。靠唯讀屬性保護的專案納入 git 後，要另外用規則限制可用的 git 指令。</li>
+<li><strong>「不確定的行為」用假檔案在專案外實測</strong>（第 14 節）：git 遇到唯讀檔會怎樣，原本只是推測；在暫存資料夾建一個兩個檔的測試 repo，幾分鐘就得到確定答案，而且不必碰真正受保護的檔案。</li>
+<li><strong>導入新工具後，回頭檢查舊文件</strong>（第 14 節）：納管當天，專案裡還有四份文件寫著「無 Git」「不要 git init」。工具變了，規則文件沒跟著改，下一個接手的人或 AI 會照舊規則判斷。</li>
+<li><strong>commit 前看一下信箱</strong>（第 9、10 節的延伸）：〈研究專案〉 的 commit 用到全域設定裡另一個信箱。沒有 remote 時沒有對外影響，但應該在 push 之前用 <code>git config --show-origin --get-all user.email</code> 確認，需要時在該 repo 設 local 的信箱。</li>
+</ul>
+<h2>原文對照</h2>
+<blockquote>
+<p>"Git thinks about its data more like a stream of snapshots."
+Git 把資料看成一連串的快照。</p>
+</blockquote>
+<blockquote>
+<p>"Everything in Git is checksummed before it is stored."
+Git 裡的所有東西在存入前都會先計算校驗碼。</p>
+</blockquote>
+<blockquote>
+<p>"Git has three main states that your files can reside in"
+檔案在 Git 裡可能處於三種主要狀態。</p>
+</blockquote>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/git/GitHub-PR-%E6%B5%81%E7%A8%8B-%E6%A8%A1%E6%9D%BF-squash-%E8%88%87-pre-push-hook/" rel="noopener">GitHub PR 流程：模板、squash 與 pre-push hook</a>：同一門課往後接的遠端與 PR 流程</li>
+<li><a href="../../../notes/engineering/%E6%96%87%E4%BB%B6%E5%9E%8B%E5%B0%88%E6%A1%88%E5%81%A5%E6%AA%A2-%E7%8B%80%E6%85%8B%E6%BC%82%E7%A7%BB%E8%88%87%E5%96%AE%E4%B8%80%E4%BA%8B%E5%AF%A6%E4%BE%86%E6%BA%90/" rel="noopener">文件型專案健檢：狀態漂移與單一事實來源</a>：搬檔案後用檢查腳本確認連結沒有斷</li>
+<li><a href="../../../notes/engineering/repo-%E8%A9%B2%E5%90%88%E4%BD%B5%E9%82%84%E6%98%AF%E5%88%86%E9%96%8B-%E9%9A%94%E9%9B%A2%E9%82%8A%E7%95%8C%E8%88%87%E6%A0%B8%E5%87%86%E9%8F%88/" rel="noopener">repo 該合併還是分開：隔離邊界與核准鏈</a>：remote 規則與 <code>-text</code>／SHA-256 認定版本，怎麼影響兩個 repo 能不能合併</li>
+<li><a href="../../../notes/git/%E5%85%AC%E9%96%8B-repo-%E5%89%8D%E6%B8%85%E6%8E%89-commit-%E8%A3%A1%E7%9A%84%E5%80%8B%E4%BA%BA%E4%BF%A1%E7%AE%B1/" rel="noopener">公開 repo 前清掉 commit 裡的個人信箱</a>：第 10 節 noreply 的延伸：舊 commit 已用私人信箱時，公開前怎麼改寫並驗證</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-10-25：建立（來源：Pro Git 第 2 版〈What is Git?〉）</li>
+<li>2026-10-29：加上相關筆記連結</li>
+<li>2026-10-29：新增第 6 節「commit 不等於上傳」、第 7 節「LF→CRLF 警告」與 4 個名詞（來源：Claude 對話（標題未公開），含實測）</li>
+<li>2026-11-04：新增第 8 節「<code>.gitignore</code> 的黑名單與白名單寫法」與 2 個名詞（來源：Claude 對話（標題未公開））</li>
+<li>2026-11-08：第 8 節補 <code>*</code> 位置與 <code>--ignored</code>；新增第 9 節「設定三層與 <code>--show-origin</code>」、第 10 節「GitHub noreply」、第 11 節「讀懂 <code>git status</code>」、第 12 節「<code>git diff</code> 與 <code>--staged</code>」、4 條心得與 14 個名詞（來源：Claude 對話（標題未公開），〈學習專案〉親手實作）</li>
+<li>2026-11-08：第 7 節補「工作目錄混用兩種換行」（來源：Claude 對話（標題未公開））</li>
+<li>2026-11-17：第 7 節補「用 SHA-256 認定版本的檔案要設 <code>-text</code>」，並補實測、<code>git hash-object --no-filters</code> 比對與補回歷史的做法（來源：Claude 對話（標題未公開））</li>
+<li>2026-11-17：新增第 13 節「把既有大型專案納入 git：先盤點、再寫忽略規則、最後驗證」、3 條心得與 5 個名詞（來源：Claude 對話（標題未公開），含實測）</li>
+<li>2026-11-17：新增第 14 節「納管之後才出現的風險」（git 會覆寫唯讀檔的實測、受限資料進歷史、<code>git bundle</code> 備份、空資料夾、<code>git fsck</code>）、4 條心得與 5 個名詞（來源：Claude 對話（標題未公開），含實測）</li>
+<li>2026-11-17：新增第 15 節「暫存區不必等於工作區的檔案：只提交自己那幾行」（含暫存 repo 實測）與 4 個名詞（來源：Claude 對話（標題未公開））</li>
+<li>2026-11-17：第 14 節補 <code>git bundle</code> 的實作（<code>verify</code>、快照不會自動更新、放在 repo 裡要加 <code>.gitignore</code>、同一顆硬碟的限制）；新增第 16 節「搬動或改名檔案用 <code>git mv</code>」與 3 個名詞（來源：Claude 對話（標題未公開），個人知識庫）</li>
+<li>2026-11-20：第 14 節新增（6）「被引用過 Hash 的檔案改了：舊值留著，驗證舊快照改用父 commit 的 blob」（來源：Claude 對話（標題未公開）；審查對話的唯讀核對回覆）</li>
+<li>2026-11-23：相關筆記加入「repo 該合併還是分開：隔離邊界與核准鏈」（來源：Claude 對話（標題未公開））</li>
+<li>2026-12-01：第 15 節補「對方的修改已經暫存時：用 <code>GIT_INDEX_FILE</code> 另開暫時的暫存區」（來源：Claude 對話（標題未公開））</li>
+<li>2026-12-07：第 14 節補「<code>.gitkeep</code> 只是慣例檔名、可改放 README 或 <code>.gitignore</code>」，以及 kb-notes v0.1.4 把它寫進初始化步驟（來源：Claude 對話（標題未公開））</li>
+<li>2026-12-08：相關筆記加入「公開 repo 前清掉 commit 裡的個人信箱」（來源：Claude 對話（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/git/Git-%E6%A0%B8%E5%BF%83%E8%A7%80%E5%BF%B5-%E5%BF%AB%E7%85%A7%E8%88%87%E4%B8%89%E7%A8%AE%E7%8B%80%E6%85%8B.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

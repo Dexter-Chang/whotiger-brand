@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>私人筆記公開前的去識別化：單向匯出、allowlist 與事後掃描｜WhoTiger</title>
+<meta name="description" content="想把私人知識庫的一部分公開時，不幫原 repo 接 remote，而是用腳本「單向匯出」去識別化副本到獨立 repo：allowlist 預設拒絕、替換規則加事後掃描兩道關、截圖逐張挑選遮擋並清 EXIF，之後用同步模式更新。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#security">資安</a></div>
+<h1>私人筆記公開前的去識別化：單向匯出、allowlist 與事後掃描</h1>
+<div class="meta">資安・建立 2026-12-13</div>
+<div class="tags"><span>#去識別化</span><span>#隱私</span><span>#git</span><span>#github</span><span>#匯出</span><span>#EXIF</span><span>#markdown</span></div>
+<div class="summary">想把私人知識庫的一部分公開時，不幫原 repo 接 remote，而是用腳本「單向匯出」去識別化副本到獨立 repo：allowlist 預設拒絕、替換規則加事後掃描兩道關、截圖逐張挑選遮擋並清 EXIF，之後用同步模式更新。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>官方規格</td>
+<td>CommonMark Spec：Raw HTML</td>
+<td>2026-12-13</td>
+<td><a href="https://spec.commonmark.org/0.31.2/#raw-html" rel="noopener">spec.commonmark.org</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>Pillow：Image file formats</td>
+<td>2026-12-13</td>
+<td><a href="https://pillow.readthedocs.io/en/stable/handbook/image-file-formats.html" rel="noopener">pillow.readthedocs.io</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>git-config：core.autocrlf</td>
+<td>2026-12-13</td>
+<td><a href="https://git-scm.com/docs/git-config#Documentation/git-config.txt-coreautocrlf" rel="noopener">git-scm.com</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>實作在知識庫的一個匯出腳本資料夾。</p>
+<h2>核心觀念</h2>
+<h3>為什麼是「單向匯出」而不是直接接 remote</h3>
+<p>私人 repo 的<strong>歷史</strong>裡有不打算公開的資料夾（進度紀錄、對話原文），只公開 <code>notes/</code> 也擋不住 <code>git log</code> 看到舊 commit。所以：</p>
+<ul>
+<li>原 repo 保持私人、內容照實寫，<strong>完全不改</strong>。</li>
+<li>匯出腳本每次從原檔重新產生一份去識別化副本，寫到<strong>另一個獨立 repo</strong>，公開的是那個 repo。</li>
+<li>去識別化的規則檔本身含有「要遮掉的真實字串」，<strong>只能留在私人 repo</strong>，不可以跟著匯出。</li>
+</ul>
+<pre><code class="language-mermaid">flowchart LR
+  A[私人知識庫 notes/] --&gt; B[allowlist&lt;br/&gt;沒列的不輸出]
+  B --&gt; C[替換規則&lt;br/&gt;路徑、IP、設定值…]
+  C --&gt; D[截圖：只輸出 images 清單&lt;br/&gt;遮擋、裁切、清 EXIF]
+  D --&gt; E[事後掃描 deny 規則]
+  E -- 命中 --&gt; F[整次失敗，不輸出]
+  E -- 通過 --&gt; G[公開 repo]
+</code></pre>
+<p><em>圖說：</em> 一篇筆記要經過四關才會進公開 repo；最後一關掃描整個輸出，只要命中一條就整次失敗。</p>
+<h3>預設拒絕的 allowlist</h3>
+<p>清單每行一篇筆記，開頭符號決定處理：<code>+</code> 公開、<code>-</code> 不公開、<code>?</code> 待決定（當作不公開）。<strong>沒列的一律不公開</strong>。好處是新寫的筆記不會在沒檢查的情況下被帶出去；代價是每篇要公開的新筆記都得手動加一行。</p>
+<h3>兩道關：替換規則與事後掃描</h3>
+<ul>
+<li><strong>替換規則（replace）</strong>：依序套用的正規表示式（regular expression），把真實值換成佔位字或一般說法，例如專案路徑、IP、裝置名稱。特定筆記要改寫的段落放最前面，先比對原文再跑通用規則。</li>
+<li><strong>事後掃描（deny）</strong>：另一組「輸出裡不准出現」的規則，掃整個匯出結果。替換規則只會抓到你想到的寫法；掃描是第二道關，命中就整次失敗（結束碼 1），不會產生半成品。</li>
+<li>匯出腳本另外做結構性處理：frontmatter 只留網頁、影片等公開來源，AI 對話來源整筆拿掉；連到私人資料夾或未公開筆記的連結改成純文字；AI 對話分享連結移除。</li>
+</ul>
+<h3>去識別化要查的類別</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類別</th>
+<th>例子</th>
+<th>為什麼要遮</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>識別資訊</td>
+<td>帳號、信箱、姓名、IP、VPN 網路名稱</td>
+<td>直接認出是誰</td>
+</tr>
+<tr>
+<td><strong>設定值</strong></td>
+<td>網路分享名稱、資料夾路徑、裝置名稱、自己服務的連接埠、排程名稱與時間、本機帳號、SSH 主機別名</td>
+<td>單看無害，湊起來就是一張家裡網路與服務的配置圖</td>
+</tr>
+<tr>
+<td>個人生活線索</td>
+<td>健康與就醫、求職細節、財務交易</td>
+<td>屬個人隱私</td>
+</tr>
+<tr>
+<td>對話痕跡</td>
+<td>私人對話標題、session 編號、分享連結</td>
+<td>會透露在做什麼、也可能連到對話本身</td>
+</tr>
+</tbody>
+</table></div>
+<p>判斷原則：<strong>套件預設值與官方限制是教學內容，不遮</strong>（例如某工具預設的連接埠、「只能用某幾個埠」這類官方說明）；<strong>只換自己的設定</strong>。固定的公共位址（例如 VPN 內建的 DNS 位址、<code>127.0.0.1</code>）也不是個人資訊。財務資料不是遮掉，而是換成假資料，讓筆記的例子還看得懂。</p>
+<h2>操作流程</h2>
+<ol>
+<li><strong>唯讀盤點</strong>：掃過所有筆記與圖片，依風險排序（截圖、分享連結、IP、路徑、健康與求職細節…）。</li>
+<li><strong>建 allowlist</strong>：逐篇決定公開與否；有疑問的先標 <code>?</code>，屬個人資訊的標 <code>-</code> 並在清單開頭註明理由。</li>
+<li><strong>寫替換與掃描規則</strong>，跑一次匯出，看掃描攔到什麼；誤判就修規則，不要直接關掉掃描。</li>
+<li><strong>截圖逐張看</strong>：只公開「沒有圖就不容易看懂」的操作畫面；只是證明實測結果的截圖不放。要放的在設定檔寫裁切與遮擋範圍，<strong>所有輸出圖片一律重新存檔</strong>。</li>
+<li><strong>產生預覽</strong>給自己用瀏覽器看過，用讀者的眼光檢查。</li>
+<li><strong>複查</strong>（見下方「複查方法」），列出改動清單逐篇確認。</li>
+<li>建立公開 repo：作者信箱先設 noreply，再第一次 commit（見<a href="../../../notes/git/%E5%85%AC%E9%96%8B-repo-%E5%89%8D%E6%B8%85%E6%8E%89-commit-%E8%A3%A1%E7%9A%84%E5%80%8B%E4%BA%BA%E4%BF%A1%E7%AE%B1/" rel="noopener">公開 repo 前清掉 commit 裡的個人信箱</a>）。</li>
+<li>之後更新用同步模式：<pre><code class="language-bash"># 先乾跑，只列出新增、修改、刪除
+python export_notes.py --sync &lt;公開 repo&gt; --dry-run
+# 正式同步；有刪除時會停下，確認清單後才加 --confirm-delete
+python export_notes.py --sync &lt;公開 repo&gt;
+</code></pre>
+同步完由自己看過 <code>git status</code> 再 commit，腳本不 commit、不 push。</li>
+</ol>
+<h2>同步模式的設計</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>設計</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>先匯出到暫存資料夾，掃描通過才比對</td>
+<td>掃描不過就完全不碰公開 repo</td>
+</tr>
+<tr>
+<td>公開 repo 有未 commit 的變更就拒絕</td>
+<td>避免分不清哪些是這次同步造成的</td>
+</tr>
+<tr>
+<td>有檔案要刪除時不寫入任何檔案，結束碼 3</td>
+<td>下架筆記會刪檔，刪除要先經人確認</td>
+</tr>
+<tr>
+<td>不動 <code>.git</code> 與 repo 根目錄點開頭的檔案</td>
+<td>那些是公開 repo 自己的設定</td>
+</tr>
+<tr>
+<td>要求 <code>core.autocrlf=false</code></td>
+<td>匯出結果是 LF，逐位元組比對；取出時被轉成 CRLF，每個檔都會被誤判成「修改」</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>core.autocrlf=true</code> 會在取出（checkout）時把 LF 轉成 CRLF，<code>input</code> 只在存進 repo 時轉換（依 git-config 文件）。腳本對 <code>true</code> 與 <code>input</code> 都拒絕，是保守做法。</p>
+<h2>複查方法與限制</h2>
+<p>這次對全部公開筆記做三層複查（不是逐字閱讀）：</p>
+<ol>
+<li><strong>關鍵字分類掃描</strong>：依 11 類敏感關鍵字（路徑、IP、裝置、健康、求職等）找出可疑行。</li>
+<li><strong>程式碼值抽取</strong>：把所有行內程式碼（約 3,000 個值）抽出來看一遍，設定值多半藏在這裡。</li>
+<li><strong>對話標題比對</strong>：把私人對話的標題清單和輸出比對，抓出更新紀錄裡留下的標題。</li>
+</ol>
+<p>這三層補抓到：更新紀錄裡的私人對話標題、session 編號、「相關事項」行、健康線索、SSH 主機別名。</p>
+<p><strong>限制</strong>：三層都是「找已知模式」，沒想到的寫法仍可能漏，例如換個說法描述同一個設定。新筆記第一次公開前，至少照這三層再查一次。</p>
+<h3>逐字複查找到的漏網類型</h3>
+<p>之後把改動最多的 30 篇分給 5 個子代理逐字讀（每個約 10 萬字），又找到約 80 處。常見的漏法：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>漏法</th>
+<th>例子</th>
+<th>對策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>大小寫</td>
+<td>規則只比對小寫手機型號，原文是大寫加 <code>+</code></td>
+<td>規則加 <code>(?i)</code>，掃描也一樣</td>
+</tr>
+<tr>
+<td>同一個值的其他寫法</td>
+<td>路徑規則要求磁碟代號，<code>//c/資料夾</code> 這種 POSIX 寫法沒抓到</td>
+<td>直接比對資料夾名稱本身</td>
+</tr>
+<tr>
+<td>專案名稱</td>
+<td>只遮了排程名，排程名裡的專案名在別處單獨出現</td>
+<td>私人專案名獨立成一條規則</td>
+</tr>
+<tr>
+<td>真實資料混在例子裡</td>
+<td>記帳筆記說「示範用假資料」，其中可能混進真實資料</td>
+<td>例子裡的金額、商店、時間逐一確認</td>
+</tr>
+<tr>
+<td>替換造成的破損</td>
+<td>替換後多出空格、條列黏成一行、連結範例被轉成純文字</td>
+<td>看輸出差異，不只看掃描結果</td>
+</tr>
+<tr>
+<td>規則誤傷</td>
+<td>通用的「commit SHA」規則把教學例子的 SHA 也刪了</td>
+<td>只針對私人專案的值寫規則，再比對新舊輸出</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>另一個要記得的事</strong>：公開 repo 的 git 歷史會保留複查前的版本。改成公開前，要把歷史清成只剩一個乾淨的 commit（或重建 repo），不然舊 commit 還看得到沒遮到的內容。</p>
+<h2>逐字複查才抓得到的漏網類型</h2>
+<p>關鍵字掃描通過後，把其餘公開筆記逐字讀完，又找到這幾類問題：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>為什麼掃不到</th>
+<th>做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IP 的反解寫法（<code>x.x.x.x.in-addr.arpa</code>）</td>
+<td>四段數字是倒過來的，比對原 IP 不會中</td>
+<td>IP 要連反寫一起查；示範一律用文件保留網段（<code>203.0.113.0/24</code>）</td>
+</tr>
+<tr>
+<td>路徑替換把指令改壞</td>
+<td>規則把整段路徑換成佔位字，「刪一個檔」變成「刪整個資料夾」</td>
+<td>刪除、搬移類指令替換後要逐行看</td>
+</tr>
+<tr>
+<td>兩個不同路徑換成同一個佔位字</td>
+<td>掃描只看有沒有敏感字，不看語意</td>
+<td>用不同佔位字區分</td>
+</tr>
+<tr>
+<td>指向私人紀錄的整個段落</td>
+<td>規則只比對「相關紀錄:」清單行，漏掉標題式段落</td>
+<td>由匯出腳本按段落移除</td>
+</tr>
+<tr>
+<td>來源列拿掉後的空表格</td>
+<td>不含敏感字</td>
+<td>匯出腳本移除只剩表頭的表格</td>
+</tr>
+<tr>
+<td>客戶或第三方的檢測內容</td>
+<td>沒有關鍵字可比對</td>
+<td>目標與實際結果一律改成假設範例，相關筆記一起看</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>第一輪只遮識別資訊、漏了設定值</strong>：截圖裡的資訊已經遮掉，內文的服務表卻還留著分享名稱與連接埠，是在預覽時被指出來的。之後把「設定值」列為固定類別。<strong>截圖和內文要用同一套標準查。</strong></li>
+<li><strong>佔位字 <code>&lt;…&gt;</code> 會被當成 HTML 吃掉</strong>：CommonMark 規定「字母開頭、後接字母數字或連字號」的 <code>&lt;名稱&gt;</code> 是 HTML 開始標籤（raw HTML），網頁渲染時未知標籤直接消失，例如「<code>&lt;tcp-port&gt;</code> 埠」只剩「埠」，Mermaid 圖裡也一樣。放在行內程式碼或程式碼區塊裡才會原樣顯示。解法是匯出時把一般文字與 Mermaid 裡的佔位字改成全形〈名稱〉，程式碼裡的保留不動。（依 CommonMark Spec Raw HTML 一節）</li>
+<li><strong>清 EXIF 的做法是「重新存檔」</strong>：用 Pillow 開圖、遮擋後另存，存檔時不傳 <code>exif</code>（JPEG、WebP）或 <code>pnginfo</code>（PNG），中繼資料就不會帶過去；匯出後再檢查一次輸出圖片沒有 EXIF 或文字區段。（依 Pillow Image file formats 文件：<code>exif</code>、<code>pnginfo</code> 是存檔時要另外提供的參數）</li>
+<li><strong>保留什麼也是決定</strong>：設計前提需要的資訊可以保留；金額與時間這類個人財務換成假資料。對外公開的信箱與網域本來就公開，不用遮。</li>
+<li><strong>改寫段落比整篇不公開好</strong>：有篇技術心得只有兩處個人環境細節，用匯出規則改寫那兩處後公開，原檔不動。</li>
+<li><strong>去識別化的規則會越寫越多</strong>：第一輪替換規則約 48 條、掃描規則約 23 條，逐字複查後增加到約 140 條與 29 條。每條加註解說明為什麼，下次才知道能不能刪。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>單向匯出</td>
+<td>—</td>
+<td>從私人來源產生公開副本，只往外寫、不回寫，原檔不受影響。</td>
+</tr>
+<tr>
+<td>allowlist</td>
+<td>允許清單</td>
+<td>只有列在上面的對象才放行；這裡是「哪些筆記可以公開」。</td>
+</tr>
+<tr>
+<td>deny 規則</td>
+<td>禁止規則</td>
+<td>匯出後掃描用的規則，輸出裡只要出現就判定失敗。</td>
+</tr>
+<tr>
+<td>設定值</td>
+<td>—</td>
+<td>分享名稱、路徑、裝置名、連接埠、排程等自己環境的實際配置。</td>
+</tr>
+<tr>
+<td>佔位字（placeholder）</td>
+<td>—</td>
+<td>取代真實值的代稱，例如〈share〉。</td>
+</tr>
+<tr>
+<td>raw HTML</td>
+<td>原始 HTML</td>
+<td>Markdown 允許直接寫的 HTML 標籤；<code>&lt;名稱&gt;</code> 這種寫法會被當成標籤。</td>
+</tr>
+<tr>
+<td>EXIF</td>
+<td>相片中繼資料</td>
+<td>圖片內附的拍攝時間、裝置、位置等資訊，公開前要清掉。</td>
+</tr>
+<tr>
+<td>core.autocrlf</td>
+<td>自動換行轉換</td>
+<td>Git 設定；<code>true</code> 時取出檔案會把 LF 轉成 CRLF。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/git/%E5%85%AC%E9%96%8B-repo-%E5%89%8D%E6%B8%85%E6%8E%89-commit-%E8%A3%A1%E7%9A%84%E5%80%8B%E4%BA%BA%E4%BF%A1%E7%AE%B1/" rel="noopener">公開 repo 前清掉 commit 裡的個人信箱</a>：公開 repo 的 commit 信箱改 noreply；那裡的「從私人 repo 公開部分內容」一節是本篇摘要</li>
+<li><a href="../../../notes/security/%E6%8A%8A%E8%B3%87%E6%96%99%E4%BA%A4%E7%B5%A6-AI-%E5%89%8D-%E8%B3%87%E6%96%99%E5%88%86%E7%B4%9A%E8%88%87%E5%A4%96%E6%B5%81%E5%9B%9B%E6%A2%9D%E8%B7%AF/" rel="noopener">把資料交給 AI 前：資料分級與外流四條路</a>：資料分級與去識別化的基本觀念</li>
+<li><a href="../../../notes/security/%E6%8A%95%E9%81%9E%E7%94%A8%E4%B9%BE%E6%B7%A8-AI-%E5%B0%8D%E8%A9%B1%E7%B4%80%E9%8C%84-Claude-Code-%E4%B9%BE%E6%B7%A8%E7%92%B0%E5%A2%83%E8%88%87%E5%8E%BB%E8%AD%98%E5%88%A5%E5%8C%96/" rel="noopener">投遞用乾淨 AI 對話紀錄：Claude Code 乾淨環境與去識別化</a>：另一種要對外交出去前的去識別化</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-13：建立（來源：Claude（標題未公開））</li>
+<li>2026-12-13：新增「逐字複查找到的漏網類型」與公開前要清 git 歷史（來源：同一對話的接續）</li>
+<li>2026-12-13：新增「逐字複查才抓得到的漏網類型」（來源：Claude 對話）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/security/%E7%A7%81%E4%BA%BA%E7%AD%86%E8%A8%98%E5%85%AC%E9%96%8B%E5%89%8D%E7%9A%84%E5%8E%BB%E8%AD%98%E5%88%A5%E5%8C%96-%E5%96%AE%E5%90%91%E5%8C%AF%E5%87%BA-allowlist-%E8%88%87%E4%BA%8B%E5%BE%8C%E6%8E%83%E6%8F%8F.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跨平台通用的 Skill 寫法｜WhoTiger</title>
+<meta name="description" content="不用寫兩套。一份 skill 裡寫「要做到什麼、需要什麼能力」，只在能力真的不同的步驟寫分支和退路，讓它在電腦上做到最完整、在雲端自動降級成可行的版本。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>跨平台通用的 Skill 寫法</h1>
+<div class="meta">Claude・建立 2026-10-25・更新 2026-11-28</div>
+<div class="tags"><span>#claude</span><span>#skill</span><span>#跨平台</span><span>#網頁版</span><span>#claude-code</span></div>
+<div class="summary">不用寫兩套。一份 skill 裡寫「要做到什麼、需要什麼能力」，只在能力真的不同的步驟寫分支和退路，讓它在電腦上做到最完整、在雲端自動降級成可行的版本。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>問題：同一份 skill，執行環境不同</h3>
+<p>上傳到 claude.ai 帳號的 skill 每個地方都看得到，但網頁版、手機是在<strong>雲端沙箱（Linux）</strong>執行，電腦上的 Code session 則是在<strong>你的 Windows</strong>執行（詳見<a href="../../../notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D/" rel="noopener">Claude Skill 載入與可見範圍</a>）。如果 skill 寫死 Windows 路徑或 PowerShell 指令，到了雲端就壞。</p>
+<h3>原則：描述能力，不寫死機器</h3>
+<p>Claude 讀 skill 時，會看自己身處的環境決定怎麼做。所以 skill 該寫的是<strong>目標與需要的能力</strong>，而不是「在哪台機器上打哪條指令」。不用寫兩套，三個技巧：</p>
+<ol>
+<li><strong>主要邏輯放進 Python 腳本。</strong> Python 在 Windows 和 Linux 沙箱都能跑；腳本裡用 <code>pathlib</code> 處理路徑，就不用管 <code>\</code> 還是 <code>/</code>。SKILL.md 只寫「執行 <code>scripts/xxx.py</code>」，用什麼 shell 呼叫交給 Claude 判斷。</li>
+<li><strong>只在真正有差的步驟寫分支。</strong> 例如「取得來源檔」：電腦上從指定資料夾讀，雲端請使用者上傳；「輸出」：電腦上存到指定資料夾，雲端提供下載。其他九成的步驟共用。</li>
+<li><strong>寫退路（fallback），不要寫死。</strong> 例如「有 ffmpeg 就用；沒有就先 <code>pip install</code>；還是不行就告訴使用者這一步需要在電腦上做」。在哪裡都不會卡死，只是做到的程度不同。</li>
+</ol>
+<p>其他小細節：</p>
+<ul>
+<li>附帶的腳本用<strong>相對路徑</strong>引用 skill 資料夾裡的檔案。</li>
+<li>只有 Claude Code 認得的 frontmatter 欄位（例如 <code>allowed-tools</code>），網頁版可能直接忽略，流程不要依賴它。</li>
+</ul>
+<h3>讓雲端也能用工具的三條路</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>適合什麼</th>
+<th>限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>在雲端沙箱裡現裝</td>
+<td>Python 套件、命令列工具</td>
+<td>沙箱對外網路可能受限；每次對話都是新容器，裝過的不會保留</td>
+</tr>
+<tr>
+<td>把腳本或小工具附在 skill 資料夾裡</td>
+<td>自己寫的處理邏輯、設定檔範本</td>
+<td>太大的執行檔不適合</td>
+</tr>
+<tr>
+<td>用 Connector（遠端 MCP）</td>
+<td>需要外部服務的能力</td>
+<td>要另外架設，見<a href="../../../notes/mcp/MCP-%E5%9F%BA%E7%A4%8E-Server-%E7%94%A8%E6%88%B6%E7%AB%AF%E8%88%87-Connector/" rel="noopener">MCP 基礎</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3>做不到的：存在你電腦上的東西</h3>
+<p>你電腦上的資料夾、調好的設定檔、登入狀態，網頁版從原理上就碰不到，除非有東西把它橋接回你的電腦。所以實際目標是：<strong>一份 skill 到處看得到、到處能跑；在電腦上最完整，在雲端降級。</strong></p>
+<h3>實例：youtube-download 的三條路線</h3>
+<p>這個 skill 原本只會在電腦上直接跑 yt-dlp。改寫後先整理需求（網址、模式、資料夾、播放清單），再依序判斷用哪條路線，用第一個可用的：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>路線</th>
+<th>條件</th>
+<th>做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>有 <code>download_video</code> 工具，<strong>而且呼叫得到回應</strong></td>
+<td>呼叫工具，拿到工作編號後用 <code>check_job</code> 查結果；server 沒回應就改走 B，B 也不行走 C</td>
+</tr>
+<tr>
+<td>B</td>
+<td>能執行指令，<strong>而且確定是在使用者電腦上</strong>（<code>Test-Path "$env:APPDATA\yt-dlp\config.txt"</code> 為 <code>True</code>）</td>
+<td>直接執行 <code>yt-dlp "網址"</code></td>
+</tr>
+<tr>
+<td>C</td>
+<td>以上都不成立（網頁版、手機、桌面 App 一般對話）</td>
+<td>先說明連不到電腦，再讓使用者選擇（見下方）</td>
+</tr>
+</tbody>
+</table></div>
+<p>工具箱的實作見<a href="../../../notes/mcp/local-mcp-toolbox-%E6%9C%AC%E6%A9%9F-MCP-%E5%B7%A5%E5%85%B7%E7%AE%B1%E5%AF%A6%E4%BD%9C%E7%B4%80%E9%8C%84/" rel="noopener">local-mcp-toolbox 實作紀錄</a>。</p>
+<h3>環境判斷：「有能力」不等於「在對的地方」</h3>
+<p>2026-10-27 檢查這個 skill 時發現兩個判斷漏洞：</p>
+<ul>
+<li><strong>雲端沙箱也能執行指令</strong>：只寫「能執行指令就走路線 B」，Claude 在網頁版的 Linux 沙箱裡也會覺得自己「能執行指令」，可能在雲端安裝 yt-dlp 下載。解法是檢查<strong>只有使用者電腦才有的東西</strong>（例如 yt-dlp 的 <code>config.txt</code>），確認真的在對的機器上。</li>
+<li><strong>看得到工具不等於連得上</strong>：工具清單裡有 <code>download_video</code>，但 server 剛好沒開時呼叫會失敗。要寫出「呼叫失敗時怎麼辦」。</li>
+</ul>
+<h3>連不到電腦時：讓使用者選，而不是替他決定</h3>
+<p>路線 C 一開始只是提醒「請切換環境」，後來改成<strong>先說明，再給兩個選項、等使用者選</strong>：</p>
+<ol>
+<li><strong>回家或連回電腦再處理</strong>：Code 分頁或 Remote Control，並附上可以自己貼到 PowerShell 的指令。</li>
+<li><strong>在目前的環境做</strong>：做法和限制由當下的對話自己判斷，例如：
+<ul>
+<li>能執行程式碼的雲端沙箱：裝 yt-dlp 下載，把檔案附在回覆裡給使用者下載（手機上按下載才會存到手機）。要先說明限制：YouTube 常擋雲端 IP、沙箱沒有使用者的 <code>config.txt</code>、檔案太大可能給不了。</li>
+<li>只是要分析影片內容：建議只抓字幕，檔案小、成功率高。</li>
+<li>不能執行程式碼：直接說做不到，只提供選項 1。</li>
+</ul>
+</li>
+</ol>
+<p>實測：網頁版對話會先說明連不到電腦，列出兩個選項；使用者要的是「分析」時，選項 2 會主動建議只抓字幕並說明限制。</p>
+<p>選項 2 寫成<strong>開放式</strong>，是因為不同環境能做的事差很多，寫死做法反而會在某個環境出錯；skill 只給判斷方向和「做不到就直說」的原則。</p>
+<h3>寫 skill 的檢查清單</h3>
+<p>以後寫任何 skill 都照這份清單逐項確認，並從自己的範本 開始寫。全域工作習慣（個人規則檔）也規定：建立或修改 skill 時要先讀這份清單、用這個範本。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>步驟</th>
+<th>要問自己的問題</th>
+<th>來自哪次經驗</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. 列出需要的能力</td>
+<td>要碰電腦上的檔案、本機程式、登入狀態，還是只需要網路或計算？</td>
+<td>先分清楚，才知道哪些環境做得到</td>
+</tr>
+<tr>
+<td>2. 排出路線</td>
+<td>由強到弱：專用工具（MCP）→ 在使用者電腦執行 → 目前環境能做的 → 做不到</td>
+<td>youtube-download 的路線 A／B／C</td>
+</tr>
+<tr>
+<td>3. 環境怎麼確認</td>
+<td>用「只有使用者電腦才有的東西」判斷，不只看「能不能執行指令」</td>
+<td>雲端沙箱也能執行指令，差點誤判</td>
+</tr>
+<tr>
+<td>4. 工具連不上怎麼辦</td>
+<td>看得到工具，不代表 server 有開；寫出呼叫失敗時改走哪條路</td>
+<td>server 沒開時呼叫會失敗</td>
+</tr>
+<tr>
+<td>5. 做不到時怎麼辦</td>
+<td>先說明原因，列出選項讓使用者選，不要替他決定</td>
+<td>路線 C 從「請切換環境」改成兩個選項</td>
+</tr>
+<tr>
+<td>6. 開放式選項</td>
+<td>不同環境做法差很多時，只給判斷方向和「做不到就直說」</td>
+<td>「在目前環境做」由對話自己判斷</td>
+</tr>
+<tr>
+<td>7. 主要邏輯放腳本</td>
+<td>能用 Python 處理的就放進 <code>scripts/</code>，不要寫死 PowerShell 或 Windows 路徑</td>
+<td>本筆記的三個技巧</td>
+</tr>
+<tr>
+<td>8. 兩邊都測</td>
+<td>網頁版和 Code 分頁各試一次，確認走到預期的路線</td>
+<td>實測才抓到環境判斷的問題</td>
+</tr>
+<tr>
+<td>9. 發布後比對</td>
+<td>重新打包 zip、上傳，再到電腦上的同步位置比對版本</td>
+<td>曾因看錯資料夾而誤判「沒同步」，見<a href="../../../notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D/" rel="noopener">Claude Skill 載入與可見範圍</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>只需要網路或計算、完全不碰使用者電腦的 skill，第 2～5 步通常只剩一條路線，加上「做不到時怎麼說明」。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>fallback</td>
+<td>退路</td>
+<td>首選做法不能用時改用的次佳做法，讓流程不會卡死。</td>
+</tr>
+<tr>
+<td>pathlib</td>
+<td>Python 路徑模組</td>
+<td>Python 內建的路徑處理工具，同一份程式在 Windows、Linux 都能正確組路徑。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p><strong>寫新的 skill</strong>：在 Code 分頁說「幫我做一個 XX skill」即可。工作習慣會讓對話先讀上面的檢查清單、從範本開始寫，完成後兩邊實測。</p>
+<p><strong>把現有的 skill 改成通用版</strong></p>
+<ol>
+<li>找出 skill 裡寫死的部分：Windows 路徑、PowerShell 專用語法、只有電腦上才有的程式。</li>
+<li>能用 Python 腳本取代的邏輯，搬進 <code>scripts/</code>。</li>
+<li>剩下真的跟環境有關的步驟，改寫成「如果能……就……；否則……」的分支，最後一層寫清楚「做不到時怎麼告訴使用者」。</li>
+<li>打包成 zip 上傳到帳號，<strong>不要另外裝在電腦上</strong>。</li>
+<li>分別在網頁版和 Code session 各試一次，確認兩邊都走到預期的路線。</li>
+</ol>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart TD
+  A[skill 收到需求] --&gt; B[整理需求&lt;br&gt;各環境共用]
+  B --&gt; C{有專用工具嗎？&lt;br&gt;例如 MCP 工具}
+  C --&gt;|有，而且連得上| D[路線 A：呼叫工具]
+  C --&gt;|沒有或沒回應| E{能執行指令，而且&lt;br&gt;確定在使用者電腦上？}
+  E --&gt;|是| F[路線 B：直接執行程式]
+  E --&gt;|否| G[路線 C：說明連不到電腦]
+  G --&gt; H{使用者選擇}
+  H --&gt;|1| I[回家或連回電腦處理&lt;br&gt;附上指令]
+  H --&gt;|2| J[在目前環境做&lt;br&gt;由對話判斷做法與限制]
+</code></pre>
+<p><em>圖說：</em> 一份 skill 裡依序判斷可用的能力，用第一個可用的路線；判斷時要確認工具真的連得上、指令真的在使用者電腦上執行。連不到電腦時不替使用者決定，而是列出選項。2026-10-27 版。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li>「要不要寫兩套」的答案是不用：分岔只出現在少數步驟，而且是同一份檔案裡的條件句。</li>
+<li>判斷順序要從「能力最強」排到「最弱」，最後一層一定要有「做不到時怎麼辦」，否則在雲端會不知所措。</li>
+<li>雲端沙箱的對外網路限制、各平台細節可能隨時間改變；寫退路比賭某個環境一定能做到更可靠。</li>
+<li>判斷環境要用「只有目標機器才有的東西」來確認（例如使用者電腦上的設定檔），不能只看「能不能執行指令」，因為雲端沙箱也能執行指令。</li>
+<li>改了 skill 要重新上傳 zip，並到電腦上同步的位置比對版本；實測用網頁版和 Code 分頁各試一次，確認兩邊都走到預期的路線。</li>
+<li><strong>判斷順序：先問「碰不碰得到使用者的電腦」，再談路徑</strong>（2026-11-14 補）：做 kb-notes plugin 時，把「碰不到檔案系統就產出可下載的檔案」寫在檢查路徑的步驟之後，結果在雲端環境會先檢查一個不存在的 Windows 路徑、甚至問「要建立資料夾嗎」。改成第 0 步先判斷環境，碰不到就直接走備援。詳見<a href="../../../notes/claude/%E6%8A%8A%E5%80%8B%E4%BA%BA-skill-%E5%81%9A%E6%88%90%E5%8F%AF%E5%88%86%E4%BA%AB%E7%9A%84-plugin-%E5%81%9A%E6%B3%95%E8%88%87%E6%B8%AC%E8%A9%A6/" rel="noopener">把個人 skill 做成可分享的 plugin</a>。</li>
+<li><strong>互動介面也要寫備援：選項卡片</strong>（2026-11-20 補）：Claude Code（桌面版）有 <code>AskUserQuestion</code> 工具，能跳出可點選的選項卡片（一次 1～4 題、每題 2～4 個選項，使用者也能自己輸入其他答案）；ChatGPT 有類似的選項卡片，是它自己的功能。skill 可以寫「有這個工具就用卡片問，沒有就用文字問」。實測 <code>claude -p</code>（非互動）的工具清單裡沒有 <code>AskUserQuestion</code>，skill 自動退回文字追問，沒有出錯；卡片只在互動的 Claude Code 看得到。Claude 網頁版官方說明提到會出現可點選的選項，但沒找到可設定的開關，skill 能不能主動叫出來未驗證。範例：deep-question skill。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/Skill-%E8%B7%A8-Harness-%E5%8F%AF%E6%94%9C%E8%88%87%E8%A9%95%E6%B8%AC-%E8%BC%89%E5%85%A5%E4%BD%8D%E7%BD%AE%E8%88%87%E5%9B%BA%E5%AE%9A%E9%A9%97%E6%94%B6/" rel="noopener">Skill 跨 Harness 可攜與評測：載入位置與固定驗收</a>：Claude Code 與 Codex 去不同位置找 skill、讀不同指示檔</li>
+<li><a href="../../../notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D/" rel="noopener">Claude Skill 載入與可見範圍</a>：skill 裝在哪裡、誰看得到、在哪裡執行</li>
+<li><a href="../../../notes/mcp/MCP-%E5%9F%BA%E7%A4%8E-Server-%E7%94%A8%E6%88%B6%E7%AB%AF%E8%88%87-Connector/" rel="noopener">MCP 基礎：Server、用戶端與 Connector</a>：讓雲端也能用工具的第三條路；來自同一個對話</li>
+<li><a href="../../../notes/mcp/local-mcp-toolbox-%E6%9C%AC%E6%A9%9F-MCP-%E5%B7%A5%E5%85%B7%E7%AE%B1%E5%AF%A6%E4%BD%9C%E7%B4%80%E9%8C%84/" rel="noopener">local-mcp-toolbox：本機 MCP 工具箱實作紀錄</a>：路線 A 用到的工具箱；來自同一個對話</li>
+<li><a href="../../../notes/mcp/Tool-%E8%88%87-Skill-%E7%9A%84%E5%88%86%E5%B7%A5/" rel="noopener">Tool 與 Skill 的分工</a>：「怎麼做」交給 tool、「什麼時候做」寫在 skill</li>
+<li><a href="../../../notes/claude/learning-notes-Skill-%E8%A8%AD%E8%A8%88%E7%B4%80%E9%8C%84/" rel="noopener">learning-notes Skill 設計紀錄</a>：知識庫 skill 也分電腦和網頁版兩種做法（網頁版改用交接提示詞）</li>
+<li><a href="../../../notes/ai/Agent-Harness-%E6%A8%A1%E5%9E%8B%E5%A4%96%E9%9D%A2%E9%82%A3%E5%B1%A4%E8%BB%9F%E9%AB%94%E6%9C%83%E4%B8%8D%E6%9C%83%E6%B6%88%E5%A4%B1/" rel="noopener">Agent Harness：模型外面那層軟體會不會消失</a>：為什麼規則該寫成檔案、不綁定單一工具</li>
+<li><a href="../../../notes/claude/%E6%8A%8A%E5%80%8B%E4%BA%BA-skill-%E5%81%9A%E6%88%90%E5%8F%AF%E5%88%86%E4%BA%AB%E7%9A%84-plugin-%E5%81%9A%E6%B3%95%E8%88%87%E6%B8%AC%E8%A9%A6/" rel="noopener">把個人 skill 做成可分享的 plugin：做法與測試</a>：把本篇原則用在分享給朋友的 plugin，含備援順序的踩坑</li>
+<li><a href="../../../notes/ai/ChatGPT-Skills-%E4%B8%8A%E5%82%B3%E6%A0%BC%E5%BC%8F-%E5%BE%9E-Claude-skill-%E8%BD%89%E6%8F%9B/" rel="noopener">ChatGPT Skills 上傳格式：從 Claude skill 轉換</a>：同一份 skill 打包給 ChatGPT</li>
+<li><a href="../../../notes/python/Windows-%E8%B7%AF%E5%BE%91%E5%88%86%E9%9A%94%E7%AC%A6-%E7%94%A8-pathlib-%E6%AF%94%E5%B0%8D%E6%AA%94%E6%A1%88%E6%B8%85%E5%96%AE%E6%9C%83%E8%AA%A4%E5%88%A4/" rel="noopener">Windows 路徑分隔符：用 pathlib 比對檔案清單會誤判</a></li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-14：補「判斷順序：先問碰不碰得到使用者的電腦」心得與兩則相關筆記連結（來源：Claude 對話（標題未公開））</li>
+<li>2026-10-25：建立（來源：Claude 對話（標題未公開））</li>
+<li>2026-10-27：加入環境判斷的兩個漏洞、連不到電腦時讓使用者選擇的寫法與實測結果（來源：Claude 對話（標題未公開））</li>
+<li>2026-10-27：加入「寫 skill 的檢查清單」與自己的範本，並寫進全域工作習慣（來源：同一個對話）</li>
+<li>2026-11-20：補「互動介面也要寫備援：選項卡片」（來源：Claude 對話（標題未公開））</li>
+<li>2026-11-28：加相關筆記連結（來源：Claude 對話（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

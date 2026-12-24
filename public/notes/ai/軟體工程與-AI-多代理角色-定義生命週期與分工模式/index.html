@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>軟體工程與 AI 多代理角色：定義、生命週期與分工模式｜WhoTiger</title>
+<meta name="description" content="軟體工程是用工程紀律管理軟體的一生；AI 多代理系統大多模仿真實軟體團隊來分配角色（需求、設計、開發、品質保證等），分工能提高品質，但成本也會增加，而且研究集中在「寫程式」這一段。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
+<h1>軟體工程與 AI 多代理角色：定義、生命週期與分工模式</h1>
+<div class="meta">AI・建立 2026-12-10</div>
+<div class="tags"><span>#軟體工程</span><span>#multi-agent</span><span>#AI-agent</span><span>#SWEBOK</span><span>#MetaGPT</span><span>#ChatDev</span><span>#SWE-bench</span></div>
+<div class="summary">軟體工程是用工程紀律管理軟體的一生；AI 多代理系統大多模仿真實軟體團隊來分配角色（需求、設計、開發、品質保證等），分工能提高品質，但成本也會增加，而且研究集中在「寫程式」這一段。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>論文</td>
+<td>He et al. 2024，LLM 多代理軟體工程綜述</td>
+<td>2026-12-10</td>
+<td><a href="https://arxiv.org/abs/2404.04834" rel="noopener">arXiv:2404.04834</a></td>
+</tr>
+<tr>
+<td>論文</td>
+<td>Liu et al. 2024，LLM 軟體工程代理綜述</td>
+<td>2026-12-10</td>
+<td><a href="https://arxiv.org/abs/2409.02977" rel="noopener">arXiv:2409.02977</a></td>
+</tr>
+<tr>
+<td>論文</td>
+<td>Cai et al. 2025（預印本），94 篇論文的設計模式分析</td>
+<td>2026-12-10</td>
+<td><a href="https://arxiv.org/html/2511.08475v2" rel="noopener">arXiv:2511.08475</a></td>
+</tr>
+<tr>
+<td>論文</td>
+<td>MetaGPT（ICLR 2024）</td>
+<td>2026-12-10</td>
+<td><a href="https://arxiv.org/html/2308.00352v6" rel="noopener">arXiv:2308.00352</a></td>
+</tr>
+<tr>
+<td>論文</td>
+<td>ChatDev（ACL 2024）</td>
+<td>2026-12-10</td>
+<td><a href="https://arxiv.org/html/2307.07924v5" rel="noopener">arXiv:2307.07924</a></td>
+</tr>
+<tr>
+<td>論文</td>
+<td>MapCoder（ACL 2024）</td>
+<td>2026-12-10</td>
+<td><a href="https://aclanthology.org/2024.acl-long.269" rel="noopener">ACL Anthology</a></td>
+</tr>
+<tr>
+<td>論文</td>
+<td>AgentVerse（ICLR 2024）</td>
+<td>2026-12-10</td>
+<td><a href="https://arxiv.org/pdf/2308.10848" rel="noopener">arXiv:2308.10848</a></td>
+</tr>
+<tr>
+<td>論文</td>
+<td>SWE-agent（NeurIPS 2024）</td>
+<td>2026-12-10</td>
+<td><a href="https://arxiv.org/abs/2405.15793v3" rel="noopener">arXiv:2405.15793</a></td>
+</tr>
+<tr>
+<td>論文</td>
+<td>Agentless</td>
+<td>2026-12-10</td>
+<td><a href="https://arxiv.org/abs/2407.01489" rel="noopener">arXiv:2407.01489</a></td>
+</tr>
+<tr>
+<td>論文</td>
+<td>AutoCodeRover</td>
+<td>2026-12-10</td>
+<td><a href="https://arxiv.org/html/2404.05427v2" rel="noopener">arXiv:2404.05427</a></td>
+</tr>
+<tr>
+<td>標準</td>
+<td>ISO/IEC/IEEE 12207:2017 範圍說明</td>
+<td>2026-12-10</td>
+<td><a href="https://standards.ieee.org/standard/12207-2017.html" rel="noopener">IEEE SA</a></td>
+</tr>
+<tr>
+<td>知識體系</td>
+<td>SWEBOK Guide V4.0 主題</td>
+<td>2026-12-10</td>
+<td><a href="https://www.computer.org/education/bodies-of-knowledge/software-engineering/topics" rel="noopener">IEEE Computer Society</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>查證方式：這份筆記的內容來自 deep-research 研究流程。每條主張由 3 個代理交叉驗證，2 票反駁就剔除；流程沒涵蓋的部分（SWEBOK、SWE-agent 等）另外用網路搜尋補查。查不到原文的部分標「(未查證)」。</p>
+<h2>核心觀念</h2>
+<h3>軟體工程是什麼</h3>
+<ul>
+<li>常被引用的 IEEE 定義：把<strong>有系統、有紀律、可量化</strong>的方法，應用在軟體的開發、運作與維護上。(未查證：沒有取得標準原文)</li>
+<li>ISO/IEC/IEEE 12207:2017 的範圍涵蓋軟體的<strong>取得、供應、開發、運作、維護與汰除</strong>。白話說，就是管理軟體的一生，不只是寫程式。這一版已由 2026 版取代。</li>
+<li><strong>SWEBOK Guide V4.0</strong>（軟體工程知識體系）有 <strong>18 個知識領域</strong>，2025-09 小修後稱 V4.0a。V4 新增了三個領域：<strong>軟體架構、軟體工程運作、軟體安全</strong>。其他領域包括需求、設計、建構、測試、維護、組態管理、管理、流程、模型與方法、品質、專業實務，以及數學與工程基礎。(第 15、16 章名稱未查證)</li>
+</ul>
+<h3>AI 代理怎麼分角色</h3>
+<p>Liu et al. 2024 把軟體工程代理的角色分成七大類：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類別</th>
+<th>代表角色</th>
+<th>對應的人類角色</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>管理</td>
+<td>CEO、專案經理、協調者（Orchestrator）、招募者、Scrum Master</td>
+<td>專案經理、Scrum Master</td>
+</tr>
+<tr>
+<td>需求分析</td>
+<td>產品經理（產出 PRD 與 user stories）</td>
+<td>產品經理、商業分析師</td>
+</tr>
+<tr>
+<td>設計</td>
+<td>架構師、CTO</td>
+<td>系統架構師、技術主管</td>
+</tr>
+<tr>
+<td>開發</td>
+<td>工程師、資訊檢索者</td>
+<td>軟體工程師</td>
+</tr>
+<tr>
+<td>品質保證</td>
+<td>審查者、測試者、除錯者、評估者</td>
+<td>Code reviewer、QA</td>
+</tr>
+<tr>
+<td>部署</td>
+<td>撰寫部署計畫的代理</td>
+<td>DevOps／SRE</td>
+</tr>
+<tr>
+<td>助理</td>
+<td>文件撰寫等輔助角色</td>
+<td>技術文件撰寫者</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>開發者常分成 basic 與 senior 兩級，senior 負責給品質回饋，例如 ChatDev 的 CTO。</li>
+<li>多數框架的角色是<strong>預先定義</strong>的；AgentVerse、AutoAgents 則會<strong>依任務動態產生</strong>角色。</li>
+<li>一份分析 94 篇論文的研究（預印本）發現，「角色分工合作」是 16 種設計模式中最常用的一種。</li>
+</ul>
+<h3>四個代表框架</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>框架</th>
+<th>角色</th>
+<th>特色</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MetaGPT</td>
+<td>PM、架構師、專案經理、工程師、QA</td>
+<td>把人類 SOP 寫成提示詞，以裝配線方式運作；代理之間交換<strong>結構化文件</strong>而非自由對話，透過發布／訂閱訊息池傳遞</td>
+</tr>
+<tr>
+<td>ChatDev</td>
+<td>CEO、CTO、程式設計師、審查者、測試者</td>
+<td>依瀑布式分成設計、寫程式、測試三階段；每個子任務由 instructor 與 assistant 兩個代理對話完成</td>
+</tr>
+<tr>
+<td>MapCoder</td>
+<td>檢索、規劃、寫程式、除錯</td>
+<td>模擬人類寫程式的流程；以 GPT-4 為底層，HumanEval 93.9%（2024 年當時）</td>
+</tr>
+<tr>
+<td>AgentVerse</td>
+<td>招募者、解題者、審查者、評估者</td>
+<td>招募 → 決策 → 執行 → 評估四階段迭代；評估者可以由人類擔任</td>
+</tr>
+</tbody>
+</table></div>
+<h3>不分角色的修 bug 系統</h3>
+<p>這類系統用<strong>一個代理搭配好用的工具</strong>，或乾脆用<strong>固定流程</strong>：</p>
+<ul>
+<li><strong>SWE-agent</strong>：替模型設計專用的操作介面 ACI（Agent-Computer Interface，代理與電腦之間的操作介面）。在 SWE-bench 完整測試集上，以 GPT-4 Turbo 解決 12.47%，先前的最佳結果是 3.8%。</li>
+<li><strong>Agentless</strong>：完全不讓模型自己決定動作，固定走「定位 → 修復 → 驗證」三階段。SWE-bench Lite 從 v1 的 27.33% 進步到 v2 的 32.00%，每題約 $0.70。</li>
+<li><strong>AutoCodeRover</strong>：依類別、方法等程式結構搜尋相關程式碼，SWE-bench Lite 22.33%。</li>
+<li><strong>OpenHands</strong>：用可執行的程式碼當作動作（CodeAct），在常駐沙箱中執行。</li>
+</ul>
+<p><strong>重點：多角色不一定比較好。</strong> Agentless 用固定流程就能和代理式系統競爭。</p>
+<h3>常見的分工模式</h3>
+<ol>
+<li><strong>瀑布式鏈</strong>：需求 → 設計 → 實作 → 測試依序交棒（ChatDev、MetaGPT）。</li>
+<li><strong>垂直結構</strong>：領導者派工並整合結果。所有端到端框架的整體流程都用這種結構，AgentVerse 也指出它較適合寫軟體。</li>
+<li><strong>水平結構</strong>：代理之間平等討論，適合發想。</li>
+<li><strong>寫審迴圈</strong>：寫程式的代理和審查、測試的代理反覆修訂。</li>
+<li><strong>固定流程</strong>：Agentless 式，用固定步驟換取穩定與低成本。</li>
+<li><strong>動態招募</strong>：依任務即時產生角色。</li>
+</ol>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ACI（Agent-Computer Interface）</td>
+<td>代理與電腦之間的操作介面</td>
+<td>SWE-agent 提出：替語言模型設計的指令與回饋格式，讓代理更容易操作檔案與程式。</td>
+</tr>
+<tr>
+<td>Agentless</td>
+<td>無代理修復法</td>
+<td>不讓模型自己決定動作，固定走定位、修復、驗證三階段來修 bug。</td>
+</tr>
+<tr>
+<td>PRD（Product Requirements Document）</td>
+<td>產品需求文件</td>
+<td>描述產品要做什麼的文件，MetaGPT 由 PM 代理產出。</td>
+</tr>
+<tr>
+<td>Role-Based Cooperation</td>
+<td>角色分工合作</td>
+<td>替每個代理指派軟體工程角色，模仿真實團隊協作的設計模式。</td>
+</tr>
+<tr>
+<td>SDLC（Software Development Life Cycle）</td>
+<td>軟體開發生命週期</td>
+<td>軟體從需求、設計、實作、測試、部署到維護的階段。</td>
+</tr>
+<tr>
+<td>SWE-bench</td>
+<td>軟體工程評測集</td>
+<td>用真實 GitHub issue 測 AI 能否修好程式；Lite 是 300 題子集。</td>
+</tr>
+<tr>
+<td>SWEBOK</td>
+<td>軟體工程知識體系</td>
+<td>IEEE Computer Society 維護的軟體工程知識指南，V4.0 有 18 個知識領域。</td>
+</tr>
+<tr>
+<td>垂直／水平結構</td>
+<td>—</td>
+<td>多代理的協作方式：垂直是領導者派工整合，水平是同儕平等討論。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart LR
+  U[使用者需求] --&gt; PM[產品經理&lt;br/&gt;產出 PRD]
+  PM --&gt; AR[架構師&lt;br/&gt;介面與架構圖]
+  AR --&gt; PJ[專案經理&lt;br/&gt;任務清單]
+  PJ --&gt; EN[工程師&lt;br/&gt;寫程式]
+  EN --&gt; RV[審查者]
+  EN --&gt; QA[測試者]
+  RV -- 審查意見 --&gt; EN
+  QA -- 錯誤清單 --&gt; DB[除錯者]
+  DB -- 修補 --&gt; EN
+  QA --&gt; DP[部署代理]
+  DP --&gt; H{人類驗收}
+</code></pre>
+<p><em>圖說：</em> 以 MetaGPT 的裝配線為骨架畫出的典型多代理軟體團隊流程。審查、測試、除錯會形成回到工程師的迴圈。部署代理和最後的人類驗收閘門是依綜述的角色分類與治理建議補上的，不是 MetaGPT 原本的角色。（補充，非單一來源內容）</p>
+<h2>實證數據與限制</h2>
+<ul>
+<li><strong>分工能提高品質，但成本也會增加</strong>：MetaGPT 的角色消融實驗中，只有工程師時可執行性 1.0（滿分 4）、修訂 10 次、$0.915；加入 4 個角色後可執行性 4.0、修訂 2.5 次、$1.385。這是作者在自建的小型基準上自評的結果。</li>
+<li><strong>ChatDev 自評</strong>：在作者自建的 SRDD 資料集上，Quality 0.3953，MetaGPT 是 0.1523。資料集與指標都由作者自訂，不是獨立基準。</li>
+<li><strong>研究集中在寫程式</strong>：程式碼生成占 47.9%，需求工程 3.2%，發布管理只有 1.1%。資安、部署、文件三類角色幾乎沒有實證。</li>
+<li><strong>人類在環</strong>：在有人機協作的系統中，人類主要在規劃、需求、開發、評估四個階段介入。</li>
+<li><strong>已知限制</strong>：遇到複雜專案時，溝通瓶頸和代理的記憶容量限制讓系統難以擴展；底層 LLM 也缺乏資安稽核等細緻的專業知識。</li>
+<li><strong>數據已過時</strong>：多數數字是 2023～2024 年用 GPT-3.5／GPT-4 跑的，各系統的設定也不同，不能直接互相比較。</li>
+</ul>
+<h2>心得與注意事項</h2>
+<ul>
+<li>設計自己的多代理流程時，<strong>先問任務需不需要那麼多角色</strong>。Agentless 的結果提醒我們，固定流程往往更便宜、更穩定。</li>
+<li>審查者和寫程式者最好用不同模型或不同設定，降低同源偏誤；這讓不同家族的模型互相審查是同一個思路。（補充，非來源內容）</li>
+<li>對外動作（push、merge、部署）留給人類核准，代理在沙箱裡執行，每個角色只給完成工作需要的最小權限。研究流程沒有找到審核閘門的實證研究，這是實務建議。（補充，非來源內容）</li>
+<li>研究流程中被否決的主張：「12207:2017 可作為各知識體系的<strong>權威</strong>生命週期參考」。證據不足，不要這樣引用。</li>
+<li>看到「某框架在某評測上拿到 X%」時，先確認用的是哪個評測集（完整版、Lite 或 Verified）、哪個底層模型、哪一年。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/ai/DeepSeek-Super-agent-Router-Worker-%E9%9B%99%E5%B1%A4%E8%88%87%E4%BA%8B%E4%BB%B6%E9%A9%85%E5%8B%95%E6%9E%B6%E6%A7%8B/" rel="noopener">DeepSeek Super-agent：Router／Worker 雙層與事件驅動架構</a>：Router 只派工、Worker 執行，就是這份筆記說的「垂直結構」</li>
+<li><a href="../../../notes/ai/AI-%E8%A9%95%E5%AF%A9%E7%9A%84%E9%9A%94%E9%9B%A2%E8%88%87%E9%98%B2%E5%81%8F%E8%AA%A4-%E7%84%A1%E7%97%95%E5%B0%8D%E8%A9%B1VM%E8%88%87%E7%9B%B2%E8%A9%95/" rel="noopener">AI 評審的隔離與防偏誤：無痕對話、VM 與盲評</a>：審查者角色要怎麼和寫程式的角色隔開</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-10：建立（來源：Claude 對話（標題未公開）的 deep-research 研究報告，另補查 SWEBOK V4、SWE-agent、Agentless、AutoCodeRover）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/%E8%BB%9F%E9%AB%94%E5%B7%A5%E7%A8%8B%E8%88%87-AI-%E5%A4%9A%E4%BB%A3%E7%90%86%E8%A7%92%E8%89%B2-%E5%AE%9A%E7%BE%A9%E7%94%9F%E5%91%BD%E9%80%B1%E6%9C%9F%E8%88%87%E5%88%86%E5%B7%A5%E6%A8%A1%E5%BC%8F.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

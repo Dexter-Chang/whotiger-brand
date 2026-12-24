@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude in Chrome 的 javascript_tool：非同步結果與確認請求是否送出｜WhoTiger</title>
+<meta name="description" content="在 javascripttool 裡把程式包成 (async () =&gt; {...})()，工具不會等它跑完、只回傳 {}，但裡面的請求照樣送出；要用最外層 await。想確認請求到底有沒有送出，看頁面的資源計時紀錄（Resource Timing）。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#browser">瀏覽器</a></div>
+<h1>Claude in Chrome 的 javascript_tool：非同步結果與確認請求是否送出</h1>
+<div class="meta">瀏覽器・建立 2026-12-10</div>
+<div class="tags"><span>#claude-in-chrome</span><span>#javascript</span><span>#async</span><span>#fetch</span><span>#resource-timing</span><span>#瀏覽器自動化</span></div>
+<div class="summary">在 <code>javascript_tool</code> 裡把程式包成 <code>(async () =&gt; {...})()</code>，工具不會等它跑完、只回傳 <code>{}</code>，但裡面的請求照樣送出；要用最外層 <code>await</code>。想確認請求到底有沒有送出，看頁面的資源計時紀錄（Resource Timing）。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Request: cache property（MDN）</td>
+<td>2026-12-10</td>
+<td><a href="https://developer.mozilla.org/en-US/docs/Web/API/Request/cache" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>PerformanceResourceTiming: transferSize（MDN）</td>
+<td>2026-12-10</td>
+<td><a href="https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/transferSize" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>PerformanceResourceTiming: responseStatus（MDN）</td>
+<td>2026-12-10</td>
+<td><a href="https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/responseStatus" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>工具只回傳「最後一個運算式」的值，不會替你等 Promise</h3>
+<p><code>javascript_tool</code> 會回傳程式最後一個運算式的值，最外層寫的 <code>await</code> 會等。但 <code>(async () =&gt; {...})()</code> 的值是一個 <strong>Promise（承諾：之後才會有結果的物件）</strong>，工具把它當成一般物件序列化，就得到 <code>{}</code>。（實測，2026-12-10）</p>
+<ul>
+<li>結果遺失，<strong>不代表程式沒跑</strong>：Promise 一建立，裡面的 <code>fetch</code> 就已經送出。這次在某網站的列表頁就是這樣：使用者核准的 1 次請求送出了（HTTP 200、約 26 KB），內容卻沒拿到，只好再請使用者核准一次。</li>
+<li>兩種正確寫法：<pre><code class="language-js">// 寫法一：最外層直接 await
+const r = await fetch('/api/...', {credentials: 'same-origin'});
+const j = await r.json();
+JSON.stringify(Object.keys(j))
+
+// 寫法二：結果先存進變數，最後一行單獨寫變數名（專案裡的擷取腳本用這種）
+const __r = await (async () =&gt; { /* ... */ return JSON.stringify(out); })();
+__r
+</code></pre>
+</li>
+<li>要求使用者核准「只送 1 次」的請求時，先確認寫法正確再送，因為送出後就收不回來。</li>
+</ul>
+<h3>確認請求到底有沒有送出：看資源計時紀錄</h3>
+<p>頁面發出的每個請求，瀏覽器都會留下一筆計時紀錄，讀這些紀錄本身不會送出新請求：</p>
+<pre><code class="language-js">JSON.stringify(performance.getEntriesByType('resource')
+  .filter(e =&gt; e.name.includes('/api/目標路徑'))
+  .map(e =&gt; ({t: Math.round(e.startTime), init: e.initiatorType,
+              status: e.responseStatus, transfer: e.transferSize,
+              reqStart: Math.round(e.requestStart)})))
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>欄位</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>initiatorType</code></td>
+<td>誰發的：頁面自己的程式常是 <code>xmlhttprequest</code>，自己寫的 <code>fetch</code> 是 <code>fetch</code></td>
+</tr>
+<tr>
+<td><code>transferSize</code></td>
+<td>實際傳輸的位元組數；<strong>0</strong> 表示沒有連到伺服器，例如直接從本機快取取得（<a href="https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/transferSize" rel="noopener">MDN</a>）。跨網域又沒有 <code>Timing-Allow-Origin</code> 標頭時一律是 0，不能拿來判斷</td>
+</tr>
+<tr>
+<td><code>responseStatus</code></td>
+<td>HTTP 狀態碼；CORS 檢查失敗時是 0（<a href="https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/responseStatus" rel="noopener">MDN</a>）。不是所有瀏覽器都支援</td>
+</tr>
+<tr>
+<td><code>requestStart</code></td>
+<td>開始送出請求的時間；<strong>0</strong> 表示根本沒送出（實測）</td>
+</tr>
+</tbody>
+</table></div>
+<p>這次的實測結果：頁面自己載入時那一筆和我的 <code>fetch</code> 那一筆，都是狀態 200、傳輸 26,499 位元組，證明我那 1 次請求確實送出了。</p>
+<h3>只查快取、不連網路：<code>cache: 'only-if-cached'</code></h3>
+<p>想重讀剛才的回應又不想再送請求時，可以用：</p>
+<pre><code class="language-js">await fetch(url, {cache: 'only-if-cached', mode: 'same-origin', credentials: 'same-origin'})
+</code></pre>
+<ul>
+<li>只在瀏覽器的 HTTP 快取裡找，<strong>不會連網路</strong>；找不到時，規格上回 504，Chrome 則是丟出 <code>TypeError: Failed to fetch</code>（<a href="https://developer.mozilla.org/en-US/docs/Web/API/Request/cache" rel="noopener">MDN</a>）。</li>
+<li>只能搭配 <code>mode: 'same-origin'</code>（同網域）使用。</li>
+<li>這次 104 的 API 回應沒有進快取，所以失敗。但失敗那一筆的計時紀錄是狀態 0、傳輸 0、<code>requestStart</code> 0、耗時 1 毫秒，可以據此確認沒有多送請求。（實測）</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Promise</td>
+<td>承諾物件</td>
+<td>代表「之後才會有結果」的物件；要用 <code>await</code> 或 <code>.then()</code> 才拿得到結果。</td>
+</tr>
+<tr>
+<td>IIFE（Immediately Invoked Function Expression）</td>
+<td>立即執行函式</td>
+<td>定義完馬上呼叫的函式，例如 <code>(() =&gt; {...})()</code>；加了 <code>async</code> 就會回傳 Promise。</td>
+</tr>
+<tr>
+<td>top-level await</td>
+<td>最外層 await</td>
+<td>不包在函式裡、直接在最外層寫的 <code>await</code>；<code>javascript_tool</code> 支援，會等它完成。</td>
+</tr>
+<tr>
+<td>Resource Timing</td>
+<td>資源計時</td>
+<td>瀏覽器為每個請求記錄的時間與大小資訊，用 <code>performance.getEntriesByType('resource')</code> 讀取。</td>
+</tr>
+<tr>
+<td>only-if-cached</td>
+<td>只用快取</td>
+<td><code>fetch</code> 的快取模式之一：只從 HTTP 快取取回應，不連網路，只能同網域使用。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>失誤紀錄：</strong> 這次自己寫的診斷程式沒照專案擷取腳本的寫法（<code>const __r = await (...); __r</code>），浪費了使用者核准的 1 次請求。專案腳本那樣寫是有原因的，自己臨時寫的程式要照同一個模式。</li>
+<li>發現結果遺失時，先查計時紀錄確認請求有沒有送出，再如實回報，不要假設「沒拿到結果就等於沒送」。</li>
+<li>要重試前，先試只查快取這種不連網路的方法；行不通再請使用者核准下一次請求。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/browser/%E7%80%8F%E8%A6%BD%E5%99%A8%E8%87%AA%E5%8B%95%E5%8C%96%E8%A2%AB%E7%B6%B2%E7%AB%99%E6%93%8B%E4%B8%8B-%E5%B0%88%E7%94%A8profile-%E7%9C%9F%E5%AF%A6Edge%E8%88%87%E5%A4%96%E6%8E%9B%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">瀏覽器自動化被網站擋下：專用 profile、真實 Edge 與外掛的差別</a>：同樣是 Claude in Chrome 操作網站的經驗</li>
+<li><a href="../../../notes/engineering/%E6%94%B9%E6%AF%94%E5%B0%8D%E8%A6%8F%E5%89%87%E5%89%8D%E5%85%88%E7%94%A8%E6%AD%B7%E5%8F%B2%E8%B3%87%E6%96%99%E8%A9%A6%E7%AE%97%E6%96%B0%E8%88%8A%E5%B7%AE%E7%95%B0/" rel="noopener">改比對規則前先用歷史資料試算新舊差異</a>：來自同一個對話</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-10：建立（來源：Claude 對話（標題未公開），MDN 三頁查證）</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/browser/Claude-in-Chrome-javascript_tool-%E9%9D%9E%E5%90%8C%E6%AD%A5%E7%B5%90%E6%9E%9C%E8%88%87%E7%A2%BA%E8%AA%8D%E8%AB%8B%E6%B1%82%E6%98%AF%E5%90%A6%E9%80%81%E5%87%BA.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

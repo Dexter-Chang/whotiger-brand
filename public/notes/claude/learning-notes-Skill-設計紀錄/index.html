@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>learning-notes Skill 設計紀錄｜WhoTiger</title>
+<meta name="description" content="用一句「整理成筆記」，就把網頁教學或任何 AI 對話整理成自帶全貌的繁中筆記；說「做成紀錄」則追蹤專案進度。都存進 C:\Projects\&lt;project&gt; 並自動 git commit；每個新的 Claude Code 對話一開始就載入目錄與進度，並在固定時機主動更新。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
+<h1>learning-notes Skill 設計紀錄</h1>
+<div class="meta">Claude・建立 2026-10-25・更新 2026-12-07</div>
+<div class="tags"><span>#claude</span><span>#skill</span><span>#知識庫</span><span>#筆記</span><span>#git</span><span>#mermaid</span></div>
+<div class="summary">用一句「整理成筆記」，就把網頁教學或任何 AI 對話整理成自帶全貌的繁中筆記；說「做成紀錄」則追蹤專案進度。都存進 <code>C:\Projects\&lt;project&gt;</code> 並自動 git commit；每個新的 Claude Code 對話一開始就載入目錄與進度，並在固定時機主動更新。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>要解決的問題</h3>
+<p>常在 AI 討論或網頁教學中學到東西，但沒有順手記錄，要用時只能憑模糊印象重新上網找。目標是<strong>只說一句話就完成筆記</strong>，慢慢累積成可查詢的知識庫。</p>
+<h3>為什麼做成 skill 可行</h3>
+<p>讀網頁、分析對話、整理、存檔都是 Claude 本來就會做的事。skill 的作用是把「怎麼整理、存去哪、什麼格式」固定下來。</p>
+<h3>主要設計決定與原因</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>決定</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>要在桌面 App 的 <strong>Code 分頁</strong>使用</td>
+<td>只有這裡能直接寫檔到電腦；claude.ai 網頁聊天跑在雲端，只能產生下載檔。</td>
+</tr>
+<tr>
+<td>筆記區塊順序固定</td>
+<td>每份筆記都知道去哪找什麼。</td>
+</tr>
+<tr>
+<td>來源記錄 <strong>AI 平台＋對話串名稱＋日期</strong></td>
+<td>日後能回原平台找到那個對話；名稱可能被改，日期可輔助反查。</td>
+</tr>
+<tr>
+<td><strong>同一個對話 → 同一份筆記</strong>，分段整理會合併進對應區塊</td>
+<td>對話很長時前段會被壓縮，建議學到一段就整理一次，但不想因此產生一堆碎片筆記。</td>
+</tr>
+<tr>
+<td>同一對話出現<strong>完全不同主題</strong> → 拆成多份並互相連結</td>
+<td>一份筆記只講一個主題，查詢時才找得到。</td>
+</tr>
+<tr>
+<td>圖片<strong>能存就存，不論存到與否都加文字說明</strong>，流程類另畫 Mermaid 圖</td>
+<td>圖片遺失或存不到時，筆記仍然完整。</td>
+</tr>
+<tr>
+<td>AI 對話<strong>完整原文</strong>存進 <code>sources/</code></td>
+<td>那是使用者自己的對話，可以完整保留。</td>
+</tr>
+<tr>
+<td>別人的網頁<strong>只整理重點</strong>＋簡短原句對照＋原網址</td>
+<td>整篇複製或整篇翻譯會侵犯著作權；要全文備份就自己另存網頁或印成 PDF 放進 <code>sources/</code>。</td>
+</tr>
+<tr>
+<td>每份筆記<strong>自帶全貌</strong>：名詞解釋寫在筆記內、圖片直接嵌入、連結都可點</td>
+<td>打開一份筆記就能看懂，不用到處找。</td>
+</tr>
+<tr>
+<td>每次新增／更新<strong>自動 commit，不 push</strong></td>
+<td>本機一定要有版本紀錄；是否接 GitHub 之後再決定。</td>
+</tr>
+<tr>
+<td>敏感資料（密碼、API key）自動遮蔽</td>
+<td>筆記進了 git，敏感資料一旦 commit 很難清乾淨。</td>
+</tr>
+<tr>
+<td>其他 AI 的回覆<strong>逐條查證後才寫</strong>：正確附來源、有誤寫更正、查不到標「(未查證)」；超過約 10 條先查會影響做法或可能過時的（2026-12-07）</td>
+<td>原本只「提醒使用者自己點連結查」，等於把查證推回給使用者；整理 Gemini 的 <code>.gs</code> 回覆時，第一版只查一部分，補查後又多抓到一處錯。</td>
+</tr>
+</tbody>
+</table></div>
+<h3>筆記和進度紀錄：兩種用途</h3>
+<p>2026-10-26 加入第二種用途「進度紀錄」，放在 <code>records/&lt;專案&gt;/&lt;事項&gt;.md</code>，總覽在 <code>progress.md</code>：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>筆記 <code>notes/</code></th>
+<th>進度紀錄 <code>records/</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>記什麼</td>
+<td>學到的知識</td>
+<td>某件事和 AI 處理到哪了</td>
+</tr>
+<tr>
+<td>怎麼叫</td>
+<td>「整理成筆記」「幫我做筆記」</td>
+<td>「做成紀錄」「記錄進度」「這件事完成了」</td>
+</tr>
+<tr>
+<td>同一件事跨對話、跨 AI</td>
+<td>同主題合併</td>
+<td>同一件事歸到同一份，時間軸每個對話一筆</td>
+</tr>
+</tbody>
+</table></div>
+<p>「記一下」「幫我記錄」這種沒指明的說法，看內容決定：在學新知識就做筆記，在處理專案就做紀錄，分不出來就問。</p>
+<h3>讓每個新對話一開始就知道知識庫（2026-10-27）</h3>
+<p>規則寫在全域的工作習慣檔 <code>~/.claude/</code> 底下的一個規則檔，由 <code>C:\Users\&lt;user&gt;\.claude\CLAUDE.md</code> 用 <code>@路徑</code> 引用。工作習慣檔裡再引用兩個檔案：</p>
+<pre><code>@C:/Projects/&lt;project&gt;/index.md
+@C:/Projects/&lt;project&gt;/progress.md
+</code></pre>
+<p><code>@路徑</code> 是 Claude Code 的引用語法：載入 CLAUDE.md 時，會把那個檔案的內容一起載入。所以這台電腦上<strong>每個新的 Claude Code 對話</strong>（Code 分頁、Remote Control）一開始就看得到筆記目錄和進度總覽，不用 Claude 記得去讀。</p>
+<p>只載入目錄和進度總覽，不載入筆記全文：要判斷「筆記寫過沒有」時，對話會自己打開那份筆記。筆記很多時 <code>index.md</code> 會變大，到時可以改成只載入「最近更新」一段。</p>
+<h3>主動更新：不能只靠「記得要判斷」</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>情況</th>
+<th>做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>和某份筆記同主題、筆記還沒寫到</td>
+<td>直接更新並 commit，回覆最後說一聲</td>
+</tr>
+<tr>
+<td>問到筆記已有的內容</td>
+<td>附上筆記路徑，不改</td>
+</tr>
+<tr>
+<td>全新主題</td>
+<td>直接新建筆記（2026-11-07 起，原本要先問）</td>
+</tr>
+<tr>
+<td>工作有進展、進度總覽有對應事項</td>
+<td>直接更新紀錄並 commit</td>
+</tr>
+<tr>
+<td>沒有對應紀錄</td>
+<td>問要不要做成紀錄</td>
+</tr>
+<tr>
+<td>任何專案有更動</td>
+<td>做完、測完就 commit；合併回 main、push 仍要先問</td>
+</tr>
+</tbody>
+</table></div>
+<p>一開始規則只寫「主動更新」和「可以等一個段落結束再更新」，結果在同一個對話裡<strong>紀錄每次都有更新、筆記卻漏掉</strong>：紀錄有明確時機（完成一步、合併、測試通過），筆記要靠判斷「這算不算新知識」，專心做事時就忘了；而且 AI 自己講解的觀念容易被當成「回答」而不是「知識」。所以改成<strong>綁在固定時機</strong>：</p>
+<ul>
+<li><strong>每次更新進度紀錄時，同時檢查一次筆記。</strong></li>
+<li>完成一個功能、合併分支、一輪測試結束、回答完使用者的觀念問題時，也要檢查。</li>
+<li>「學到的知識」包含 AI 自己的解釋，不能因為是自己講的就略過。</li>
+</ul>
+<h3>網頁版、手機：交接提示詞</h3>
+<p>網頁版、手機、桌面 App 的 Chat 分頁讀不到電腦上的規則檔，改在 claude.ai 的「個人偏好」寫規則（內容存在知識庫的 <code>網頁版個人偏好設定.md</code>）：碰不到電腦時，不假裝已經存檔，而是在回覆最後產生一段以「【交給電腦上的 Claude Code 執行】」開頭的<strong>交接提示詞</strong>。使用者複製後貼到電腦上的 Code 分頁，由那邊用這個 skill 更新筆記或紀錄並 commit，使用者不用自己改檔案。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>設定位置</th>
+<th>誰讀得到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CLAUDE.md</code>＋個人規則檔（電腦上的檔案）</td>
+<td>這台電腦的 Claude Code</td>
+</tr>
+<tr>
+<td>claude.ai 個人偏好（帳號上）</td>
+<td>網頁版、手機、桌面 App 一般對話</td>
+</tr>
+</tbody>
+</table></div>
+<p>兩邊要一起維護，改一邊就要同步另一邊。</p>
+<h3>其他 AI 的對話怎麼交給 Claude</h3>
+<p>Claude 看不到 ChatGPT、Gemini、Kimi 等平台的對話，只能用三種方式交給它：</p>
+<ol>
+<li><strong>直接貼上對話內容</strong>：最穩。</li>
+<li><strong>匯出檔</strong>：例如 ChatGPT 資料匯出的 zip（內含 <code>conversations.json</code>），給路徑即可。</li>
+<li><strong>分享連結</strong>：用瀏覽器打開讀取。頁面上顯示的圖可以嘗試下載；<strong>使用者上傳到對話裡的附件（PDF、Excel 等）通常不會出現在分享頁</strong>，要另外提供。需要登入或連結失效時改用貼上。</li>
+</ol>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Markdown（.md）</td>
+<td>標記語言</td>
+<td>用簡單符號標示標題、清單、連結的純文字格式，筆記都用它寫。</td>
+</tr>
+<tr>
+<td>frontmatter</td>
+<td>前置資料</td>
+<td>筆記最上方 <code>---</code> 包住的區塊，記錄標題、標籤、來源等，方便程式比對。</td>
+</tr>
+<tr>
+<td>Mermaid</td>
+<td>Mermaid 圖表語法</td>
+<td>用文字描述流程圖、架構圖，支援的檢視器會畫成圖。</td>
+</tr>
+<tr>
+<td>relative path</td>
+<td>相對路徑</td>
+<td>以目前檔案位置為起點的路徑，如 <code>../../assets/</code>；整個資料夾搬到哪都不會壞。</td>
+</tr>
+<tr>
+<td>git commit</td>
+<td>提交版本</td>
+<td>把目前的變更存成一個版本紀錄，日後可以回頭查看或還原。</td>
+</tr>
+<tr>
+<td>git push</td>
+<td>推送</td>
+<td>把本機的版本紀錄上傳到遠端（例如 GitHub）。本知識庫目前不 push。</td>
+</tr>
+<tr>
+<td>repository（repo）</td>
+<td>儲存庫</td>
+<td>用 git 管理的專案資料夾。</td>
+</tr>
+<tr>
+<td>share link</td>
+<td>分享連結</td>
+<td>AI 平台產生的公開對話網址，例如 <code>chatgpt.com/share/…</code>。</td>
+</tr>
+<tr>
+<td>CLAUDE.md</td>
+<td>Claude Code 指示檔</td>
+<td>Claude Code 每個對話開始時會讀的規則檔；<code>C:\Users\&lt;user&gt;\.claude\CLAUDE.md</code> 是全域的，所有專案都適用。</td>
+</tr>
+<tr>
+<td>@ 引用（CLAUDE.md import）</td>
+<td>檔案引用</td>
+<td>在 CLAUDE.md 裡寫 <code>@路徑</code>，載入時會把那個檔案的內容一起載入，可以層層引用。</td>
+</tr>
+<tr>
+<td>personal preferences</td>
+<td>個人偏好</td>
+<td>claude.ai 帳號設定裡的一段文字，網頁版、手機、桌面 App 一般對話每次都會讀。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p><strong>新增筆記</strong>（在桌面 App 的 Code 分頁）</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>情境</th>
+<th>你說</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>看到網頁教學</td>
+<td>貼網址＋「幫我整理成筆記」</td>
+</tr>
+<tr>
+<td>Claude 對話到一個段落</td>
+<td>「把這串對話整理成筆記」，之後再說一次會更新同一份</td>
+</tr>
+<tr>
+<td>其他 AI 的對話</td>
+<td>貼內容／給匯出檔路徑／給分享連結，並說是哪個 AI、對話叫什麼</td>
+</tr>
+<tr>
+<td>查以前學過的</td>
+<td>「我以前學過 X 嗎？」</td>
+</tr>
+<tr>
+<td>自己備份了網頁</td>
+<td>放進 <code>sources/</code>，說「我存好了，幫我連到筆記」（筆記建立前後都可以）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>閱讀筆記</strong></p>
+<ol>
+<li>打開 <code>index.md</code>（總目錄），最上方是最近更新，下方依分類列出。</li>
+<li>點標題打開筆記，圖片、名詞、來源都在同一頁。</li>
+<li>查名詞出處 → 打開 <code>glossary.md</code>（名詞表）。</li>
+<li>手機上看要同步<strong>整個資料夾</strong>，相對路徑的圖片和連結才會正常。</li>
+</ol>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart TD
+  A[你說：整理成筆記] --&gt; B[取得內容&lt;br&gt;網頁／Claude 對話／其他 AI]
+  B --&gt; C[遮蔽密碼、API key]
+  C --&gt; D{知識庫裡有同來源或同主題筆記？}
+  D --&gt;|有| E[合併進既有筆記的對應區塊]
+  D --&gt;|沒有| F[依範本寫新筆記]
+  D --&gt;|同對話但主題不同| G[拆成多份並互相連結]
+  E --&gt; H[存圖片＋文字說明＋Mermaid 圖]
+  F --&gt; H
+  G --&gt; H
+  H --&gt; I[更新 index.md、glossary.md]
+  I --&gt; J[git commit]
+  J --&gt; K[回報：路徑、重點、缺了什麼]
+</code></pre>
+<p><em>圖說：</em> skill 從取得內容開始，先遮蔽敏感資料，再判斷要新建、合併還是拆分筆記，最後補圖、更新目錄與名詞表並 commit。</p>
+<pre><code class="language-mermaid">flowchart LR
+  R[知識庫] --&gt; I[index.md 總目錄]
+  R --&gt; G[glossary.md 名詞表]
+  R --&gt; N[notes/分類/ 筆記]
+  R --&gt; A[assets/筆記名稱/ 圖片]
+  R --&gt; S[sources/ 對話原文、網頁備份]
+  R --&gt; K[_skill/learning-notes/ skill 原始檔]
+</code></pre>
+<p><em>圖說：</em> 知識庫的資料夾結構。筆記放在 <code>notes/</code> 依分類分資料夾，圖片和原文分別放 <code>assets/</code>、<code>sources/</code>，由筆記用相對連結串起來。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li>這次對話本身就是用來測試這個 skill 的第一個案例：同一個對話裡有「skill 載入機制」和「知識庫設計」兩個主題，所以拆成兩份筆記。</li>
+<li>Claude 對話的名稱可以用桌面 App 的 session 工具自動取得；終端機版沒有這個工具，會改問使用者。</li>
+<li>skill 的原始檔放在 <code>_skill/learning-notes/</code>，用 git 管理。改完要重新打包並上傳到 claude.ai 帳號，其他對話才會用到新版。</li>
+<li>是否推到 GitHub 尚未決定。</li>
+<li><strong>怎麼確認新對話讀到了什麼</strong>：在終端機用 Claude Code 的非互動模式，限定便宜的模型、禁止使用工具，只問它「根據已載入的指示」回答，就能看出規則和引用的檔案有沒有載入（補充：這是測試技巧，不是日常用法）：<pre><code class="language-bash">echo "不要使用任何工具，只根據已載入的指示回答：進度總覽有哪些事項？" | claude -p --model haiku --disallowedTools=Bash,Read,Grep,Glob,Edit,Write
+</code></pre>
+</li>
+<li>主動更新的規則是<strong>判斷</strong>，不是保證：就算是建立這些規則的對話，也曾在專心做事時漏掉筆記。所以除了規則，覺得它漏了時說一句「更新筆記」「更新紀錄」最可靠。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D/" rel="noopener">Claude Skill 載入與可見範圍</a>：來自同一個對話，前半段討論的主題</li>
+<li><a href="../../../notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95/" rel="noopener">跨平台通用的 Skill 寫法</a>：同樣要面對「電腦上和網頁版能力不同」，用分支和退路處理</li>
+<li><a href="../../../notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">Plugin、Hook、Skill 與 Connector 的差別</a>：plugin 產生的「★ 說明」區塊怎麼變成筆記素材</li>
+<li><a href="../../../notes/claude/CLAUDE-md-%E7%9A%84-path-%E5%8C%AF%E5%85%A5-%E8%BC%89%E5%85%A5%E6%A9%9F%E5%88%B6%E8%88%87%E9%99%90%E5%88%B6/" rel="noopener">CLAUDE.md 的 @path 匯入：載入機制與限制</a></li>
+<li><a href="../../../notes/claude/%E6%8A%8A%E5%80%8B%E4%BA%BA-skill-%E5%81%9A%E6%88%90%E5%8F%AF%E5%88%86%E4%BA%AB%E7%9A%84-plugin-%E5%81%9A%E6%B3%95%E8%88%87%E6%B8%AC%E8%A9%A6/" rel="noopener">把個人 skill 做成可分享的 plugin：做法與測試</a></li>
+<li><a href="../../../notes/engineering/%E6%96%87%E4%BB%B6%E5%9E%8B%E5%B0%88%E6%A1%88%E5%81%A5%E6%AA%A2-%E7%8B%80%E6%85%8B%E6%BC%82%E7%A7%BB%E8%88%87%E5%96%AE%E4%B8%80%E4%BA%8B%E5%AF%A6%E4%BE%86%E6%BA%90/" rel="noopener">文件型專案健檢：狀態漂移與單一事實來源</a>：commit 前跑 <code>_tools/check_kb.py</code> 的由來與踩坑</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-07：全新主題改成直接新建</li>
+<li>2026-10-25：建立（來源：Claude 對話（標題未公開））</li>
+<li>2026-10-27：加入進度紀錄用途、每個新對話自動載入目錄與進度、主動更新規則與檢查時機、網頁版交接提示詞（來源：同一個對話）</li>
+<li>2026-11-17：相關筆記加入「文件型專案健檢」（<code>check_kb.py</code> 檢查腳本）</li>
+<li>2026-12-07：設計決定加入「其他 AI 的回覆逐條查證後才寫」（來源：Claude Code 對話（標題未公開））</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/learning-notes-Skill-%E8%A8%AD%E8%A8%88%E7%B4%80%E9%8C%84.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

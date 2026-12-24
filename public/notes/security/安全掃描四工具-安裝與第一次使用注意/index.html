@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>安全掃描四工具：安裝與第一次使用注意｜WhoTiger</title>
+<meta name="description" content="Semgrep 掃程式碼、Gitleaks 找密鑰、OSV-Scanner 查相依套件漏洞、Trivy 掃映像與設定；繁中 Windows 上 Semgrep 要注意 cp950 編碼問題。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#security">資安</a></div>
+<h1>安全掃描四工具：安裝與第一次使用注意</h1>
+<div class="meta">資安・建立 2026-12-01・更新 2026-12-11</div>
+<div class="tags"><span>#security</span><span>#semgrep</span><span>#gitleaks</span><span>#osv-scanner</span><span>#trivy</span><span>#windows</span></div>
+<div class="summary">Semgrep 掃程式碼、Gitleaks 找密鑰、OSV-Scanner 查相依套件漏洞、Trivy 掃映像與設定；繁中 Windows 上 Semgrep 要注意 cp950 編碼問題。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>AI 引用的資料：<a href="https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23" rel="noopener">Trivy 公告 GHSA-69fq-xp46-6x23</a>、<a href="https://docs.semgrep.dev/getting-started/quickstart-ce" rel="noopener">Semgrep CE 快速入門</a></p>
+<h2>核心觀念</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>工具</th>
+<th>找什麼</th>
+<th>這次安裝方式與版本</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Semgrep</td>
+<td>原始碼裡的安全問題與壞寫法（靜態分析）</td>
+<td><code>uv tool install semgrep</code>，1.187.0</td>
+</tr>
+<tr>
+<td>Gitleaks</td>
+<td>git 歷史與檔案裡的密碼、金鑰</td>
+<td><code>scoop install gitleaks</code>，8.30.1</td>
+</tr>
+<tr>
+<td>OSV-Scanner</td>
+<td>相依套件的已知漏洞</td>
+<td><code>scoop install osv-scanner</code>，2.7.1</td>
+</tr>
+<tr>
+<td>Trivy</td>
+<td>容器映像、檔案系統、設定檔的漏洞與錯誤設定</td>
+<td><code>scoop install trivy</code>，0.76.2</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Trivy 供應鏈事件</h3>
+<p>2026 年 3 月 Trivy 的發布流程被入侵，惡意版本的執行檔是 0.69.4；<code>trivy-action</code>、<code>setup-trivy</code> 兩個 GitHub Action 的舊版本也受影響。安全工具本身也是供應鏈的一環，安裝和更新後要確認版本。之後另有幾則弱點公告，修復版本到 0.72.0。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SAST</td>
+<td>靜態應用程式安全測試</td>
+<td>不執行程式，直接分析原始碼找問題（補充，非來源內容）。</td>
+</tr>
+<tr>
+<td>supply chain compromise</td>
+<td>供應鏈入侵</td>
+<td>攻擊者從工具的發布或建置流程下手，讓使用者裝到有問題的版本。</td>
+</tr>
+<tr>
+<td><code>PYTHONUTF8</code></td>
+<td>Python UTF-8 模式</td>
+<td>設成 <code>1</code> 時，Python 讀寫文字預設用 UTF-8。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<p>掃描前在同一個 PowerShell 視窗設定（只影響這個視窗）：</p>
+<pre><code class="language-powershell">$env:PYTHONUTF8 = '1'
+</code></pre>
+<pre><code class="language-powershell">semgrep scan --config &lt;規則檔&gt; --metrics=off &lt;要掃描的路徑&gt;
+</code></pre>
+<pre><code class="language-powershell">gitleaks git &lt;repo 路徑&gt; --redact
+</code></pre>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>Semgrep 的 cp950 問題（實測）：</strong> 沒設 <code>PYTHONUTF8</code> 時，含中文的規則檔直接失敗（<code>UnicodeDecodeError: 'cp950' codec can't decode byte</code>）；英文規則掃中文程式可以跑，但輸出的中文片段是亂碼。設了之後正常。</li>
+<li>官方文件仍把 Semgrep 的 Windows 支援標為 beta，並建議把 <code>PYTHONUTF8</code> 設成使用者環境變數；那會影響所有 Python 程式的預設編碼，這次沒有這樣設。</li>
+<li>Gitleaks 報告可能含密鑰原文，用 <code>--redact</code>，報告不要 commit。</li>
+<li>OSV-Scanner 預設會把相依套件名稱與版本送到線上服務查詢；Trivy 第一次掃描會下載漏洞資料庫（兩項為補充，本次未實測）。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/powershell/Windows-%E5%A5%97%E4%BB%B6%E7%AE%A1%E7%90%86-scoop-winget-uv-%E7%9A%84%E6%9B%B4%E6%96%B0%E8%88%87%E7%9B%A4%E9%BB%9E/" rel="noopener">Windows 套件管理：scoop、winget、uv 的更新與盤點</a></li>
+<li><a href="../../../notes/powershell/PowerShell-%E7%B7%A8%E7%A2%BC%E9%99%B7%E9%98%B1-%E7%84%A1-BOM-UTF-8-%E8%85%B3%E6%9C%AC%E8%AE%8A%E4%BA%82%E7%A2%BC/" rel="noopener">PowerShell 編碼陷阱：無 BOM UTF-8 腳本變亂碼</a></li>
+<li><a href="../../../notes/ai/Antigravity-%E6%B2%99%E7%AE%B1%E8%88%87%E8%B7%A8%E7%9B%AE%E9%8C%84%E6%93%8D%E4%BD%9C-%E5%B7%A5%E4%BD%9C%E5%8D%80%E5%A4%96%E8%AE%80%E5%AF%AB-git-C-%E9%99%90%E5%88%B6%E8%88%87-PATH-%E6%9B%B4%E6%96%B0/" rel="noopener">Antigravity 沙箱與跨目錄操作：工作區外讀寫、git -C 限制與 PATH 更新</a></li>
+<li><a href="../../../notes/security/UserScript-%E8%88%87%E6%93%B4%E5%85%85%E5%8A%9F%E8%83%BD%E9%9D%9C%E6%85%8B%E5%AF%A9%E6%9F%A5-MV3-%E6%B3%A8%E5%85%A5%E4%B8%96%E7%95%8C-%E4%BE%9B%E6%87%89%E9%8F%88%E8%88%87%E6%AC%8A%E9%99%90%E9%82%8A%E7%95%8C/" rel="noopener">UserScript 與擴充功能靜態審查：MV3 注入世界、供應鏈與權限邊界</a></li>
+<li><a href="../../../notes/security/%E5%AE%89%E8%A3%9D%E5%88%A5%E4%BA%BA%E7%9A%84-AI-skill-%E6%88%96-plugin-%E5%89%8D%E7%9A%84%E9%9D%9C%E6%85%8B%E5%AE%89%E5%85%A8%E5%AF%A9%E6%9F%A5/" rel="noopener">安裝別人的 AI skill 或 plugin 前的靜態安全審查</a>：審查 AI skill／plugin repo 的步驟</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-01：建立（來源：Claude 對話（標題未公開））</li>
+<li>2026-12-01：相關筆記加上〈Antigravity 沙箱與跨目錄操作：工作區外讀寫、git -C 限制與 PATH 更新〉與〈UserScript 與擴充功能靜態審查：MV3 注入世界、供應鏈與權限邊界〉</li>
+<li>2026-12-11：相關筆記加上〈安裝別人的 AI skill 或 plugin 前的靜態安全審查〉</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/security/%E5%AE%89%E5%85%A8%E6%8E%83%E6%8F%8F%E5%9B%9B%E5%B7%A5%E5%85%B7-%E5%AE%89%E8%A3%9D%E8%88%87%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%BD%BF%E7%94%A8%E6%B3%A8%E6%84%8F.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TLS 版本檢測：Windows 上用 curl 與 Nmap 確認網站仍啟用舊版 TLS｜WhoTiger</title>
+<meta name="description" content="只有 PowerShell、不想開 WSL 時，用內建 curl.exe 把 TLS 版本「上下限鎖成同一版」逐版測試，連得上就證明網站接受該版本；但 curl 走 Windows 的 Schannel，連不上不能當作網站已修復。要列出加密套件、或做修復後複測，改用自帶 OpenSSL 的 Nmap ssl-enum-">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#security">資安</a></div>
+<h1>TLS 版本檢測：Windows 上用 curl 與 Nmap 確認網站仍啟用舊版 TLS</h1>
+<div class="meta">資安・建立 2026-11-17・更新 2026-12-09</div>
+<div class="tags"><span>#security</span><span>#tls</span><span>#curl</span><span>#nmap</span><span>#testssl</span><span>#schannel</span><span>#弱點複測</span><span>#powershell</span></div>
+<div class="summary">只有 PowerShell、不想開 WSL 時，用內建 <code>curl.exe</code> 把 TLS 版本「上下限鎖成同一版」逐版測試，連得上就證明網站接受該版本；但 curl 走 Windows 的 Schannel，<strong>連不上不能當作網站已修復</strong>。要列出加密套件、或做修復後複測，改用自帶 OpenSSL 的 Nmap <code>ssl-enum-ciphers</code>。</div>
+<div class="body">
+<h2>來源</h2>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p><strong>AI 引用的資料</strong>（對話裡多數引用沒有網址，下列為官方頁面，部分由 Claude 補上並查證）：</p>
+<ul>
+<li>testssl.sh 官方 GitHub：<a href="https://github.com/testssl/testssl.sh" rel="noopener">https://github.com/testssl/testssl.sh</a></li>
+<li>curl 官方手冊（<code>--tlsv1.0</code>、<code>--tls-max</code>、<code>--noproxy</code>）：<a href="https://curl.se/docs/manpage.html" rel="noopener">https://curl.se/docs/manpage.html</a></li>
+<li>Nmap Windows 安裝說明：<a href="https://nmap.org/book/inst-windows.html" rel="noopener">https://nmap.org/book/inst-windows.html</a></li>
+<li>Nmap 下載頁：<a href="https://nmap.org/download.html" rel="noopener">https://nmap.org/download.html</a></li>
+<li>Nmap <code>ssl-enum-ciphers</code> 腳本說明：<a href="https://nmap.org/nsedoc/scripts/ssl-enum-ciphers.html" rel="noopener">https://nmap.org/nsedoc/scripts/ssl-enum-ciphers.html</a></li>
+</ul>
+<h2>核心觀念</h2>
+<h3>三種工具的定位</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>工具</th>
+<th>Windows 原生可跑</th>
+<th>TLS 實作</th>
+<th>能做什麼</th>
+<th>適合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>curl.exe</code>（Windows 內建）</td>
+<td>是</td>
+<td><strong>Schannel</strong>（Windows 自己的）</td>
+<td>指定版本連線，看連不連得上</td>
+<td>快速確認「舊版還連得上」</td>
+</tr>
+<tr>
+<td>Nmap <code>ssl-enum-ciphers</code></td>
+<td>是（要安裝）</td>
+<td>自帶 OpenSSL</td>
+<td>逐版列出接受的<strong>加密套件</strong>並評分</td>
+<td>獨立驗證、修復後複測</td>
+</tr>
+<tr>
+<td>testssl.sh</td>
+<td><strong>否</strong>，是 Bash 腳本，要 WSL2／MSYS2／Cygwin</td>
+<td>自帶 OpenSSL</td>
+<td>最完整的 TLS 安全檢測</td>
+<td>正式報告</td>
+</tr>
+</tbody>
+</table></div>
+<p>testssl.sh 常用的兩個選項：<code>-p</code>（<code>--protocols</code>）列出伺服器<strong>支援哪些版本</strong>；<code>-P</code> 看<strong>實際協商出</strong>的協定與加密套件。指定 IP 又要保留網域時用 <code>--ip &lt;IP&gt; &lt;網域&gt;:443</code>，因為同一個 IP 可能放多個網站，直接掃 IP 和用網域掃結果可能不同。</p>
+<h3>curl 怎麼「只用某一版」連線</h3>
+<p><code>--tlsv1.0</code> 的意思是「<strong>最低</strong> TLS 1.0」，curl 仍可能協商到 1.2。要真的只用 1.0，必須同時加 <code>--tls-max 1.0</code>，把上下限鎖成同一版。這樣連線成功（拿到 HTTP 回應），就證明伺服器接受這個版本。</p>
+<h3>為什麼「失敗」不能當證據：Schannel</h3>
+<p>這台電腦的 <code>curl.exe --version</code> 顯示 TLS 後端是 Schannel，也就是用 Windows 內建的 TLS 元件。Windows 本身可能已停用 TLS 1.0／1.1，所以：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>情況</th>
+<th>curl 結果</th>
+<th>能下的結論</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網站接受 TLS 1.0</td>
+<td>成功</td>
+<td><strong>網站接受 TLS 1.0</strong>（有力證據）</td>
+</tr>
+<tr>
+<td>網站已停用 TLS 1.0</td>
+<td>失敗</td>
+<td>還要再確認</td>
+</tr>
+<tr>
+<td>網站接受，但 Windows 停用了 TLS 1.0</td>
+<td>失敗</td>
+<td><strong>不能判定網站已修復</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>結論：<strong>成功是證據，失敗不是</strong>。這就是對話裡說「修復後的複測證據，要用獨立於 Schannel 的工具」的意思：管理員說修好了，你用 curl 連不上，可能只是自己電腦不支援，不是網站真的關了。</p>
+<h3>Nmap 比 curl 多看到什麼</h3>
+<p>curl 只能回答「這個版本連不連得上」，Nmap 還會列出每個版本接受的加密套件。下面是通用的檢查清單（依公開標準與常見強化建議整理，不是某次掃描的結果）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>例子</th>
+<th>為什麼要停用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>不加密或出口級套件</td>
+<td>NULL、EXPORT</td>
+<td>沒有加密，或刻意限制成極弱的金鑰長度</td>
+</tr>
+<tr>
+<td>匿名金鑰交換</td>
+<td><code>DH_anon</code>、<code>ECDH_anon</code></td>
+<td>不驗證伺服器身分，容易被中間人攻擊</td>
+</tr>
+<tr>
+<td>RC4 串流加密</td>
+<td>名稱含 <code>RC4</code></td>
+<td>RFC 7465 已禁止在 TLS 使用</td>
+</tr>
+<tr>
+<td>64 位元區塊加密</td>
+<td>DES、3DES</td>
+<td>有生日攻擊風險（SWEET32）</td>
+</tr>
+<tr>
+<td>老舊雜湊</td>
+<td>名稱結尾為 <code>MD5</code></td>
+<td>強度不足</td>
+</tr>
+<tr>
+<td>過短的金鑰</td>
+<td>小於 2048 位元的 RSA 或 DH</td>
+<td>可能被算力破解</td>
+</tr>
+<tr>
+<td>沒有前向保密</td>
+<td>靜態 RSA 金鑰交換（<code>TLS_RSA_WITH_*</code>）</td>
+<td>私鑰一旦外洩，過去錄下的流量可被解開</td>
+</tr>
+</tbody>
+</table></div>
+<p>重點：弱套件不只出現在舊版協定，TLS 1.2 也可能開著。所以只關 TLS 1.0／1.1 不夠，TLS 1.2 的加密套件也要一起檢查。</p>
+<h3>Nmap 的 A～F 評分怎麼看</h3>
+<p>評分是<strong>每個加密套件</strong>各自的分數，看金鑰交換與加密的強度；官方文件明寫<strong>不考慮 TLS 版本，也不考慮雜湊演算法</strong>（已對照官方說明查證）。所以：</p>
+<ul>
+<li>TLS 1.0 底下出現 A，<strong>不代表 TLS 1.0 安全</strong>。</li>
+<li><code>least strength: C</code> 是「掃到最弱的套件是 C」，不是網站總評。</li>
+</ul>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TLS（Transport Layer Security）</td>
+<td>傳輸層安全協定</td>
+<td>HTTPS 加密用的協定；1.0、1.1 已淘汰，建議只開 1.2、1.3。</td>
+</tr>
+<tr>
+<td>Schannel</td>
+<td>Windows 安全通道</td>
+<td>Windows 內建的 TLS 實作；Windows 版 curl 用它，所以受 Windows 的 TLS 設定限制。</td>
+</tr>
+<tr>
+<td>cipher suite</td>
+<td>加密套件</td>
+<td>一組「金鑰交換＋加密＋完整性檢查」演算法的組合，如 <code>TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256</code>。</td>
+</tr>
+<tr>
+<td>testssl.sh</td>
+<td>TLS 檢測腳本</td>
+<td>開源的 Bash 腳本，全面檢查伺服器的 TLS 設定。</td>
+</tr>
+<tr>
+<td><code>ssl-enum-ciphers</code></td>
+<td>Nmap TLS 列舉腳本</td>
+<td>Nmap 的 NSE 腳本，逐版列出伺服器接受的加密套件並評分；官方歸類為 intrusive（會發很多連線）。</td>
+</tr>
+<tr>
+<td>NSE（Nmap Scripting Engine）</td>
+<td>Nmap 腳本引擎</td>
+<td>Nmap 執行擴充腳本的機制。</td>
+</tr>
+<tr>
+<td>SNI（Server Name Indication）</td>
+<td>伺服器名稱指示</td>
+<td>TLS 握手時告訴伺服器要連哪個網域，讓一個 IP 能放多個 HTTPS 網站。</td>
+</tr>
+<tr>
+<td>Npcap</td>
+<td>Windows 封包擷取驅動</td>
+<td>Nmap 做原始封包掃描（如 <code>-sS</code>）需要；只用 <code>-sT</code> 不需要。</td>
+</tr>
+<tr>
+<td>TCP Connect Scan（<code>-sT</code>）</td>
+<td>完整連線掃描</td>
+<td>用一般 TCP 連線做掃描，不需要封包驅動。</td>
+</tr>
+<tr>
+<td>SWEET32</td>
+<td>64 位元區塊加密攻擊</td>
+<td>針對 3DES 等 64 位元區塊加密的生日攻擊。</td>
+</tr>
+<tr>
+<td>ALPN</td>
+<td>應用層協定協商</td>
+<td>TLS 握手時協商要用 HTTP/1.1 或 HTTP/2；沒協商成功不代表 TLS 失敗。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>操作流程</h2>
+<blockquote>
+<p>只對<strong>有授權</strong>的目標測試。下面用 <code>www.example.com</code>、<code>203.0.113.10</code> 當示範。</p>
+</blockquote>
+<h3>1. 只有 PowerShell：用 curl 逐版測</h3>
+<p>先看 curl 用哪個 TLS 後端：</p>
+<pre><code class="language-powershell">curl.exe --version
+</code></pre>
+<p>四個版本一次測：</p>
+<pre><code class="language-powershell">$target = "www.example.com"
+
+foreach ($v in @("1.0", "1.1", "1.2", "1.3")) {
+    Write-Host "`n========== TLS $v ==========" -ForegroundColor Cyan
+
+    &amp; curl.exe -sS -o NUL `
+        --connect-timeout 5 `
+        --max-time 15 `
+        "--tlsv$v" `
+        --tls-max $v `
+        "https://$target/"
+
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "TLS $v : 連線成功" -ForegroundColor Green
+    }
+    else {
+        Write-Host "TLS $v : 連線失敗，需分析原因" -ForegroundColor Yellow
+    }
+}
+</code></pre>
+<p>要留作報告證據時，單版再跑一次詳細輸出，並排除干擾：</p>
+<pre><code class="language-powershell">curl.exe -q -v --noproxy "*" --tlsv1.0 --tls-max 1.0 -o NUL https://www.example.com/
+</code></pre>
+<ul>
+<li><code>-q</code>：不讀 curl 的預設設定檔。</li>
+<li><code>--noproxy "*"</code>：不走 curl 設定的 Proxy。</li>
+<li><code>-v</code>：顯示連到哪個 IP、連線過程與 HTTP 回應。</li>
+</ul>
+<p>看到 <code>Established connection</code> 加上 <code>HTTP/1.1 200 OK</code> 就是成功。<strong>注意 <code>HTTP/1.1</code> 是 HTTP 版本，不是 TLS 1.1。</strong></p>
+<h3>2. 安裝 Nmap（PowerShell，不需要 WSL）</h3>
+<pre><code class="language-powershell">$version = "7.993"
+$url = "https://nmap.org/dist/nmap-$version-setup.exe"
+$file = Join-Path $env:TEMP "nmap-$version-setup.exe"
+
+Invoke-WebRequest -Uri $url -OutFile $file
+
+Get-AuthenticodeSignature $file | Format-List Status, SignerCertificate
+</code></pre>
+<p>簽章 <code>Valid</code> 再比對官方公布的 SHA-256 後安裝：</p>
+<pre><code class="language-powershell">$expected = "&lt;官方下載頁公布的 SHA-256&gt;"
+$actual = (Get-FileHash -Path $file -Algorithm SHA256).Hash
+if ($actual -ne $expected) { throw "SHA256 不符，停止安裝！" }
+Start-Process -FilePath $file -Verb RunAs -Wait
+</code></pre>
+<p>（版本號 7.993 已對照官方下載頁確認為 2026-11-17 當時最新穩定版；對話裡給的 SHA-256 值沒有另外查證，請以 Nmap 官方下載頁的雜湊值為準。）</p>
+<p>安裝元件建議（只做 TLS 檢查時的精簡安裝）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>元件</th>
+<th>建議</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nmap Core Files</td>
+<td>勾</td>
+<td>主程式與 NSE 腳本</td>
+</tr>
+<tr>
+<td>Register Nmap Path</td>
+<td>勾</td>
+<td>在任何目錄都能打 <code>nmap</code></td>
+</tr>
+<tr>
+<td>Npcap</td>
+<td>暫不勾</td>
+<td><code>-sT</code> 不需要；要做 <code>-sS</code>、區網探索再裝</td>
+</tr>
+<tr>
+<td>Check online for newer versions</td>
+<td>不勾</td>
+<td>已指定版本</td>
+</tr>
+<tr>
+<td>Network Performance Improvements</td>
+<td><strong>不勾</strong></td>
+<td>會改 Windows 的 TCP/IP 登錄設定（MaxUserPort、TcpTimedWaitDelay 等），只為大量掃描</td>
+</tr>
+<tr>
+<td>Ncat、Nping、Zenmap</td>
+<td>不勾</td>
+<td>TLS 檢查用不到</td>
+</tr>
+<tr>
+<td>Ndiff</td>
+<td>暫不勾</td>
+<td>日後比較修復前後掃描結果才需要</td>
+</tr>
+</tbody>
+</table></div>
+<p>裝完重開 PowerShell：<code>nmap --version</code>。沒裝 Npcap 會出現 <code>WARNING: Could not import all necessary Npcap functions</code>，這是預期的，不影響 <code>-sT</code> 掃描。</p>
+<h3>3. 用 Nmap 列出 TLS 版本與加密套件</h3>
+<pre><code class="language-powershell">nmap -Pn -sT -p 443 --script ssl-enum-ciphers --script-args "tls.servername=www.example.com" -oN tls-before.txt 203.0.113.10
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>參數</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-Pn</code></td>
+<td>不先探測主機是否存活</td>
+</tr>
+<tr>
+<td><code>-sT</code></td>
+<td>TCP Connect 掃描（不需 Npcap）</td>
+</tr>
+<tr>
+<td><code>-p 443</code></td>
+<td>只掃 HTTPS</td>
+</tr>
+<tr>
+<td><code>--script ssl-enum-ciphers</code></td>
+<td>列出各 TLS 版本接受的加密套件</td>
+</tr>
+<tr>
+<td><code>--script-args "tls.servername=…"</code></td>
+<td>指定 SNI 網域</td>
+</tr>
+<tr>
+<td><code>-oN tls-before.txt</code></td>
+<td>把結果存檔，日後修復前後比對</td>
+</tr>
+</tbody>
+</table></div>
+<h2>圖解</h2>
+<pre><code class="language-mermaid">flowchart TD
+  A[要確認網站是否仍開 TLS 1.0/1.1] --&gt; B{有 WSL 或 Bash 環境?}
+  B -- 有 --&gt; T[testssl.sh -p]
+  B -- 沒有 --&gt; C[curl.exe 鎖定單一版本測試]
+  C --&gt; D{連線成功?}
+  D -- 成功 --&gt; E[證明網站接受該版本]
+  D -- 失敗 --&gt; F[不能下結論&lt;br/&gt;可能是 Windows Schannel 擋掉]
+  F --&gt; G[用 Nmap ssl-enum-ciphers&lt;br/&gt;自帶 OpenSSL 獨立驗證]
+  E --&gt; H[要看加密套件或做修復後複測]
+  H --&gt; G
+</code></pre>
+<p><em>圖說：</em> 只有 PowerShell 時先用 curl 快速測；成功即可當證據，失敗或需要套件層級資訊時，改用不依賴 Windows TLS 的 Nmap（或有 Bash 環境時用 testssl.sh）。此圖為 Claude 依對話內容整理。</p>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>成功是證據、失敗不是</strong>：Schannel 版 curl 連不上舊版 TLS，可能是自己電腦停用了，不能拿來證明網站已修好。</li>
+<li><strong><code>--tlsv1.x</code> 只是下限</strong>，一定要搭 <code>--tls-max</code>。</li>
+<li><strong>HTTP/1.1 ≠ TLS 1.1</strong>：curl 輸出的 <code>HTTP/1.1 200 OK</code> 講的是 HTTP 版本。</li>
+<li><strong>只關舊版協定不夠</strong>：弱加密套件可能也開在 TLS 1.2，修復清單要一併檢查加密套件與金鑰長度。</li>
+<li><strong>Nmap 評分不看 TLS 版本</strong>：TLS 1.0 底下的 A 不代表安全。</li>
+<li><strong>只證明測到的那個 IP</strong>：網站有 CDN、負載平衡或多個對外 IP 時，每個端點都要測。</li>
+<li>正式複測報告要留：修復前後紀錄、測試時間、工具版本、網域、IP、Port、完整指令與原始輸出。工具夠不夠格當「正式驗收」，仍以客戶或稽核規範為準。</li>
+<li><strong>不要為了消警告亂裝東西</strong>：Npcap 警告在只用 <code>-sT</code> 時可忽略；「Network Performance Improvements」會改系統登錄設定，一般工作電腦不要勾。</li>
+<li><code>ssl-enum-ciphers</code> 官方分類為 intrusive（會發很多連線），只對有授權的目標掃。</li>
+<li>以上是 ChatGPT 的說明，Nmap 版本、評分規則、腳本分類已由 Claude 對照官方頁面查證；curl 參數的行為與 Claude 了解的一致，但官方手冊原文這次沒讀到該段，重要時可點上方連結確認。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/security/CSP-%E5%BC%B1%E9%BB%9E-%E7%BC%BA%E5%B0%91%E6%A8%99%E9%A0%AD%E8%88%87%E4%BD%BF%E7%94%A8%E4%B8%8D%E5%AE%89%E5%85%A8%E9%97%9C%E9%8D%B5%E5%AD%97%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">CSP 弱點：缺少標頭與使用不安全關鍵字的差別</a>：HTTP 安全標頭的判讀</li>
+<li><a href="../../../notes/network/IP-%E5%8F%8D%E6%9F%A5%E7%B6%B2%E5%9F%9F%E8%88%87-PTR-%E7%B4%80%E9%8C%84%E6%9F%A5%E8%A9%A2/" rel="noopener">IP 反查網域與 PTR 紀錄查詢</a>：拿到 IP 時怎麼找出對應網域</li>
+<li><a href="../../../notes/deploy/Railway-%E9%83%A8%E7%BD%B2-GitHub-%E8%87%AA%E5%8B%95%E9%83%A8%E7%BD%B2-Dockerfile-%E8%88%87%E8%87%AA%E8%A8%82%E7%B6%B2%E5%9F%9F/" rel="noopener">Railway 部署：GitHub 自動部署、Dockerfile 與自訂網域</a>：同樣用 <code>curl.exe</code> 檢查 HTTPS，憑證名稱不符時的 <code>SEC_E_WRONG_PRINCIPAL</code></li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-11-17：建立（來源：ChatGPT 對話（標題未公開））</li>
+<li>2026-12-09：相關筆記加入 Railway 部署筆記</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/security/TLS-%E7%89%88%E6%9C%AC%E6%AA%A2%E6%B8%AC-Windows-%E4%B8%8A%E7%94%A8-curl-%E8%88%87-Nmap.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>
