@@ -15,7 +15,8 @@
 ## 在別的地方找到我
 
 - YouTube：[WhoTiger 小虎](https://www.youtube.com/@WhoTiger)
-- Instagram、Threads：@whotiger.tw
+- Instagram：[@whotiger.tw](https://www.instagram.com/whotiger.tw)
+- Threads：[@whotiger.tw](https://www.threads.com/@whotiger.tw)
 - 想一起做事？[與我合作](https://dexter.whotiger.com/)
 
 ## 關於這個 repo

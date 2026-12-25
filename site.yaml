@@ -36,8 +36,8 @@ picks:
 
 social:
   - {kind: YouTube, name: WhoTiger 小虎, handle: "@WhoTiger", url: "https://www.youtube.com/@WhoTiger"}
-  - {kind: Instagram, name: 小虎 Dexter, handle: "@whotiger.tw"}
-  - {kind: Threads, name: 小虎 Dexter, handle: "@whotiger.tw"}
+  - {kind: Instagram, name: 小虎 Dexter, handle: "@whotiger.tw", url: "https://www.instagram.com/whotiger.tw"}
+  - {kind: Threads, name: 小虎 Dexter, handle: "@whotiger.tw", url: "https://www.threads.com/@whotiger.tw"}
 
 about: 我是小虎（Dexter Chang）。做過系統管理、網路和資安工程師，現在專心研究怎麼把 AI 和自動化用在日常工作上。這裡記錄我邊學邊做的過程：踩過的坑、好用的工具，還有自己動手做的小專案。如果你也在摸索怎麼讓電腦幫你做重複的事，歡迎一起看。
 work_link: {text: 與我合作, url: "https://dexter.whotiger.com/"}
