@@ -1,0 +1,2 @@
+# public/ 是 build.py 產生的網頁，不列入 GitHub 的語言統計
+public/** linguist-generated
