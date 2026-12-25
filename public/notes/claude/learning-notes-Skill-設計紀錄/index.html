@@ -29,7 +29,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
 <h1>learning-notes Skill 設計紀錄</h1>
-<div class="meta">Claude・建立 2026-10-25・更新 2026-12-07</div>
+<div class="meta">Claude・建立 2026-10-25・更新 2026-12-23</div>
 <div class="tags"><span>#claude</span><span>#skill</span><span>#知識庫</span><span>#筆記</span><span>#git</span><span>#mermaid</span></div>
 <div class="summary">用一句「整理成筆記」，就把網頁教學或任何 AI 對話整理成自帶全貌的繁中筆記；說「做成紀錄」則追蹤專案進度。都存進 <code>C:\Projects\&lt;project&gt;</code> 並自動 git commit；每個新的 Claude Code 對話一開始就載入目錄與進度，並在固定時機主動更新。</div>
 <div class="body">
@@ -337,14 +337,29 @@
 <p><em>圖說：</em> 知識庫的資料夾結構。筆記放在 <code>notes/</code> 依分類分資料夾，圖片和原文分別放 <code>assets/</code>、<code>sources/</code>，由筆記用相對連結串起來。</p>
 <h2>心得與注意事項</h2>
 <ul>
-<li>這次對話本身就是用來測試這個 skill 的第一個案例：同一個對話裡有「skill 載入機制」和「知識庫設計」兩個主題，所以拆成兩份筆記。</li>
-<li>Claude 對話的名稱可以用桌面 App 的 session 工具自動取得；終端機版沒有這個工具，會改問使用者。</li>
-<li>skill 的原始檔放在 <code>_skill/learning-notes/</code>，用 git 管理。改完要重新打包並上傳到 claude.ai 帳號，其他對話才會用到新版。</li>
-<li>是否推到 GitHub 尚未決定。</li>
-<li><strong>怎麼確認新對話讀到了什麼</strong>：在終端機用 Claude Code 的非互動模式，限定便宜的模型、禁止使用工具，只問它「根據已載入的指示」回答，就能看出規則和引用的檔案有沒有載入（補充：這是測試技巧，不是日常用法）：<pre><code class="language-bash">echo "不要使用任何工具，只根據已載入的指示回答：進度總覽有哪些事項？" | claude -p --model haiku --disallowedTools=Bash,Read,Grep,Glob,Edit,Write
+<li>
+<p>這次對話本身就是用來測試這個 skill 的第一個案例：同一個對話裡有「skill 載入機制」和「知識庫設計」兩個主題，所以拆成兩份筆記。</p>
+</li>
+<li>
+<p>Claude 對話的名稱可以用桌面 App 的 session 工具自動取得；終端機版沒有這個工具，會改問使用者。</p>
+</li>
+<li>
+<p>skill 的原始檔放在 <code>_skill/learning-notes/</code>，用 git 管理。改完要重新打包並上傳到 claude.ai 帳號，其他對話才會用到新版。</p>
+</li>
+<li>
+<p>是否推到 GitHub 尚未決定。</p>
+</li>
+<li>
+<p><strong>怎麼確認新對話讀到了什麼</strong>：在終端機用 Claude Code 的非互動模式，限定便宜的模型、禁止使用工具，只問它「根據已載入的指示」回答，就能看出規則和引用的檔案有沒有載入（補充：這是測試技巧，不是日常用法）：</p>
+<pre><code class="language-bash">echo "不要使用任何工具，只根據已載入的指示回答：進度總覽有哪些事項？" | claude -p --model haiku --disallowedTools=Bash,Read,Grep,Glob,Edit,Write
 </code></pre>
 </li>
-<li>主動更新的規則是<strong>判斷</strong>，不是保證：就算是建立這些規則的對話，也曾在專心做事時漏掉筆記。所以除了規則，覺得它漏了時說一句「更新筆記」「更新紀錄」最可靠。</li>
+<li>
+<p>主動更新的規則是<strong>判斷</strong>，不是保證：就算是建立這些規則的對話，也曾在專心做事時漏掉筆記。所以除了規則，覺得它漏了時說一句「更新筆記」「更新紀錄」最可靠。</p>
+</li>
+<li>
+<p><strong>commit 只加這次寫的檔案（2026-12-23）</strong>：原本步驟 7 寫 <code>git add -A</code>，會把知識庫裡還沒決定要不要 commit 的其他檔案一起帶進去；Gemini 在通用版實測時也照抄了這個指令。兩版都改成逐一列出檔案：<code>git add -- &lt;檔案&gt;</code> 後 <code>git commit -m "訊息" -- &lt;檔案&gt;</code>，先前別處暫存的內容也不會混進來。</p>
+</li>
 </ul>
 <h2>相關筆記</h2>
 <ul>
@@ -362,6 +377,7 @@
 <li>2026-10-27：加入進度紀錄用途、每個新對話自動載入目錄與進度、主動更新規則與檢查時機、網頁版交接提示詞（來源：同一個對話）</li>
 <li>2026-11-17：相關筆記加入「文件型專案健檢」（<code>check_kb.py</code> 檢查腳本）</li>
 <li>2026-12-07：設計決定加入「其他 AI 的回覆逐條查證後才寫」（來源：Claude Code 對話（標題未公開））</li>
+<li>2026-12-23：補 commit 只加指定檔案的做法與原因（來源：同日對話）</li>
 </ul>
 
 </div>

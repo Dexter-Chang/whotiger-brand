@@ -29,7 +29,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#browser">瀏覽器</a></div>
 <h1>Claude in Chrome 的 javascript_tool：非同步結果與確認請求是否送出</h1>
-<div class="meta">瀏覽器・建立 2026-12-10</div>
+<div class="meta">瀏覽器・建立 2026-12-10・更新 2026-12-25</div>
 <div class="tags"><span>#claude-in-chrome</span><span>#javascript</span><span>#async</span><span>#fetch</span><span>#resource-timing</span><span>#瀏覽器自動化</span></div>
 <div class="summary">在 <code>javascript_tool</code> 裡把程式包成 <code>(async () =&gt; {...})()</code>，工具不會等它跑完、只回傳 <code>{}</code>，但裡面的請求照樣送出；要用最外層 <code>await</code>。想確認請求到底有沒有送出，看頁面的資源計時紀錄（Resource Timing）。</div>
 <div class="body">
@@ -173,9 +173,11 @@ __r
 <ul>
 <li><a href="../../../notes/browser/%E7%80%8F%E8%A6%BD%E5%99%A8%E8%87%AA%E5%8B%95%E5%8C%96%E8%A2%AB%E7%B6%B2%E7%AB%99%E6%93%8B%E4%B8%8B-%E5%B0%88%E7%94%A8profile-%E7%9C%9F%E5%AF%A6Edge%E8%88%87%E5%A4%96%E6%8E%9B%E7%9A%84%E5%B7%AE%E5%88%A5/" rel="noopener">瀏覽器自動化被網站擋下：專用 profile、真實 Edge 與外掛的差別</a>：同樣是 Claude in Chrome 操作網站的經驗</li>
 <li><a href="../../../notes/engineering/%E6%94%B9%E6%AF%94%E5%B0%8D%E8%A6%8F%E5%89%87%E5%89%8D%E5%85%88%E7%94%A8%E6%AD%B7%E5%8F%B2%E8%B3%87%E6%96%99%E8%A9%A6%E7%AE%97%E6%96%B0%E8%88%8A%E5%B7%AE%E7%95%B0/" rel="noopener">改比對規則前先用歷史資料試算新舊差異</a>：來自同一個對話</li>
+<li>Claude in Chrome 填網頁表單：逐字輸入會掉字，改用 form_input 並讀回核對：同一套工具的填表單陷阱</li>
 </ul>
 <h2>更新紀錄</h2>
 <ul>
+<li>2026-12-25：加上相關筆記連結</li>
 <li>2026-12-10：建立（來源：Claude 對話（標題未公開），MDN 三頁查證）</li>
 </ul>
 

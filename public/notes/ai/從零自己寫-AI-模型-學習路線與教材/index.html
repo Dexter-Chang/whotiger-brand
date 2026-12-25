@@ -29,7 +29,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
 <h1>從零自己寫 AI 模型：學習路線與教材</h1>
-<div class="meta">AI・建立 2026-10-27</div>
+<div class="meta">AI・建立 2026-10-27・更新 2026-12-23</div>
 <div class="tags"><span>#ai</span><span>#機器學習</span><span>#llm</span><span>#transformer</span><span>#學習路線</span></div>
 <div class="summary">就像當年的「自製作業系統」書，個人可以從零寫出一個會生成文字、甚至能簡單聊天的小型 GPT。程式碼只有幾百行，真正的門檻是資料和算力；一般無獨顯的筆電能完成到「自己寫出 GPT」為止的所有階段。</div>
 <div class="body">
@@ -286,7 +286,7 @@
 </tr>
 </tbody>
 </table></div>
-<p><strong>關於 AMD 內顯：</strong> 深度學習工具大多為 NVIDIA 的 CUDA 設計。780M 在 Windows 上讓 PyTorch 用 GPU 加速，支援不穩、設定麻煩，學習階段<strong>直接用 CPU 就好</strong>。需要更大算力時用免費的 Google Colab（提供 NVIDIA GPU，程式碼幾乎不用改）。</p>
+<p><strong>關於 AMD 內顯：</strong> 深度學習工具大多為 NVIDIA 的 CUDA 設計。AMD 內顯在 Windows 上讓 PyTorch 用 GPU 加速，支援不穩、設定麻煩，學習階段<strong>直接用 CPU 就好</strong>。需要更大算力時用免費的 Google Colab（提供 NVIDIA GPU，程式碼幾乎不用改）。</p>
 <h2>名詞解析</h2>
 <div class="scroll"><table>
 <thead>
@@ -455,9 +455,16 @@
 <li><strong>數字要查證</strong>：訓練時間（數小時、一晚到幾天）是 AI 的粗估，實際會依模型大小和設定差很多。nanochat 的費用與時間（約 100 美元、約 4 小時）、llm.c 重現 GPT-2 的費用（幾十美元）是 AI 依記憶說的，開始前可以點上面的教材連結查證。</li>
 <li><strong>開始前的準備</strong>（補充，非來源內容）：建議另外開一個學習用資料夾，建立 Python 虛擬環境（venv）再安裝套件，第 1 階段只需要 <code>pip install numpy</code>。</li>
 </ul>
+<h2>相關筆記</h2>
+<ul>
+<li>自學 AI 課綱設計：AI 寫的作品不等於懂、免修原則與課程評估：自學 AI 的整體課綱、數學時數與免修原則</li>
+<li>可解釋性研究入門路線：寫完小型 GPT 後，往模型內部研究的路線</li>
+</ul>
 <h2>更新紀錄</h2>
 <ul>
 <li>2026-10-27：建立（來源：Claude 對話（標題未公開））</li>
+<li>2026-12-18：相關筆記加入「自學 AI 課綱設計」</li>
+<li>2026-12-23：相關筆記加入「可解釋性研究入門路線」</li>
 </ul>
 
 </div>

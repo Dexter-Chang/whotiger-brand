@@ -29,7 +29,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#git">Git</a></div>
 <h1>GitHub PR 流程：模板、squash 與 pre-push hook</h1>
-<div class="meta">Git・建立 2026-11-08・更新 2026-11-26</div>
+<div class="meta">Git・建立 2026-11-08・更新 2026-12-13</div>
 <div class="tags"><span>#git</span><span>#github</span><span>#pull-request</span><span>#squash</span><span>#hook</span><span>#ssh</span></div>
 <div class="summary">一個人開發也能對自己開 PR，把「改動先經過審查再進 main」變成固定流程；免費的私人 repo 沒有分支保護，所以用本機 pre-push hook 防手滑，但它只是提醒，不是強制。</div>
 <div class="body">
@@ -333,6 +333,7 @@ ssh -T git@github-main   # 要回 Hi Dexter-Chang!
 </ul>
 <h2>相關筆記</h2>
 <ul>
+<li>GitHub 手機 App 不顯示 Mermaid：附圖片版的做法：README 流程圖在手機 App 上的顯示問題</li>
 <li><a href="../../../notes/git/Git-%E6%A0%B8%E5%BF%83%E8%A7%80%E5%BF%B5-%E5%BF%AB%E7%85%A7%E8%88%87%E4%B8%89%E7%A8%AE%E7%8B%80%E6%85%8B/" rel="noopener">Git 核心觀念：快照與三種狀態</a>：Git 的基礎模型、換行設定、<code>--show-origin</code>；來自同一系列的 Lab 課程</li>
 </ul>
 <h2>更新紀錄</h2>
@@ -340,6 +341,7 @@ ssh -T git@github-main   # 要回 Hi Dexter-Chang!
 <li>2026-11-08：建立（來源：GitHub 官方文件、Git 官方文件、Claude 對話（標題未公開））</li>
 <li>2026-11-08：第 2 節補實際 fast-forward 合併的證據、單一檔案 diff、<code>git reflog</code>，新增 3 個名詞（來源：同一對話，親手合併）</li>
 <li>2026-11-26：新增第 7 節 commit-msg hook（訊息檔可能未清理、<code>--no-verify</code> 只能在 hook 外面擋、<code>core.hooksPath</code>、長選項縮寫、測 hook 的方法），原第 7 節 SSH 改為第 8 節，新增 3 個名詞（來源：Claude 對話（標題未公開）、gitcli 文件）</li>
+<li>2026-12-13：相關筆記加上 Mermaid 在手機 App 的筆記</li>
 </ul>
 
 </div>

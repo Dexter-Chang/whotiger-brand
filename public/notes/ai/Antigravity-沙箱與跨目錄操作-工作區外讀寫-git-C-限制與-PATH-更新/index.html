@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Antigravity 沙箱與跨目錄操作：工作區外讀寫、git -C 限制與 PATH 更新｜WhoTiger</title>
-<meta name="description" content="在 Antigravity 開啟專案工作區時，內建讀寫工具可操作工作區外的知識庫檔案，但預設終端機沙箱會擋下 git -C &lt;工作區外路徑&gt;（含內部呼叫 git 的檢查腳本），需改用沙箱外單一指令核准執行。">
+<meta name="description" content="在 Antigravity 中，內建讀寫工具可操作工作區內外檔案；預設終端機沙箱在「跨工作區」時會擋下 git -C &lt;外部路徑&gt;，在「工作區就是知識庫」時可跑唯讀 git 與 checkkb.py，但建立 .git/index.lock（git add／commit）與連線本機服務仍需核准於沙箱外執行。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
@@ -29,12 +29,12 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
 <h1>Antigravity 沙箱與跨目錄操作：工作區外讀寫、git -C 限制與 PATH 更新</h1>
-<div class="meta">AI・建立 2026-12-01</div>
+<div class="meta">AI・建立 2026-12-01・更新 2026-12-23</div>
 <div class="tags"><span>#antigravity</span><span>#sandbox</span><span>#git</span><span>#powershell</span><span>#windows</span><span>#知識庫</span></div>
-<div class="summary">在 Antigravity 開啟專案工作區時，內建讀寫工具可操作工作區外的知識庫檔案，但預設終端機沙箱會擋下 <code>git -C &lt;工作區外路徑&gt;</code>（含內部呼叫 git 的檢查腳本），需改用沙箱外單一指令核准執行。</div>
+<div class="summary">在 Antigravity 中，內建讀寫工具可操作工作區內外檔案；預設終端機沙箱在「跨工作區」時會擋下 <code>git -C &lt;外部路徑&gt;</code>，在「工作區就是知識庫」時可跑唯讀 git 與 <code>check_kb.py</code>，但建立 <code>.git/index.lock</code>（<code>git add</code>／<code>commit</code>）與連線本機服務仍需核准於沙箱外執行。</div>
 <div class="body">
 <h2>來源</h2>
-<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
 <h2>核心觀念</h2>
 <h3>預設沙箱對「工作區外資料夾」各操作的實際差異</h3>
 <p>當 Antigravity 開啟的工作區在 <code>C:\temp\&lt;workspace&gt;</code>，卻需要跨目錄存取位於 <code>C:\Projects\&lt;project&gt;</code> 的個人知識庫時，內建檔案工具與終端機預設沙箱（Standard Sandbox，<code>BypassSandbox: false</code>）的實際表現不同（2026-12-01 Windows 11 實測）：</p>
@@ -89,6 +89,45 @@
 <pre><code class="language-text">嘗試在 'FileSystem' 提供者上執行 InitializDefaultDrives 作業失敗。
 </code></pre>
 <p>（訊息原文即少一個 <code>e</code>。）這行訊息不影響後續指令執行與結束碼（仍為 0），判讀輸出時直接略過即可。這個訊息加上「可讀外部路徑、但不能切換工作目錄到外部」的現象，與 Windows 程序隔離容器的行為吻合（底層是否與其他工具共用同一種 Windows 沙箱機制未查證）。</p>
+<h3>工作區就是知識庫本身時的預設沙箱差異（2026-12-23 實測）</h3>
+<p>直接以 <code>c:\Projects\&lt;project&gt;</code> 作為 Antigravity 開啟的工作區時，預設沙箱（<code>BypassSandbox: false</code>）與跨工作區時的差異如下：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>操作方式</th>
+<th>實際執行的動作</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>預設沙箱 <code>run_command</code>（<code>pwsh</code>）</td>
+<td><code>git status</code>、<code>git log</code>、<code>git show</code>、<code>git diff --cached</code></td>
+<td><strong>成功</strong>（不需切換到外部目錄，唯讀 git 直接通過）</td>
+</tr>
+<tr>
+<td>預設沙箱 <code>run_command</code>（<code>pwsh</code>）</td>
+<td><code>python _tools/check_kb.py</code>（內部呼叫 <code>git -C C:\Projects\&lt;project&gt; ls-files</code>）</td>
+<td><strong>成功</strong>（目標路徑就是目前工作區，不再報結束碼 128）</td>
+</tr>
+<tr>
+<td>預設沙箱 <code>run_command</code>（<code>pwsh</code>）</td>
+<td><code>git add &lt;檔案&gt;</code>、<code>git commit -m "..."</code></td>
+<td><strong>失敗</strong>：<code>fatal: Unable to create 'C:/Projects/&lt;project&gt;/.git/index.lock': Permission denied</code>（預設沙箱保護 <code>.git/</code> 寫入，與 Codex 桌面 App 沙箱行為相同）</td>
+</tr>
+<tr>
+<td>預設沙箱 <code>run_command</code>（<code>pwsh</code>）</td>
+<td><code>curl.exe</code> 呼叫本機 <code>http://$env:ANTIGRAVITY_LS_ADDRESS/product.v1.ConversationService/GetConversation</code></td>
+<td><strong>失敗</strong>：<code>curl: (28) Failed to connect to localhost:...</code>（預設沙箱無網路存取權，包含 <code>localhost</code> HTTP）</td>
+</tr>
+<tr>
+<td>沙箱外 <code>run_command</code>（<code>BypassSandbox: true</code>，經使用者核准）</td>
+<td><code>git add</code>、<code>git commit</code> 及呼叫本機 <code>ConversationService/GetConversation</code></td>
+<td><strong>成功</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>結論：<strong>在知識庫工作區內，唯讀查詢與 <code>check_kb.py</code> 都可留在預設沙箱執行，只有寫入 <code>.git/</code>（<code>git add</code>、<code>git commit</code>）與連線本機 HTTP 服務這兩類操作需要設 <code>BypassSandbox: true</code>。</strong></p>
 <h3>對話中途在外部安裝工具與 <code>PATH</code> 生效時機</h3>
 <p>本次審查開始時，在 Antigravity 內以 <code>Get-Command</code> 檢查 <code>semgrep</code>、<code>gitleaks</code>、<code>osv-scanner</code>、<code>trivy</code> 皆顯示 <code>MISSING</code>。使用者隨後在外部建立套件管理流程並安裝四套工具：</p>
 <ul>
@@ -109,12 +148,17 @@
 <tr>
 <td>Standard Sandbox</td>
 <td>Antigravity 預設沙箱</td>
-<td>Antigravity <code>run_command</code> 預設啟用的隔離模式（<code>BypassSandbox: false</code>），無網路存取權，且不能用 <code>git -C</code> 切換到工作區以外的資料夾。</td>
+<td>Antigravity <code>run_command</code> 預設啟用的隔離模式（<code>BypassSandbox: false</code>），無網路存取權（含 <code>localhost</code> HTTP），不能用 <code>git -C</code> 切換到工作區以外的資料夾，也會擋下工作區內建立 <code>.git/index.lock</code>。</td>
 </tr>
 <tr>
 <td><code>BypassSandbox</code></td>
 <td>沙箱外執行參數</td>
-<td>Antigravity <code>run_command</code> 的布林參數；設為 <code>true</code> 時需經使用者核准才會在沙箱外執行，用於網路連線或跨工作區 <code>git -C</code> 操作。</td>
+<td>Antigravity <code>run_command</code> 的布林參數；設為 <code>true</code> 時需經使用者核准才會在沙箱外執行，用於網路／本機服務連線、跨工作區 <code>git -C</code> 或工作區內 <code>git add</code>／<code>commit</code>。</td>
+</tr>
+<tr>
+<td>ConversationService</td>
+<td>Antigravity 本機對話服務</td>
+<td>Antigravity 語言伺服器在本機提供的 HTTP+JSON 介面，可查詢或更新對話標題、ID 與狀態。</td>
 </tr>
 </tbody>
 </table></div>
@@ -131,6 +175,11 @@
 <li><strong>檢查通過後執行本機 <code>git commit</code></strong>：<pre><code class="language-powershell">git -C C:/Projects/&lt;project&gt; commit -m "紀錄：新增「&lt;標題&gt;」；筆記：新增「&lt;標題&gt;」"
 </code></pre>
 </li>
+</ol>
+<p>若<strong>目前開啟的工作區就是 <code>C:\Projects\&lt;project&gt;</code></strong>：</p>
+<ol>
+<li>讀寫檔案與執行 <code>python -X utf8 _tools/check_kb.py</code>、<code>git status</code>、<code>git diff --cached</code> 皆直接在預設沙箱（<code>BypassSandbox: false</code>）完成。</li>
+<li>只有需要連線本機服務（如 <code>ConversationService/GetConversation</code> 取對話標題）、<code>git add</code>（工作區有其他未追蹤檔時指定明確路徑 <code>git add &lt;檔1&gt; &lt;檔2&gt;</code>，不用 <code>git add -A</code>）與 <code>git commit</code> 這幾個單步指令設 <code>BypassSandbox: true</code>。</li>
 </ol>
 <h2>圖解</h2>
 <pre><code class="language-mermaid">flowchart TD
@@ -154,11 +203,13 @@
 <ul>
 <li><a href="../../../notes/security/%E5%AE%89%E5%85%A8%E6%8E%83%E6%8F%8F%E5%9B%9B%E5%B7%A5%E5%85%B7-%E5%AE%89%E8%A3%9D%E8%88%87%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%BD%BF%E7%94%A8%E6%B3%A8%E6%84%8F/" rel="noopener">安全掃描四工具：安裝與第一次使用注意</a>：同日安裝 Semgrep、Gitleaks、OSV-Scanner、Trivy 的方式與 <code>PYTHONUTF8</code> 注意事項</li>
 <li><a href="../../../notes/security/UserScript-%E8%88%87%E6%93%B4%E5%85%85%E5%8A%9F%E8%83%BD%E9%9D%9C%E6%85%8B%E5%AF%A9%E6%9F%A5-MV3-%E6%B3%A8%E5%85%A5%E4%B8%96%E7%95%8C-%E4%BE%9B%E6%87%89%E9%8F%88%E8%88%87%E6%AC%8A%E9%99%90%E9%82%8A%E7%95%8C/" rel="noopener">UserScript 與擴充功能靜態審查：MV3 注入世界、供應鏈與權限邊界</a>：本次安全審查的技術發現與靜態檢核要點</li>
+<li><a href="../../../notes/ai/Skill-%E8%B7%A8-Harness-%E5%8F%AF%E6%94%9C%E8%88%87%E8%A9%95%E6%B8%AC-%E8%BC%89%E5%85%A5%E4%BD%8D%E7%BD%AE%E8%88%87%E5%9B%BA%E5%AE%9A%E9%A9%97%E6%94%B6/" rel="noopener">Skill 跨 Harness 可攜與評測：載入位置與固定驗收</a>：Antigravity 與 Codex 共用 <code>~/.agents/skills/</code> 與透過 <code>ConversationService</code> 取得對話標題的實測</li>
 </ul>
 <h2>更新紀錄</h2>
 <ul>
 <li>2026-12-01：建立（來源：Antigravity 對話（標題未公開））</li>
 <li>2026-12-01：補充預設沙箱執行 Gitleaks 與 Semgrep（<code>socketpair</code> 遭拒）之實測差異，並新增相關筆記連結</li>
+<li>2026-12-23：補充「工作區就是知識庫本身」時的預設沙箱實測（唯讀 git 與 <code>check_kb.py</code> 可過、<code>.git/index.lock</code> 寫入與本機 <code>ConversationService</code> 連線需沙箱外執行）（來源：Antigravity 對話（標題未公開））</li>
 </ul>
 
 </div>

@@ -29,7 +29,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
 <h1>Claude Skill 載入與可見範圍</h1>
-<div class="meta">Claude・建立 2026-10-25・更新 2026-12-07</div>
+<div class="meta">Claude・建立 2026-10-25・更新 2026-12-23</div>
 <div class="tags"><span>#claude</span><span>#skill</span><span>#claude-code</span><span>#桌面App</span><span>#網頁版</span></div>
 <div class="summary">新增的 skill 某個對話看不看得到，取決於 skill <strong>存在哪裡</strong>，以及那個對話<strong>需不需要重新啟動</strong>；舊對話不會永久看不到。要網頁版、手機也看得到，就要上傳到 <strong>claude.ai 帳號</strong>，裝在電腦上的網頁版永遠看不到。</div>
 <div class="body">
@@ -78,6 +78,13 @@
 </ul>
 </li>
 <li>電腦上另外還有一個 <code>~/.claude/skills/synced/</code> 資料夾，裡面也有帳號 skill 的副本，但<strong>它不一定會跟著更新</strong>（實測上傳新版後它還停在前一天的版本），不能拿來判斷電腦上用的是哪一版。</li>
+<li><strong><code>synced</code> 和 <code>rpm</code> 的分工</strong>（2026-12-23）：
+<ul>
+<li><a href="https://code.claude.com/docs/en/skills" rel="noopener">官方 Skills 文件</a>：<code>~/.claude/skills/synced/</code> 是 Claude Code 存放「從 claude.ai 下載的 skill」的地方。終端機版在工作階段開始時於背景下載；裡面手動改的內容可能被下次同步覆蓋或移除；不想同步可在使用者設定把 <code>syncClaudeAiSkills</code> 設為 <code>false</code>。</li>
+<li><code>%APPDATA%\Claude\rpm\</code>：官方文件沒有提到（文件只順帶提到桌面 App 可能以 plugin 方式把 skill 交給工作階段）。本機觀察是桌面 App 的 Code 分頁從這裡載入。</li>
+<li>推測（未查證）：兩者是兩條不同的下載路徑，所以只用桌面 App 時 <code>synced</code> 會停在舊版（本機停在 2026-12-07）。在終端機開 <code>claude</code> 是否會把它更新到最新，尚未實測。</li>
+</ul>
+</li>
 <li>「已經開著的對話要重新開啟」的意思：讓那個對話的執行程序結束、再重新啟動。<strong>對話內容會保留</strong>，只是換一個新程序接著聊，啟動時會重讀最新的 skill 清單。</li>
 <li>更新只在使用者傳下一則訊息時發生，Claude 不會在沒有訊息時自己察覺變化。</li>
 <li>加入後只是「從此能用」，舊對話之前的回覆不會因此改變。</li>
@@ -291,6 +298,7 @@
 <li>2026-11-06：在相關筆記加上「Claude 對話與 Code 的分工」的連結（記憶與 skill 的可見範圍是同一類摩擦）</li>
 <li>2026-11-23：在相關筆記加上「skill 停用與隱藏」的連結（同步 skill 可用 <code>skillOverrides</code> 停用，已實測）</li>
 <li>2026-12-07：更新同步位置：自己上傳的 skill 改放 <code>%APPDATA%\Claude\rpm\…\plugin_&lt;id&gt;\skills\</code>，<code>skills-plugin</code> 只剩內建 skill；上傳後沒自動同步、重開 App 才同步（來源：Claude Code 對話（標題未公開））</li>
+<li>2026-12-23：補 <code>synced</code> 與 <code>rpm</code> 兩個同步資料夾的差異（來源：官方 Skills 文件與本機比對，Claude Code 對話）</li>
 </ul>
 
 </div>

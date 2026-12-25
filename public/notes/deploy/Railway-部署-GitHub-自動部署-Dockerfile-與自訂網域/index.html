@@ -29,7 +29,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#deploy">部署</a></div>
 <h1>Railway 部署：GitHub 自動部署、Dockerfile 與自訂網域</h1>
-<div class="meta">部署・建立 2026-12-09</div>
+<div class="meta">部署・建立 2026-12-09・更新 2026-12-25</div>
 <div class="tags"><span>#railway</span><span>#部署</span><span>#cloudflare</span><span>#dns</span><span>#https</span><span>#ci-cd</span></div>
 <div class="summary">Railway 連上 GitHub repo 後，push 就自動用根目錄的 Dockerfile 建置部署；自訂網域要在 DNS 加 CNAME＋TXT，等 Railway 簽發 Let's Encrypt 憑證（通常一小時內，最長 72 小時）才算完成。</div>
 <div class="body">
@@ -91,6 +91,12 @@
 <td>網易資訊服務條款（第 6 節 13、14 項）</td>
 <td>2026-12-09</td>
 <td>（網址略）</td>
+</tr>
+<tr>
+<td>網頁（官方）</td>
+<td>Railway：Config as Code、<a href="https://docs.railway.com/infrastructure-as-code" rel="noopener">Infrastructure as Code</a></td>
+<td>2026-12-25</td>
+<td><a href="https://docs.railway.com/config-as-code" rel="noopener">原始網址</a></td>
 </tr>
 </tbody>
 </table></div>
@@ -254,6 +260,32 @@
 <li>本次時間線：約 01:56 換完 NameServer，Railway 後台顯示「Validating domain ownership」約 3 小時，04:52 前後變成綠色勾勾、憑證有效（在官方的 72 小時內）。</li>
 <li><strong>自己的瀏覽器沒警告，不代表別人也沒有</strong>：用外部工具（SSL Labs，記得按 Clear cache）或不加 <code>-k</code> 的 <code>curl</code> 驗證。</li>
 </ul>
+<h3>Config as Code（<code>railway.json</code>）停用</h3>
+<ul>
+<li>官方標為 deprecated：既有設定檔只讀到 <strong>2027-01-01</strong>；2026-08-28 起沒用過的服務不能新啟用。</li>
+<li>官方推薦改用 Infrastructure as Code（<code>.railway/railway.ts</code>）。它管整個專案，沒寫進檔案的變數、磁碟套用時可能被刪。</li>
+<li>單一服務的小專案可以直接改在後台 Settings 設定：Custom Start Command、Watch Paths、Healthcheck Path／Timeout、Restart Policy。</li>
+<li>順序：<strong>先填後台並部署，再刪 repo 裡的 <code>railway.json</code></strong>。官方寫檔案的值會蓋過後台，而且不會自動同步回後台。</li>
+<li>後台修改會先暫存，按 Deploy 才套用；套用前 Details 可逐項比對舊值與新值。</li>
+<li>設了 Watch Paths 時，只改清單外檔案的 push 會標成 SKIPPED（No changes to watched files）。要靠刪檔那次 push 觸發部署，清單裡要有該檔名。</li>
+</ul>
+<h3>Infrastructure as Code（<code>.railway/railway.ts</code>）實作</h3>
+<ul>
+<li>用一個本機資料夾（本次 <code>C:\Projects\&lt;project&gt;</code>）集中管理一個 Project 的所有服務；需要 Railway CLI 與 <code>railway</code> SDK，<code>package.json</code> 要有 <code>"type": "module"</code>。</li>
+<li>流程：<code>railway login</code> → <code>railway config pull --variables unmanaged --pin</code>（匯入現況；<code>unmanaged</code> 表示環境變數不由檔案管理）→ 改檔 → <code>railway config plan</code> 看差異 → <code>railway config apply</code> 套用。</li>
+<li>套用前看 <code>plan</code> 的 <code>0 to change, 0 to destroy</code>。檔案不會在 push 時自動套用。</li>
+<li><strong>自訂網域不能靠設定檔第一次綁定</strong>：<code>plan</code> 會拒絕。先跑 <code>railway domain www.whotiger.com --service &lt;服務&gt;</code>（會回傳要加的 CNAME 與 TXT），再把 <code>domains</code> 寫進檔案，<code>plan</code> 應顯示無差異。</li>
+<li>臨時網址用 <code>railway domain --service &lt;服務&gt;</code> 產生，不寫在檔案裡。</li>
+<li>在 Git Bash 跑 <code>plan</code> 會誤報 CLI 版本太舊（本次實測），改用 PowerShell。</li>
+<li><code>railway.ts</code> 管「服務怎麼設定」，Railpack 或 Dockerfile 管「程式怎麼建成容器」；repo 根目錄有 <code>Dockerfile</code> 時用它。</li>
+</ul>
+<h3>根網域轉址到 <code>www</code>（Cloudflare）</h3>
+<ol>
+<li><strong>DNS</strong>：加一筆 <code>A</code>，名稱 <code>@</code>，值 <code>192.0.2.1</code>（文件範例用的保留位址，不會真的連過去），Proxy <strong>開啟</strong>。請求要經過 Cloudflare，規則才會生效；原有的 MX、TXT 不動。</li>
+<li><strong>規則</strong>：Rules → 範本「從根重新導向轉接到 WWW」，301、勾「保留查詢字串」。</li>
+<li>範本預設只比對 <code>https://whotiger.com/*</code>。要連 <code>http</code> 一起轉，改成 <code>http*://whotiger.com/*</code>，這時第一個 <code>*</code> 是協定的尾巴，目標要改用 <code>https://www.whotiger.com/${2}</code> 才保得住路徑。</li>
+<li>部署時可能警告 http 流量沒經過 Proxy；本次根網域記錄已開 Proxy，忽略後實測 http、https 都回 301。</li>
+</ol>
 <h2>圖解</h2>
 <p><em>（截圖未公開：SSL Labs 顯示 Certificate name mismatch）</em></p>
 <p><em>圖說：</em> 憑證簽發前用 SSL Labs 檢測 <code>dexter.whotiger.com</code>，結果是 Certificate name mismatch：伺服器送出的憑證只涵蓋 <code>*.up.railway.app</code> 與 <code>up.railway.app</code>，不含自訂網域。這和 <code>curl</code> 的 <code>SEC_E_WRONG_PRINCIPAL</code> 是同一件事。</p>
@@ -436,15 +468,21 @@ DNSSEC 啟用中就更換 NameServer，可能讓網域無法連線。（Cloudfla
 <li><a href="../../../notes/deploy/Streamlit-%E6%94%B9%E6%88%90%E9%9D%9C%E6%85%8B%E7%B6%B2%E7%AB%99-%E5%88%86%E4%BA%AB%E9%A0%90%E8%A6%BD%E6%A8%99%E7%B1%A4-Caddy-%E8%88%87%E5%85%A9%E9%9A%8E%E6%AE%B5%E5%BB%BA%E7%BD%AE/" rel="noopener">Streamlit 改成靜態網站：分享預覽標籤、Caddy 與兩階段建置</a>：同一個網站改成靜態網站與 Caddy</li>
 <li><a href="../../../notes/python/FastAPI-%E6%8E%A5%E7%B6%A0%E7%95%8C%E4%BB%98%E6%AC%BE%E9%80%9A%E7%9F%A5-%E4%B8%AD%E6%96%87%E8%AE%8A%E4%BA%82%E7%A2%BC%E5%B0%8E%E8%87%B4%E9%A9%97%E8%AD%89%E7%A2%BC%E4%B8%8D%E7%AC%A6/" rel="noopener">FastAPI 接綠界付款通知：中文變亂碼導致驗證碼不符</a>：同一個 demo 付款通知驗證失敗的除錯</li>
 <li><a href="../../../notes/network/Cloudflare-Email-Routing-%E7%94%A8%E7%B6%B2%E5%9F%9F%E8%A8%AD%E8%BD%89%E5%AF%84%E4%BF%A1%E7%AE%B1/" rel="noopener">Cloudflare Email Routing：用網域設轉寄信箱</a>：同一個網域在 Cloudflare 設轉寄信箱</li>
+<li>個人網站設計原則：單頁自然呈現、求職頁與品牌頁分開：根網域需要 CNAME 攤平或 ALIAS 的補充，與網站架構</li>
+<li>GitHub Pages 個人主頁：repo 命名、Fork 範本與 GitProfile 設定：技術作品頁放 GitHub Pages，與 Railway 分工</li>
 </ul>
 <h2>更新紀錄</h2>
 <ul>
 <li>2026-12-09：建立（來源：Railway、Cloudflare 官方文件，ChatGPT 對話（標題未公開），Claude 對話（標題未公開））</li>
 <li>2026-12-09：補充改用 Cloudflare Proxy 的設定步驟與注意事項（來源：Railway、Cloudflare 官方文件）</li>
 <li>2026-12-09：加入相關筆記「Streamlit 改成靜態網站：分享預覽標籤、Caddy 與兩階段建置」</li>
+<li>2026-12-21：加入相關筆記「個人網站設計原則」「GitHub Pages 個人主頁」</li>
 <li>2026-12-09：加入 API demo 沒設 PUBLIC_BASE_URL、金流回傳網址指向 127.0.0.1 的踩坑（來源：Claude 對話（標題未公開））</li>
 <li>2026-12-09：加入相關筆記「FastAPI 接綠界付款通知：中文變亂碼導致驗證碼不符」</li>
 <li>2026-12-09：加入相關筆記「Cloudflare Email Routing：用網域設轉寄信箱」</li>
+<li>2026-12-25：補充 Config as Code 停用與改用後台設定的步驟（來源：Railway 官方文件、Claude 對話（標題未公開））</li>
+<li>2026-12-25：加入 Infrastructure as Code 實作步驟與自訂網域的限制（同一對話實測）</li>
+<li>2026-12-25：加入根網域轉址到 www 的做法（同一對話實測）</li>
 </ul>
 
 </div>

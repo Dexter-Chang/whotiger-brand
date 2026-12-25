@@ -29,7 +29,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
 <h1>Skill 跨 Harness 可攜與評測：載入位置與固定驗收</h1>
-<div class="meta">AI・建立 2026-11-28・更新 2026-11-29</div>
+<div class="meta">AI・建立 2026-11-28・更新 2026-12-23</div>
 <div class="tags"><span>#skill</span><span>#agent-skills</span><span>#codex</span><span>#claude-code</span><span>#antigravity</span><span>#junction</span><span>#hook</span><span>#評測</span><span>#可攜</span><span>#harness</span></div>
 <div class="summary"><code>SKILL.md</code> 的格式各家相同，但「去哪裡找 skill」「讀哪個指示檔」各家不同：Claude Code 讀 <code>.claude/skills/</code> 與 CLAUDE.md，Codex 讀 <code>.agents/skills/</code> 與 AGENTS.md。要判斷一份 skill 有沒有用，驗收方式要先固定，並記下實際載入了哪些 skill，否則看到的「進步」可能是評分方式造成的。</div>
 <div class="body">
@@ -112,7 +112,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>另有 3 段私人 AI 對話作為來源，未公開。</p>
 <blockquote>
 <p>線索來自一份 AI 產生的研究週報。這裡的內容是 Claude 逐一打開原始頁面核對後整理的；兩篇論文只讀了摘要，沒有讀全文。</p>
 </blockquote>
@@ -186,6 +186,17 @@
 <p><strong>只在 CLAUDE.md／AGENTS.md 寫「skill 在某某資料夾」會少掉什麼</strong>：真正被 harness 載入的 skill，開工時就把 <code>name</code> 和 <code>description</code> 放進目錄，AI 依描述<strong>自己判斷</strong>要不要用，Claude Code 還能用 <code>/名稱</code> 叫出來。只寫在指示檔裡，等於 AI 讀到一段「有需要時去讀某個檔案」的文字：要不要讀、什麼時候讀，全靠它有沒有照做，也沒有 <code>/名稱</code> 可以叫。Agent Skills 的實作指南也是用這個辦法讓不支援 skill 的工具「勉強能用」：在提示詞裡列出名稱、描述和檔案位置，讓 AI 自己用讀檔工具打開。能用，但比較不穩。</p>
 <p><strong>比較穩的做法：正本只放一份，其他位置用 symlink 指過去。</strong> 例如正本放在 <code>.agents/skills/today-brief/</code>，再讓 <code>.claude/skills/today-brief</code> 指向它。兩邊都是正式載入，不用同步兩份檔案。指示檔只負責寫規則（例如 AGENTS.md 也寫「說『今天』就用 today-brief」），不負責「找 skill」。</p>
 <p>Windows 上要注意（補充，非來源內容）：建立 symlink 要開「開發人員模式」或用系統管理員權限；git 存 symlink 也要開 <code>core.symlinks</code>，否則 clone 下來只會變成一個寫著路徑的文字檔。</p>
+<h3>個人層的共通位置：<code>~/.agents/skills/</code>（2026-12-23 查證並實測）</h3>
+<ul>
+<li><strong>Codex</strong>：個人層是 <code>$HOME/.agents/skills</code>，支援 symlink 的 skill 資料夾（<a href="https://learn.chatgpt.com/docs/build-skills" rel="noopener">Build skills</a>）。</li>
+<li><strong>Antigravity</strong>：App 與 CLI 的全域位置是 <code>~/.gemini/config/skills/</code> 和 <code>~/.agents/skills/</code>，同名時前者優先（<a href="https://antigravity.google/docs/skills" rel="noopener">Agent Skills</a>）。IDE 版的表只列 <code>~/.gemini/config/skills/</code>。</li>
+<li>所以要讓 Codex 和 Antigravity App／CLI 用同一份個人 skill，放（或連到）<code>~/.agents/skills/</code> 一處即可。下面 2026-11-29 的 junction 實測做的是<strong>專案層</strong>。</li>
+<li><strong>個人層實測（2026-12-23）</strong>：<code>~/.agents/skills</code> 整個資料夾做成 junction 指到知識庫的 <code>_skill/</code>，Codex CLI（<code>codex exec</code>）與 Antigravity CLI（<code>agy</code>）都列得到 <code>learning-notes</code>；Codex 有讀到 <code>SKILL.md</code>。</li>
+<li><strong>桌面 App 實測（2026-12-23）</strong>：Codex 與 Antigravity 的桌面 App 都能載入、查詢、寫入並 commit。兩者的預設沙箱都能寫 Markdown，但建立 <code>.git/index.lock</code> 被擋，<code>git commit</code> 要經使用者核准。</li>
+<li><strong>Antigravity 取對話名稱（2026-12-23 於 Antigravity 實測）</strong>：內建 <code>conversations</code> skill（<code>~/.gemini/antigravity/builtin/skills/conversations/SKILL.md</code>）提供本機 HTTP+JSON 介面，對 <code>http://$ANTIGRAVITY_LS_ADDRESS/product.v1.ConversationService/GetConversation</code> 送出 POST（帶標頭 <code>Connect-Protocol-Version: 1</code> 與 <code>x-antigravity-csrf-token: $ANTIGRAVITY_CSRF_TOKEN</code>，body 帶 <code>{"conversationId": "&lt;id&gt;"}</code>；預設沙箱禁網路，需設 <code>BypassSandbox: true</code>），即可取回 <code>id</code> 與 <code>annotations.title</code>（未自訂標題時可看 <code>state.summary</code>）。</li>
+<li><strong>同類 skill 會搶觸發</strong>：Codex 裡另裝了通用版 <code>kb-notes</code> 時，只問「我以前學過 X 嗎」用的是 <code>kb-notes</code>；明講 <code>$learning-notes</code> 才用自用版。</li>
+<li><strong><code>agy -p</code> 讀檔會被拒</strong>：headless 模式沒辦法跳出 <code>read_file</code> 權限詢問，自動拒絕；只問已載入的 skill 清單可以回答。</li>
+</ul>
 <h3>實測：用 junction 代替 symlink（2026-11-29）</h3>
 <p>junction（目錄連接）是 Windows 的資料夾連結，一般權限就能建（<code>New-Item -ItemType Junction -Path &lt;連結&gt; -Target &lt;正本&gt;</code>）。三家文件都沒提到它，所以在暫存資料夾用測試 skill 實測。環境：Windows 11、開發人員模式關閉；Claude Code（<code>claude -p</code>）、Codex CLI 0.172.0（<code>codex exec --sandbox read-only</code>）、Antigravity CLI 1.5.19（<code>agy --mode plan --sandbox -p</code>）。</p>
 <p>Antigravity CLI（指令 <code>agy</code>）是 Google 取代 Gemini CLI 的新版，專案層 skill 也放 <code>.agents/skills/</code>。</p>
@@ -320,6 +331,43 @@
 <li><strong>sh 腳本要固定 LF</strong>：<code>core.autocrlf=true</code> 會在 checkout 時把 <code>.githooks/commit-msg</code> 改成 CRLF，sh 會出錯；用 <code>.gitattributes</code> 寫 <code>.githooks/* text eol=lf</code>。</li>
 </ul>
 <p>最通用的一層其實不是 AI 的 hook，而是 <strong>git 的 hook</strong>：git 一律用 sh 執行（Git for Windows 也內附），哪家 AI、人、作業系統 commit 都會經過。〈個人 AI 專案〉 用 <code>.githooks/commit-msg</code> 擋「改到給 AI 讀或執行的檔案，commit 訊息卻沒有『平台：』行」，Windows 與 WSL Ubuntu 都實測有效。啟用要每個 clone 設一次 <code>git config core.hooksPath .githooks</code>（交給各家 SessionStart 跑的 <code>setup.py</code>）；<code>--no-verify</code> 可以繞過。</p>
+<h4>Antigravity 全域模組化規則：<code>~/.gemini/config/rules/*.md</code>（2026-12-23 查證＋實測）</h4>
+<p>除了整份載入的單一指示檔（<code>AGENTS.md</code>／<code>GEMINI.md</code>，不需 frontmatter），Antigravity 在全域 <code>~/.gemini/config/rules/*.md</code> 與專案層 <code>.agents/rules/*.md</code> 支援<strong>模組化規則檔</strong>（依一件習慣拆一個 <code>.md</code> 檔，可在桌面 App 左側 <strong>Plugins &gt; Installed &gt; Skills &amp; Rules</strong> 檢視管理）。模組化規則檔開頭<strong>必須</strong>有 YAML frontmatter 指定 <code>trigger</code>（缺漏或寫錯大小寫不會載入）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th><code>trigger</code> 值</th>
+<th>必填欄位</th>
+<th>載入時機</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>always_on</code></td>
+<td><code>trigger: always_on</code>（可選填 <code>description</code> 當超額備援）</td>
+<td>每輪對話無條件完整注入 <code>&lt;user_rules&gt;</code></td>
+</tr>
+<tr>
+<td><code>model_decision</code></td>
+<td><code>trigger</code> ＋ <code>description</code></td>
+<td>先只注入路徑與描述（漸進揭露），模型判斷任務相符才讀全文</td>
+</tr>
+<tr>
+<td><code>glob</code></td>
+<td><code>trigger</code> ＋ <code>globs</code>（逗號分隔樣式，如 <code>"*.html, *.tsx"</code>）</td>
+<td>讀寫或碰到符合樣式的檔案時自動啟用</td>
+</tr>
+<tr>
+<td><code>manual</code></td>
+<td><code>trigger: manual</code></td>
+<td>對話中明確用 <code>@</code> 點名該規則時才啟用</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>容量限制與去重</strong>（內建 <code>agy-customizations/docs/rules.md</code> 確認）：單一規則檔上限 <code>24 KB</code>（<code>24,000</code> bytes）；<code>always_on</code> 與全域規則共用獨立的 <code>20,000</code> tokens 規則預算（超出時降級成檔案路徑指標供模型按需讀取），且相同實體路徑的規則每輪只注入一次。</li>
+<li><strong>跨專案個人習慣拆檔實測</strong>：將「一律以繁體中文回覆（<code>language-zh-tw.md</code>）」「新建專案預設放在 <code>C:\Projects</code>（<code>default-projects-dir.md</code>）」「任何專案有變動除 commit 外須用 <code>learning-notes</code> 同步更新知識庫紀錄或筆記（<code>sync-kb-on-project-changes.md</code>）」各自存成 <code>~/.gemini/config/rules/</code> 下的 <code>always_on</code> 規則檔後，連尚未綁定專案資料夾（No Project）的桌面 App 對話也會一併載入生效。</li>
+</ul>
 <h2>名詞解析</h2>
 <div class="scroll"><table>
 <thead>
@@ -344,6 +392,11 @@
 <td>allowed-tools</td>
 <td>預先核准工具欄位</td>
 <td><code>SKILL.md</code> frontmatter 的實驗欄位，列出 skill 可先行使用的工具；各家支援不一。</td>
+</tr>
+<tr>
+<td>ConversationService</td>
+<td>Antigravity 本機對話服務</td>
+<td>Antigravity 語言伺服器在本機提供的 HTTP+JSON 介面，可查詢或更新對話標題、ID 與狀態。</td>
 </tr>
 <tr>
 <td>grader</td>
@@ -407,9 +460,13 @@
 <li><a href="../../../notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95/" rel="noopener">跨平台通用的 Skill 寫法</a>：一份 skill 在不同環境走不同路線的寫法</li>
 <li><a href="../../../notes/ai/AI-%E4%BB%BB%E5%8B%99%E4%BA%A4%E6%8E%A5%E8%A6%81%E4%BF%9D%E4%BD%8F%E7%9A%84%E7%8B%80%E6%85%8B-HSC-Bench-%E8%88%87%E5%9B%9B%E9%A0%85%E8%B3%87%E8%A8%8A/" rel="noopener">AI 任務交接要保住的狀態：HSC-Bench 與四項資訊</a>：來自同一個對話、同一份週報</li>
 <li><a href="../../../notes/ai/%E8%AE%93-AI-%E6%87%82%E4%BD%A0%E7%9A%84%E8%A8%98%E6%86%B6%E7%B3%BB%E7%B5%B1-%E4%B8%89%E5%B1%A4%E8%A8%98%E6%86%B6-%E5%85%AD%E7%A8%AE%E8%A8%98%E6%86%B6%E8%88%87%E8%AA%AA%E6%98%8E%E6%9B%B8/" rel="noopener">讓 AI 懂你的記憶系統：三層記憶、六種記憶與說明書</a>：規則只寫一份、用 symlink 讓 Claude Code 與 Codex 共用的做法</li>
+<li><a href="../../../notes/ai/Antigravity-%E6%B2%99%E7%AE%B1%E8%88%87%E8%B7%A8%E7%9B%AE%E9%8C%84%E6%93%8D%E4%BD%9C-%E5%B7%A5%E4%BD%9C%E5%8D%80%E5%A4%96%E8%AE%80%E5%AF%AB-git-C-%E9%99%90%E5%88%B6%E8%88%87-PATH-%E6%9B%B4%E6%96%B0/" rel="noopener">Antigravity 沙箱與跨目錄操作：工作區外讀寫、git -C 限制與 PATH 更新</a>：Antigravity 預設沙箱對本機服務連線與 <code>.git/index.lock</code> 的限制</li>
 </ul>
 <h2>更新紀錄</h2>
 <ul>
+<li>2026-12-23：補 Antigravity 全域模組化規則（<code>~/.gemini/config/rules/*.md</code>）的四種 <code>trigger</code> 模式、容量預算與拆檔管理跨專案規則實測（來源：Antigravity Rules 官方文件、內建 <code>agy-customizations</code> 文件與 Antigravity 對話（標題未公開））</li>
+<li>2026-12-23：新增「個人層的共通位置」：Codex 與 Antigravity 都讀 <code>~/.agents/skills/</code>（來源：Codex Build skills、Antigravity Agent Skills 官方頁，加本機實測）</li>
+<li>2026-12-23：補 Codex 與 Antigravity 桌面 App 載入 <code>~/.agents/skills</code> 實測，以及在 Antigravity 用內建 <code>ConversationService/GetConversation</code> 取得目前對話標題與 ID 的做法（來源：Antigravity 對話（標題未公開））</li>
 <li>2026-11-28：建立（來源：VS Code 官方文件、Agent Skills 規格、OpenAI Build skills、SkillsBench 重析與 SkillBuffBench 摘要，以及 Claude 對話（標題未公開））</li>
 <li>2026-11-29：補上週報的產生平台（ChatGPT，使用者確認）</li>
 <li>2026-11-29：相關筆記加上〈讓 AI 懂你的記憶系統：三層記憶、六種記憶與說明書〉</li>

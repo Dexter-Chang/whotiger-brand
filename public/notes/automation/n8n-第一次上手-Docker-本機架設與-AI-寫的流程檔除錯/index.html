@@ -29,7 +29,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#automation">自動化</a></div>
 <h1>n8n 第一次上手：Docker 本機架設與 AI 寫的流程檔除錯</h1>
-<div class="meta">自動化・建立 2026-12-07・更新 2026-12-08</div>
+<div class="meta">自動化・建立 2026-12-07・更新 2026-12-15</div>
 <div class="tags"><span>#n8n</span><span>#自動化</span><span>#webhook</span><span>#docker</span><span>#除錯</span></div>
 <div class="summary">用 Docker 在本機起 n8n 3.4.4，實測 omniflow repo 裡 AI 寫的流程檔，發現匯入後網址被換掉、回 500、欄位空白三個問題，修正後跑通。</div>
 <div class="body">
@@ -325,6 +325,7 @@ MSYS_NO_PATHCONV=1 docker exec n8n-verify cat /tmp/wf.json
 </blockquote>
 <h2>相關筆記</h2>
 <ul>
+<li>n8n 呼叫 AI 的花費與失控防護：預扣結算與停止開關：n8n 接 AI 之後怎麼防止花費失控</li>
 <li><a href="../../../notes/security/%E6%9C%AC%E6%A9%9F-server-%E5%8F%AA%E7%B6%81-127.0.0.1-%E9%82%84%E4%B8%8D%E5%A4%A0-%E7%B0%A1%E5%96%AE%E8%AB%8B%E6%B1%82%E8%88%87-DNS-rebinding/" rel="noopener">本機 server 只綁 127.0.0.1 還不夠：瀏覽器簡單請求與 DNS rebinding</a>：這次 n8n 只綁 127.0.0.1；那份說明只綁本機還擋不住哪些情況</li>
 <li><a href="../../../notes/javascript/Google-Apps-Script-%E4%B8%B2-Gemini-%E8%A1%A8%E5%96%AE%E9%80%81%E5%87%BA%E8%87%AA%E5%8B%95%E5%88%86%E9%A1%9E%E8%88%87%E5%AF%84%E4%BF%A1/" rel="noopener">Google Apps Script 串 Gemini：表單送出自動分類與寄信</a>：同類的「觸發 → AI 處理 → 寫回 → 通知」流程，改用 Apps Script 寫程式</li>
 </ul>
@@ -334,6 +335,7 @@ MSYS_NO_PATHCONV=1 docker exec n8n-verify cat /tmp/wf.json
 <li>2026-12-07：補上正式網址（Publish 前後）與 Python API 端到端實測</li>
 <li>2026-12-07：補上 Switch 分流的設定方法、規則順序、Fallback Output，以及自己動手時漏開 Include Other Input Fields 的坑</li>
 <li>2026-12-08：相關筆記加入「Google Apps Script 串 Gemini：表單送出自動分類與寄信」（來源：Claude 對話（標題未公開））</li>
+<li>2026-12-15：相關筆記加入「n8n 呼叫 AI 的花費與失控防護」</li>
 </ul>
 
 </div>

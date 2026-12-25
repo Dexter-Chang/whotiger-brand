@@ -29,12 +29,30 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#engineering">軟體工程</a></div>
 <h1>SQLite 冪等載入與 SQL 驗證查詢：同一批資料重跑不重複</h1>
-<div class="meta">軟體工程・建立 2026-12-10</div>
+<div class="meta">軟體工程・建立 2026-12-10・更新 2026-12-23</div>
 <div class="tags"><span>#SQLite</span><span>#SQL</span><span>#冪等</span><span>#upsert</span><span>#資料驗證</span><span>#資料工程</span></div>
 <div class="summary">清洗流程只在「單次批次內」去重，同一批資料再進來一次就會重複；把清洗結果以主鍵 upsert 寫進資料表，重跑才不會多出資料，再用「回傳違規列」的 SQL 查詢檢查結果。</div>
 <div class="body">
 <h2>來源</h2>
-<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁（官方）</td>
+<td>Transaction（SQLite）</td>
+<td>2026-12-23</td>
+<td><a href="https://www.sqlite.org/lang_transaction.html" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
 <p>這份筆記的內容是實作與除錯過程中得到的，不是轉述別人的文章。SQLite 的行為以本機 SQLite 3.49.1（Python <code>sqlite3</code>）實測為準。</p>
 <h2>核心觀念</h2>
 <h3>問題：單次去重 ≠ 重跑安全</h3>
@@ -58,6 +76,15 @@
   E --&gt; F
 </code></pre>
 <p><em>圖說：</em> 每一列都走三條路之一；重跑同一批資料時，所有列都走中間那條「跳過」。</p>
+<h3>兩個程式同時寫：先取得寫入權再讀</h3>
+<p>upsert 是「先查有沒有，再決定新增或更新」。兩個程式同時查到「沒有」或同一個次數，就會互相蓋掉。</p>
+<ul>
+<li>一般的交易在<strong>第一次寫入</strong>時才取得寫入權，前面的 <code>SELECT</code> 擋不住別人。這時若別人已經改過資料庫，寫入會失敗並回 <code>SQLITE_BUSY</code>。</li>
+<li><code>BEGIN IMMEDIATE</code> 一開始就取得寫入權，另一個程式會排隊等，讀到的一定是最新的。Python 的 <code>sqlite3</code> 要自己執行 <code>conn.execute("BEGIN IMMEDIATE")</code>。</li>
+<li>會動到結構的升級（檢查有沒有某欄、沒有就加）也要放進去，否則兩個程式同時啟動會重複加欄位。</li>
+<li><strong>相關的寫入放同一個交易</strong>：公告存了、歷史沒存成功，重試時就會多算一次，還會變成「以前看過」。</li>
+<li>測法：6 個執行緒各開自己的連線、同時起跑，各寫 5 次，最後的次數要剛好是 1 到 30，不重複也不跳號。</li>
+</ul>
 <h3>驗證查詢：每個檢查回傳「違規的列」</h3>
 <ul>
 <li>一個檢查就是一段 SQL，<strong>回傳違規的列，零列代表通過</strong>。好處是通過與失敗的定義一致，失敗時還直接看到是哪幾列。</li>
@@ -164,10 +191,13 @@
 <ul>
 <li><a href="../../../notes/engineering/%E9%9B%A2%E7%B7%9A%E5%90%8C%E6%AD%A5%E8%88%87%E9%87%8D%E8%A9%A6-%E8%BC%83%E6%96%B0%E8%80%85%E7%82%BA%E6%BA%96-%E5%88%AA%E9%99%A4%E6%A8%99%E8%A8%98%E8%88%87%E5%86%AA%E7%AD%89/" rel="noopener">離線同步與重試：較新者為準、刪除標記與冪等</a>：同樣在講冪等；那篇是同步與重試的情境，這篇是資料載入的情境</li>
 <li><a href="../../../notes/python/pandas-3-%E5%AD%97%E4%B8%B2%E6%AC%84%E4%BD%8D%E7%9A%84%E7%BC%BA%E5%80%BC%E8%AE%8A-NaN-not-%E5%88%A4%E6%96%B7%E5%A4%B1%E6%95%88/" rel="noopener">pandas 3 字串欄位的缺值變 NaN：not 判斷失效</a>：同一個 demo 專案的前一個坑；缺值處理在寫入資料庫前也要統一</li>
+<li>暗網威脅情資搜尋應用設計：雙模式 Tor 代理、純文字護欄與時效去重：以 SHA-256 內容指紋當主鍵 upsert，分離首次發現時間與最後觀測時間來去重暗網情資</li>
 </ul>
 <h2>更新紀錄</h2>
 <ul>
 <li>2026-12-10：建立（來源：Claude Code 對話（標題未公開），實作 commit <code>6cd5b0f</code>；SQLite <code>date()</code> 行為為本機實測，官方文件未明寫）</li>
+<li>2026-12-23：相關筆記加入暗網威脅情資搜尋應用設計筆記</li>
+<li>2026-12-23：補同時寫入與 <code>BEGIN IMMEDIATE</code>（來源：Claude 對話（標題未公開）的第二批修正，並查證 SQLite 官方文件）</li>
 </ul>
 
 </div>

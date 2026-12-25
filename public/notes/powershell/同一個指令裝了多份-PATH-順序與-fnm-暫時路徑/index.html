@@ -29,7 +29,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#powershell">PowerShell</a></div>
 <h1>同一個指令裝了多份：PATH 順序與 fnm 暫時路徑</h1>
-<div class="meta">PowerShell・建立 2026-10-31・更新 2026-12-01</div>
+<div class="meta">PowerShell・建立 2026-10-31・更新 2026-12-14</div>
 <div class="tags"><span>#powershell</span><span>#path</span><span>#npm</span><span>#fnm</span><span>#codex</span><span>#windows</span></div>
 <div class="summary">同一個指令名稱（例如 <code>codex</code>）可能裝了好幾份；打指令時跑哪一份取決於 PATH 的順序，而且終端機、Claude、排程看到的 PATH 不一定一樣，所以自動化要用完整路徑並記錄版本。</div>
 <div class="body">
@@ -160,6 +160,15 @@ npm list -g @openai/codex --depth=0
 <li><strong>判斷是不是自己裝出來的：</strong> npm 安裝時顯示 <code>added N packages</code> 代表原本沒有、是新裝；若原本就有，通常會顯示 <code>changed</code>（補充，非來源內容）。這次是 <code>added 2 packages</code>，所以第二份是使用者自己裝出來的，原本的 0.155.0 就是獨立版。</li>
 <li><strong>移除 npm 版：</strong> 用 <code>npm uninstall -g @openai/codex</code>，不要直接刪 fnm 的資料夾或 Junction（ChatGPT 的建議）。這次使用者已自行移除，之後 PATH 上只剩獨立版 0.166.0。</li>
 <li><strong>桌面 App 內建那份別動。</strong> 它是 App 自己管理的檔案，不在 PATH 上。</li>
+<li><strong>整併成一份的實例（2026-12-14，Node.js 與 FFmpeg）：</strong>
+<ul>
+<li>先查誰會用到要移除的那份：fnm 每個版本的 <code>installation\node_modules</code> 有沒有全域套件（這次只剩空的 <code>@openai</code>、<code>@railway</code> 資料夾）、專案和排程有沒有寫死路徑。</li>
+<li>留「自動化本來就在用」的那份（winget 的 <code>C:\Program Files\nodejs</code>），移除 fnm：刪掉設定檔裡的 <code>fnm env</code> 那行（先備份）、<code>winget uninstall Schniz.fnm</code>、把 <code>%APPDATA%\fnm</code> 移到資源回收筒。</li>
+<li>FFmpeg 留被別的套件依賴的那份（<code>yt-dlp.FFmpeg</code>，yt-dlp 的 winget 套件依賴它），移除獨立的 <code>Gyan.FFmpeg</code>。</li>
+<li>驗證要<strong>開新的終端機分頁</strong>：舊分頁的 PATH 和 fnm 設定還是舊的，看不出效果。</li>
+</ul>
+</li>
+<li><strong>winget 會留下舊的 PATH 項目。</strong> 套件資料夾名稱含版本（例如 <code>ffmpeg-9.0.2-full_build</code>）時，升級或解除安裝後 winget 會提示「Existing entries were preserved because WinGet cannot establish their ownership」，舊路徑留在使用者 PATH 裡；新版路徑則加在最後面，可能讓另一份排到前面。要自己移除已不存在的項目。改使用者 PATH 時要保留原本的登錄值型別（通常是 <code>REG_EXPAND_SZ</code>），不要用 <code>[Environment]::SetEnvironmentVariable</code>，它會把型別改成 <code>REG_SZ</code>，裡面的 <code>%USERPROFILE%</code> 這類變數就不會被展開（補充，非實測）。</li>
 <li><strong>截圖沒顯示輸出就不能下結論。</strong> 使用者查 <code>CODEX_CLI_PATH</code> 的那張截圖停在指令那一行，看不到輸出；Claude 這邊查是空的，只代表 Claude 的環境沒設，不代表使用者層級沒設。</li>
 <li><strong>「ChatGPT 說核對過官方安裝程式原始碼」這點未查證。</strong> 筆記只採用能由截圖與指令輸出直接看到的事實。</li>
 </ul>
@@ -177,6 +186,7 @@ npm list -g @openai/codex --depth=0
 <li>2026-10-31：建立（來源：Claude 對話（標題未公開）、AI 對話（標題未公開））</li>
 <li>2026-12-01：加上相關筆記「搬移專案資料夾」、「Claude Code 終端機版更新」</li>
 <li>2026-12-01：加上相關筆記「Windows 套件管理」</li>
+<li>2026-12-14：加上整併 Node.js 與 FFmpeg 成一份的實例、winget 留下舊 PATH 項目（來源：Claude 對話（標題未公開））</li>
 </ul>
 
 </div>

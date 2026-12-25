@@ -29,7 +29,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
 <h1>Claude 指揮 Codex：用 codex exec 做唯讀派工</h1>
-<div class="meta">AI・建立 2026-10-31・更新 2026-12-11</div>
+<div class="meta">AI・建立 2026-10-31・更新 2026-12-23</div>
 <div class="tags"><span>#ai</span><span>#codex</span><span>#claude-code</span><span>#派工</span><span>#沙箱</span></div>
 <div class="summary">讓 Claude 當指揮，用一支腳本呼叫 <code>codex exec</code> 讓 Codex 在唯讀沙箱裡做事；把「能做什麼」交給腳本與沙箱鎖死，而不是靠提示詞要求 AI 自律。</div>
 <div class="body">
@@ -269,7 +269,7 @@
 </tr>
 <tr>
 <td>子代理</td>
-<td>繼承父層的沙箱與核准設定；預設開，<code>agents.enabled=false</code> 關閉。v1.2.0 已關</td>
+<td>繼承父層的沙箱與核准設定；預設開，<code>agents.enabled=false</code> 關閉（0.179.0 起預告停用，改用 <code>--no-subagents</code>）。v1.2.0 已關</td>
 <td>官方 Subagents；2026-11-14 工具清單已沒有 <code>collaboration.spawn_agent</code>（模型自述）</td>
 </tr>
 <tr>
@@ -731,7 +731,7 @@ v1.2.0 起，只有檔名含 <code>w0plus-&lt;名稱&gt;-probe</code> 的探測�
 </ul>
 </li>
 <li><strong>測試用的偽造程式本身也會寫錯。</strong> 批次檔裡的 <code>%1</code> 碰到帶空格的引號參數會語法錯誤（<code>are was unexpected at this time</code>），害全部測試都被誤判成失敗；改成 <code>%~1</code> 去引號後才得到可信結果。測試結果和預期整組都不對時，先查測試工具本身。</li>
-<li><strong>完整性快照的範圍要避開排程。</strong> 腳本比對整個 <code>C:\&lt;handoff-dir&gt;</code>（排除 <code>dispatch\</code>、<code>maintenance\</code>）。其他會改動這個資料夾的排程也可能在派工期間動到檔案（2026-11-07 查時這裡是空的），派工如果剛好跨過那個時間，就會被誤判成 <code>INTEGRITY_VIOLATION</code>。所以派工要碰到每日排程時段；比較常見的誤判來源反而是別的對話同時寫入 <code>C:\&lt;handoff-dir&gt;</code>。</li>
+<li><strong>完整性快照的範圍要避開排程。</strong> 腳本比對整個 <code>C:\&lt;handoff-dir&gt;</code>（排除 <code>dispatch\</code>、<code>maintenance\</code>）。其他會改動這個資料夾的排程也可能在派工期間動到檔案（2026-11-07 查時這裡是空的），派工如果剛好跨過那個時間，就會被誤判成 <code>INTEGRITY_VIOLATION</code>。所以派工要避開每日排程時段；比較常見的誤判來源反而是別的對話同時寫入 <code>C:\&lt;handoff-dir&gt;</code>。</li>
 <li><strong>在終端機分頁執行要等使用者核准。</strong> 這次 17:38 送出指令、17:59 才開始跑，中間是在等核准。若接近排程時段，要把等待時間算進去。另外，終端機工具只收純文字指令，像 <code>$LASTEXITCODE</code> 這種變數會被拒絕。</li>
 <li><strong>手動用的交接檔拿來派工，要先找出衝突的句子。</strong> rev2 複核的交接檔寫「有寫入權限就自己建報告檔」，派工模式卻規定不准寫檔。交接檔不能修改，只能靠固定提示詞和沙箱擋住；以後要給派工用的交接檔，寫成「報告只放在最終回覆」。</li>
 <li><strong>Codex 在沙箱裡開 <code>pwsh</code> 沒加 <code>-NoProfile</code>，會跑使用者的 PowerShell 設定檔。</strong> 2026-12-01 第一次真實審查派工，Codex 第一個指令是 <code>pwsh -Command ...</code>，設定檔裡的 fnm 想在沙箱自己的資料夾（<code>AppData\Local\Packages\sandbox.{…}\AC\fnm_multishells\</code>）建 symlink，被 <code>mxc</code> 拒絕（<code>os error 5</code>）；之後的指令 Codex 自己加了 <code>-NoProfile</code>。沒有東西被改，但事件流裡就多了一筆「寫入嘗試」，而腳本的掃描樣式沒抓到。交接檔要明寫「一律用 <code>pwsh -NoProfile</code>」，掃描也要認得「存取被拒」這類訊息。</li>
@@ -744,6 +744,16 @@ v1.2.0 起，只有檔名含 <code>w0plus-&lt;名稱&gt;-probe</code> 的探測�
 <li><strong>授權是分開的：</strong> 腳本能跑，不代表規則允許。使用者要先在全域規則加一條明確例外（唯讀、單一任務、輸出位置、不得 push、試行範圍），擴大範圍前再另行核准。</li>
 <li><strong>測試用的假 git repo，也會跑使用者自己的 git 設定。</strong> 驗收腳本在暫存區 <code>git init</code>／<code>commit</code> 建假 repo 時，git 照樣讀系統與使用者的全域設定：<code>core.hooksPath</code>、<code>init.templateDir</code> 帶進來的 hook、<code>commit.gpgsign</code> 要的簽章程式、<code>core.fsmonitor</code>（<code>git status</code> 時執行）都可能在沙箱外跑起來。v1.5.1 的做法：設 <code>GIT_CONFIG_NOSYSTEM=1</code>、<code>GIT_CONFIG_GLOBAL</code> 指到執行資料夾裡的空檔、<code>git init --template=</code>（不套範本）、<code>-c core.hooksPath=&lt;空資料夾&gt; -c commit.gpgsign=false -c core.fsmonitor=false</code>。測試時先證明「這份會執行 hook 的假設定，在一般 repo 真的會觸發」，再證明腳本裡不會觸發，測試才不是空轉。</li>
 <li><strong>程式結束了，輸出還可能讀不完。</strong> 讀子程序輸出時用 <code>ReadToEndAsync()</code> 等到管線關閉；如果它又用 <code>start /b</code> 開了孫程序，孫程序繼承同一條輸出管線，主程序結束後讀取還會一直等。逾時後 <code>taskkill /T /F</code> 也可能殺不掉。所以「等結束」與「等輸出」都要設上限，超過就標成錯誤，不能當成正常結束（v1.5.1 C9，各 15 秒）。</li>
+<li><strong>Codex 自動更新會改掉事件格式，派工腳本要跟著校準。</strong> 0.172.0 的 code mode（<code>functions.exec</code>）在事件流裡看不到；0.178.0 起會寫成一個 <code>tool_call</code> 外殼，欄位只有 <code>id</code>、<code>type</code>、<code>tool</code>（值是 <code>exec</code>），它跑的 <code>command_execution</code> 夾在外殼的開始和結束之間，一個外殼可以包好幾個指令。v1.5.4 的放行規則：欄位與 <code>tool</code> 值要完全相同，開始和結束要成對，中間至少要有一個指令；空外殼代表跑了程式卻沒留下可檢查的指令，仍算發現。同日探測查明：純運算、語法錯誤、先丟例外、查工具清單，都會產生空外殼，而且不會開沙箱程序（MXC 程序數和指令事件數相同）。code mode 是獨立的 V8 isolate，沒有直接存取檔案的能力，要寫檔只能呼叫巢狀的 <code>apply_patch</code>；這會留下 <code>file_change</code> 事件，在 <code>codex exec</code> 裡也會因為核准請求被拒而失敗（Codex 自述的工具說明，未查證）。關掉 code mode 不能解決：0.178.0 加 <code>--disable code_mode_host</code> 之後，事件流會出現 <code>Code mode will fail closed</code> 的警告，Codex 連一個 shell 指令都跑不了。所以 v1.5.5 把空外殼降成備註：它仍記在 <code>meta.json</code>，但不再擋住派工；外殼內真正呼叫的工具照舊各自判定。</li>
+<li><strong>0.178.0 的 stderr 也變了。</strong> stdin 提示從 <code>Reading additional input from stdin...</code> 改成 <code>... Close stdin to start the turn.</code>，另外新增 4 行警告：這個 thread 設定成要人核准，<code>codex exec</code> 沒辦法問人，所以會直接拒絕核准請求。唯讀派工本來就不需要核准，只要把這幾行逐字列為已知；改掉任何一個字就要重新審查。</li>
+<li><strong>新版可能預設開啟風險功能，驗收要擋得住。</strong> 0.178.0 把 <code>mcp_connection_sharing</code>、<code>mcp_shared_repl_cwd</code> 從開發中／關閉改成穩定／開啟，換版驗收的 A3 把它擋下了。處理方式是派工時明確加 <code>--disable</code>，並把名稱加進驗收腳本的關閉清單（同時也成為必須存在的功能），不是放寬檢查。</li>
+<li><strong>0.179.0 又多一個預設開啟的功能和一行警告。</strong> <code>external_agent_memory_import</code> 改為預設開啟，被換版驗收擋下，v1.5.6 派工時加 <code>--disable</code> 關閉。另外 <code>-c agents.enabled=false</code> 被標成即將停用，stderr 會多一行警告，建議改用 <code>--subagents</code>／<code>--no-subagents</code>。換版驗收沒抓到這一行，真正派工時才出現，所以驗收通過不代表 stderr 完全沒變。</li>
+<li><strong>設定鍵被預告停用時，換成新參數，不要只把警告列為已知。</strong> 舊設定鍵正式移除後可能被默默忽略，子代理就沒有真的關掉。v1.5.7 改用 <code>--no-subagents</code>，換版驗收同時檢查 <code>exec --help</code> 有這個參數；2026-12-23 實際派工，警告消失。注意官方說明：開啟 <code>features.multi_agent_v2</code> 時以該功能為準（0.179.0 預設關閉）。</li>
+<li><strong>驗收程序升版後，第一次沒有比較基準。</strong> 功能清單的新舊比對會被跳過，要另外確認 <code>codex.exe</code> 雜湊和上次驗收的相同、兩份功能清單一致，才不會漏掉新開的功能。</li>
+<li><strong>關掉 Codex App 視窗，不等於程式結束。</strong> 背景程序還在（主程式名稱是 <code>ChatGPT.exe</code>），要從系統匣圖示結束；派工前用程序清單確認。</li>
+<li><strong>模型和推理強度不要寫死在腳本裡。</strong> 寫死的話，每次換模型都要改腳本、重新核准雜湊；改成必填參數，由各 TASK-ID 的條文指定，實際用的值以 <code>meta.json</code> 為準（v1.5.2）。另外要注意：回報時說的強度必須和腳本實際傳的一致，這次就發生過「說 high、實際是寫死的 medium」。</li>
+<li><strong>兩個 PowerShell 版本的測試不能同時跑。</strong> 測試會真的執行派工腳本，而腳本有全機共用的派工鎖；pwsh 7 和 5.1 同時跑，會互相出現 <code>Another dispatch run is in progress</code>，造成一堆假失敗。要一個跑完再跑另一個。</li>
+<li><strong>用派工做兩個 AI 的盲評討論。</strong> 主持（Claude Code）把兩份規格改成方案 A／B；A 方代表用全新的 Claude 子代理，B 方代表用 Codex 唯讀派工，兩邊同時跑。第二輪只給對方的第一輪意見，加上主持人整理的「已收斂／未收斂」表，請對方逐點回應未收斂的部分，並更正主持人整理錯的地方。兩輪就幾乎全部收斂，剩下的爭點交給人裁決。</li>
 </ul>
 <h2>相關筆記</h2>
 <ul>
@@ -827,6 +837,24 @@ v1.2.0 起，只有檔名含 <code>w0plus-&lt;名稱&gt;-probe</code> 的探測�
 </li>
 <li>
 <p>2026-12-01：心得加入「測試用的假 git repo 也會跑使用者的 git 設定」「程式結束了，輸出還可能讀不完」（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-12-18：心得加入 0.178.0 的 exec 外殼事件與配對檢查、新的 stderr 文字、新版預設開啟 MCP 功能的處理、模型參數化、兩版測試不能同時跑、用派工做盲評討論（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-12-18：補上空外殼探測結果（空外殼的來源、code mode 的執行環境、<code>apply_patch</code> 留下 <code>file_change</code>）（來源：Claude 對話（標題未公開）後續探測）</p>
+</li>
+<li>
+<p>2026-12-18：補上關掉 code mode 之後 0.178.0 不能執行指令的探測結果（來源：同上）</p>
+</li>
+<li>
+<p>2026-12-18：補上 v1.5.5 把空外殼降為備註的理由（來源：同上）</p>
+</li>
+<li>
+<p>2026-12-23：心得加入 0.179.0 的新預設功能與停用警告、關視窗後背景程序仍在（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-12-23：心得加入改用 <code>--no-subagents</code> 的理由與實測、驗收程序升版後沒有比較基準的補救（來源：Claude 對話（標題未公開））</p>
 </li>
 </ul>
 

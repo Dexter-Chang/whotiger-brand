@@ -29,7 +29,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#security">資安</a></div>
 <h1>安裝別人的 AI skill 或 plugin 前的靜態安全審查</h1>
-<div class="meta">資安・建立 2026-12-11</div>
+<div class="meta">資安・建立 2026-12-11・更新 2026-12-14</div>
 <div class="tags"><span>#security</span><span>#skill</span><span>#plugin</span><span>#prompt-injection</span><span>#supply-chain</span><span>#claude-code</span></div>
 <div class="summary">AI skill 的指示檔本身就是攻擊面；先看有沒有會自動執行的東西，再讀指示檔、掃隱藏字元、比對內附套件與打包檔，最後看安裝步驟會另外抓什麼。</div>
 <div class="body">
@@ -69,6 +69,29 @@
 <li>官方文件提醒：plugin 能以使用者的權限執行任意程式；開了自動更新，審查過的檔案之後可能改變。</li>
 <li>第三方市集的自動更新預設關閉，Anthropic 官方市集預設開啟。</li>
 </ul>
+<h3>安裝時鎖住審查過的版本</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>做法</th>
+<th>指令</th>
+<th>鎖得多緊</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>指定 tag 或分支</td>
+<td><code>/plugin marketplace add owner/repo#v1.5.1</code></td>
+<td>tag 仍可能被作者移到別的 commit</td>
+</tr>
+<tr>
+<td>本機資料夾</td>
+<td>先 clone、確認 HEAD 是審查過的 SHA，再 <code>/plugin marketplace add C:\路徑</code></td>
+<td>最緊：讀的就是你審查過的那些檔案</td>
+</tr>
+</tbody>
+</table></div>
+<p>官方文件的 <code>#ref</code> 寫法只提到分支和 tag；本機資料夾市集會直接讀資料夾裡的檔案，資料夾內容一變，下次啟動就跟著變（<a href="https://code.claude.com/docs/en/discover-plugins" rel="noopener">Install and manage plugins</a>、<a href="https://code.claude.com/docs/en/plugins/host-marketplace" rel="noopener">Host a marketplace</a>）。</p>
 <h2>名詞解析</h2>
 <div class="scroll"><table>
 <thead>
@@ -108,6 +131,9 @@
 <li>內附套件和 npm 官方同版本比 SHA-256。</li>
 <li>打包過的檔案（壓縮成一行的 JS）從原始碼重新打包比對，不要只靠關鍵字搜尋。</li>
 <li>檢查圖片、影片檔尾有沒有多接資料；用 Gitleaks 掃 git 歷史、Semgrep 掃程式碼。</li>
+<li>列出它要你裝的套件和軟體，逐一查授權（npm／PyPI 頁面、GitHub 的 license）、最新版與維護狀態，再用 OSV 漏洞資料庫查<strong>實際會裝的版本</strong>；你電腦上已經裝的版本也要一起查：<pre><code class="language-bash">curl -s -X POST https://api.osv.dev/v1/query -d '{"package":{"ecosystem":"PyPI","name":"pillow"},"version":"12.3.0"}'
+</code></pre>
+</li>
 </ol>
 <h2>心得與注意事項</h2>
 <ul>
@@ -115,6 +141,10 @@
 <li><strong>雜湊不同先看是不是換行字元。</strong> Release 檔比 repo 的檔多 4,927 bytes，剛好等於行數；換成 CRLF 後 SHA-256 就相同。</li>
 <li><code>python -I</code> 會忽略 <code>PYTHONUTF8</code> 環境變數，繁中 Windows 要改用 <code>python -X utf8 -I</code>。</li>
 <li>靜態審查沒發現問題，不等於保證安全；沒做動態執行就要講明。</li>
+<li><strong>套件乾淨，你的電腦不一定乾淨。</strong> 套件指定的版本都沒有已知漏洞，不代表電腦上原本就裝著的同名套件與工具也是新版，兩邊要分開查。</li>
+<li><strong>漏洞要看影響範圍。</strong> esbuild 的兩筆漏洞都在開發伺服器（serve 模式），只用來打包就碰不到；Codex 讀取惡意專案設定檔的漏洞只影響 0.23.0 以前的版本。</li>
+<li><strong>試跑時也用審查過的那份起專案。</strong> skill 叫你用 <code>npx degit owner/repo</code> 複製範本，那會抓最新版。改用自己審查過的 clone：<code>git archive &lt;審查過的 SHA&gt; | tar -x -C &lt;新資料夾&gt;</code>，內容就和審查的一樣。試跑 cinematic-deck 時另外做了三件事：Python 套件裝進 <code>.venv</code>、esbuild 用 <code>npm i -D --save-exact</code> 鎖在專案內、不加 <code>--run</code> 所以不會自動啟動 Codex。</li>
+<li><strong>範本裡別人的素材要換掉。</strong> 程式碼是 MIT，但範例的角色圖、配樂（作者用 Suno 生成）不一定能拿去對外發表。試跑時直接移除，主視覺改用程式自己畫，HTML 從 15 MB 降到 2.7 MB。</li>
 </ul>
 <h2>相關筆記</h2>
 <ul>
@@ -124,6 +154,9 @@
 <h2>更新紀錄</h2>
 <ul>
 <li>2026-12-11：建立（來源：Claude 對話（標題未公開））</li>
+<li>2026-12-14：加入「安裝時鎖住審查過的版本」（來源：同一個對話，查官方文件）</li>
+<li>2026-12-14：加入步驟 9（查相依套件授權與漏洞）與兩則心得（來源：同一個對話，查 npm、PyPI、GitHub、OSV）</li>
+<li>2026-12-14：加入兩則試跑心得：用審查過的 commit 起專案、換掉範本裡別人的素材（來源：同一個對話，實際試跑）</li>
 </ul>
 
 </div>

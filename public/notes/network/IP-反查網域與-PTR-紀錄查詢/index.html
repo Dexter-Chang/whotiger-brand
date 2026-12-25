@@ -29,7 +29,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#network">網路</a></div>
 <h1>IP 反查網域與 PTR 紀錄查詢</h1>
-<div class="meta">網路・建立 2026-11-17・更新 2026-12-09</div>
+<div class="meta">網路・建立 2026-11-17・更新 2026-12-16</div>
 <div class="tags"><span>#network</span><span>#dns</span><span>#ptr</span><span>#reverse-dns</span><span>#powershell</span><span>#資安稽核</span></div>
 <div class="summary">手上只有 IP 時，可依序用 PTR 反查、線上 Reverse IP 資料庫、HTTPS 憑證的 SAN 找可能的網域，最後再做正向 DNS 確認；一個 IP 可能對應很多網域，<strong>沒有方法保證找齊</strong>。PTR 是設在 IP 那一邊的，所以「某網域有沒有 PTR」要先查出它的 IP 再反查。</div>
 <div class="body">
@@ -208,12 +208,14 @@ if ($back -contains $ip) { "FCrDNS 一致：$name" } else { "不一致：$name �
 <li><a href="../../../notes/network/Android-%E7%A7%81%E4%BA%BA-DNS-%E8%88%87-Tailscale-DNS-%E7%9A%84%E6%9F%A5%E8%A9%A2%E8%B7%AF%E5%BE%91/" rel="noopener">Android 私人 DNS 與 Tailscale DNS 的查詢路徑</a>：另一份 DNS 主題筆記</li>
 <li><a href="../../../notes/deploy/Railway-%E9%83%A8%E7%BD%B2-GitHub-%E8%87%AA%E5%8B%95%E9%83%A8%E7%BD%B2-Dockerfile-%E8%88%87%E8%87%AA%E8%A8%82%E7%B6%B2%E5%9F%9F/" rel="noopener">Railway 部署：GitHub 自動部署、Dockerfile 與自訂網域</a>：自訂網域的 CNAME、TXT、NameServer 與 DNSSEC 實作</li>
 <li><a href="../../../notes/network/Cloudflare-Email-Routing-%E7%94%A8%E7%B6%B2%E5%9F%9F%E8%A8%AD%E8%BD%89%E5%AF%84%E4%BF%A1%E7%AE%B1/" rel="noopener">Cloudflare Email Routing：用網域設轉寄信箱</a>：MX、SPF、DKIM 等 DNS 紀錄的實際用途</li>
+<li>登入紀錄顯示美國 IP：網站記到 Cloudflare 而非訪客：陌生 IP 其實是 Cloudflare 節點的實例</li>
 </ul>
 <h2>更新紀錄</h2>
 <ul>
 <li>2026-11-17：建立（來源：ChatGPT 對話（標題未公開）後半段）</li>
 <li>2026-12-09：相關筆記加入 Railway 部署筆記</li>
 <li>2026-12-09：相關筆記加入「Cloudflare Email Routing：用網域設轉寄信箱」</li>
+<li>2026-12-16：相關筆記加入「登入紀錄顯示美國 IP：網站記到 Cloudflare 而非訪客」</li>
 </ul>
 
 </div>

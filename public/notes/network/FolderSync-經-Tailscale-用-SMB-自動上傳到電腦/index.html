@@ -29,7 +29,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#network">網路</a></div>
 <h1>FolderSync 經 Tailscale 用 SMB 自動上傳到電腦</h1>
-<div class="meta">網路・建立 2026-11-05・更新 2026-12-09</div>
+<div class="meta">網路・建立 2026-11-05・更新 2026-12-25</div>
 <div class="tags"><span>#network</span><span>#foldersync</span><span>#smb</span><span>#tailscale</span><span>#android</span><span>#windows</span></div>
 <div class="summary">手機錄完音，FolderSync 透過 Tailscale 用 SMB（Windows 共用資料夾）把檔案單向傳到家裡電腦的 <code>C:\&lt;data-dir&gt;\&lt;sub&gt;\inbox\&lt;sub&gt;</code>，電腦的 <code>&lt;語音處理排程&gt;</code> 自動轉成逐字稿和摘要。三段要同時正常：<strong>手機的 Tailscale 在跑</strong>、<strong>電腦的 SMB 分享開著</strong>、<strong>FolderSync 有被觸發</strong>。</div>
 <div class="body">
@@ -56,9 +56,21 @@
 <td>2026-11-05</td>
 <td><a href="https://foldersync.io/docs/help/folderpairsettings/" rel="noopener">原始網址</a></td>
 </tr>
+<tr>
+<td>網頁</td>
+<td>FolderSync 官方說明：Scheduling（v2）</td>
+<td>2026-12-25</td>
+<td><a href="https://foldersync.io/docs/help/v2/scheduling/" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>FolderSync 官方說明：Connection（v2）</td>
+<td>2026-12-25</td>
+<td><a href="https://foldersync.io/docs/help/v2/connection/" rel="noopener">原始網址</a></td>
+</tr>
 </tbody>
 </table></div>
-<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
 <blockquote>
 <p>最初設定 FolderSync 的那段對話不在電腦的 Claude 對話紀錄裡（搜尋不到），這份筆記的設定值來自語音流程的 README、電腦實際設定的查詢、FolderSync 畫面截圖和官方說明。查不到的項目標「未確認」。
 圖片出處：使用者自己的手機與電腦截圖，存在<a href="../../../notes/network/%E6%89%8B%E6%A9%9F%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%A4%B1%E6%95%97%E6%8E%92%E6%9F%A5-Tailscale-%E5%9C%A8%E8%83%8C%E6%99%AF%E8%A2%AB%E5%81%9C%E6%8E%89/" rel="noopener">排查筆記</a>的資料夾，這裡直接引用。</p>
@@ -94,7 +106,7 @@
 <tr>
 <td>排程</td>
 <td>觸發來源「排程」</td>
-<td>依設定時間執行；歷史紀錄看到每天中午 12:00 有一次（排程內容未確認）</td>
+<td>依設定時間執行；歷史紀錄看到每天固定時間有一次（排程內容未確認）</td>
 </tr>
 <tr>
 <td>手動</td>
@@ -184,6 +196,11 @@
 <td>Total Commander LAN 外掛</td>
 <td>手動瀏覽分享</td>
 <td>Total Commander 的「LAN（Windows 共用）」外掛，可以在手機上手動打開 <code>\\&lt;pc&gt;\&lt;share&gt;</code>。</td>
+</tr>
+<tr>
+<td>metered connection</td>
+<td>計量連線</td>
+<td>會計算流量的網路，例如 4G／5G；Wi-Fi 也可以手動設成計量。App 可以選擇在這種網路上不傳檔。</td>
 </tr>
 <tr>
 <td><code>processed.json</code></td>
@@ -278,7 +295,7 @@ Get-NetConnectionProfile | Select-Object InterfaceAlias, NetworkCategory
 </tr>
 <tr>
 <td>遠端資料夾</td>
-<td><code>/inbox/phone/想法</code>（README 寫的設定）</td>
+<td><code>/inbox/&lt;sub&gt;</code>（README 寫的設定）</td>
 <td>和電腦收到檔案的位置一致</td>
 </tr>
 <tr>
@@ -298,7 +315,7 @@ Get-NetConnectionProfile | Select-Object InterfaceAlias, NetworkCategory
 </tr>
 <tr>
 <td>排程</td>
-<td>有排程（每天中午 12:00 有執行紀錄）</td>
+<td>有排程（每天固定時間有執行紀錄）</td>
 <td>間隔未確認</td>
 </tr>
 <tr>
@@ -325,13 +342,13 @@ Get-Content -Encoding utf8 C:\&lt;data-dir&gt;\voice-pipeline\processed.json  # 
 Get-ChildItem "C:\&lt;data-dir&gt;\&lt;sub&gt;\outbox\&lt;sub&gt;" -Recurse -File | Sort-Object LastWriteTime -Descending | Select-Object -First 5
 Get-ScheduledTask &lt;語音處理排程&gt; | Select-Object State                 # 應為 Running
 </code></pre>
-<p>〈語音處理排程〉 的規則（摘自 README）：每 15 秒檢查一次，檔案 20 秒沒變動才處理；<strong>錄音時間超過 7 天的檔案直接忽略</strong>（所以補傳要在 7 天內）；失敗 3 次移到 <code>想法\_處理失敗\</code>；檔名含「不摘要」就不送 Claude。</p>
+<p>〈語音處理排程〉 的規則（摘自 README）：每 15 秒檢查一次，檔案 20 秒沒變動才處理；<strong>錄音時間超過 7 天的檔案直接忽略</strong>（所以補傳要在 7 天內）；失敗 3 次移到 <code>&lt;sub&gt;\_處理失敗\</code>；檔名含「不摘要」就不送 Claude。</p>
 <h3>六、看 FolderSync 的歷史紀錄</h3>
 <p>FolderSync 首頁的卡片就是每次同步的紀錄：</p>
 <ul>
 <li><strong>綠色打勾</strong>：成功，「已傳送」是傳了幾個檔案。</li>
 <li><strong>紅色驚嘆號</strong>：失敗。點進去 →「錯誤」→ 看完整錯誤訊息，可以「複製到剪貼簿」。</li>
-<li><strong>紅色問號</strong>：也是失敗，但和驚嘆號不同類型（例如中午 12:00 排程那幾次，10 秒就結束）。原因待查。</li>
+<li><strong>紅色問號</strong>：同步沒有開始，通常 10 秒就結束、檢查 0 個檔。已確認的一種原因是排程不允許計量連線，見第八段；其他次要點進卡片看訊息。</li>
 </ul>
 <p>錯誤訊息最有用的是 <code>failed to connect to /100.64.0.10 (port 445) from /…</code> 這一句的<strong>來源位址</strong>，判斷方式見<a href="../../../notes/network/%E6%89%8B%E6%A9%9F%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%A4%B1%E6%95%97%E6%8E%92%E6%9F%A5-Tailscale-%E5%9C%A8%E8%83%8C%E6%99%AF%E8%A2%AB%E5%81%9C%E6%8E%89/" rel="noopener">排查筆記</a>。</p>
 <h3>七、反方向：把知識庫單向下載到手機，用 Obsidian 看（2026-12-09 建立，未實測）</h3>
@@ -372,19 +389,65 @@ Get-SmbShareAccess -Name kb-share
 <li>手機上<strong>只看不改</strong>：改了也不會傳回電腦，下次同步還可能被電腦的版本蓋掉。</li>
 </ol>
 <p><strong>前提</strong>：電腦開機、不能睡眠，手機的 Tailscale 在跑（見上面第四段）。行動網路也能用，之後每次只下載有變動的檔。</p>
+<h3>八、手動成功、排程失敗：不允許計量連線（2026-12-25）</h3>
+<p>症狀：「知識庫 &gt; SD CARD」每天固定時間的排程都是紅色問號，10 秒結束、檢查 0 個檔；同一天手動按同步卻成功。</p>
+<p><em>（截圖未公開：排程失敗的詳細畫面）</em></p>
+<p><em>圖說：</em> 點進紅色卡片看到的原因：<code>Sync not started - metered connection not allowed</code>（沒有開始同步，不允許計量連線）。觸發來源是「排程」，當時手機狀態列是 5G、沒有 Wi-Fi 圖示。</p>
+<p><strong>原因</strong>：連線條件設在<strong>排程</strong>上，不在 folderpair 上。排程時間到了會先檢查網路，5G 屬於計量連線而排程不允許，所以還沒連到電腦就停了。手動同步不是由這個排程觸發，用的是另一套預設連線設定，所以會過（官方說預設連線設定用於手動同步；手動是否略過檢查，官方沒寫，這裡是由結果推論）。</p>
+<p><strong>修法</strong>：打開這個 folderpair 的排程 →「連線」（Connection）區：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>官方英文名稱</th>
+<th>作用</th>
+<th>建議</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Use cellular network connection</td>
+<td>允許用行動網路同步</td>
+<td>開</td>
+</tr>
+<tr>
+<td>Sync on metering connection</td>
+<td>允許在計量連線上同步</td>
+<td>開</td>
+</tr>
+<tr>
+<td>Require VPN</td>
+<td>VPN 有連上才同步</td>
+<td>可開，Tailscale 沒跑時不會白試</td>
+</tr>
+<tr>
+<td>Sync when roaming</td>
+<td>漫遊時同步</td>
+<td>關</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>手機上的中文名稱未確認，以畫面為準。</li>
+<li>不想用行動流量就不要開，改把排程時間排在會連 Wi-Fi 的時段。</li>
+<li>如果<strong>連著 Wi-Fi 也出現同樣訊息</strong>，檢查那個 Wi-Fi 在 Android 裡是不是被設成「計量付費」。</li>
+<li>11/5 記錄的「SD CARD &gt; SMB2」排程也是紅色問號、10 秒結束，症狀相同，很可能是同一個原因（未確認，要點進那張卡片看訊息）。</li>
+</ul>
 <h2>心得與注意事項</h2>
 <ul>
+<li>
+<p><strong>手動能傳、排程不能傳，先看排程自己的連線條件</strong>：兩者走的設定不同，手動成功只證明帳號、路徑、Tailscale 都正常。先點進失敗卡片看訊息，再決定要查哪一段。</p>
+</li>
 <li>
 <p><strong>篩選要在第一次同步前設好</strong>：2026-12-09 第一次同步沒設篩選，<code>.git</code> 也被下載，共 5,566 個檔、46.5 MB、27 分鐘（約 29 KB/s），其中 5,253 個是 <code>.git</code>。同步途中電腦剛好 commit，<code>.git/logs/refs/heads/main</code> 正在被改寫，那一個檔傳輸失敗，整次同步顯示「失敗」。分享是唯讀，電腦上的 repo 不受影響；補上篩選後，手機上已經下載的 <code>.git</code> 要自己刪（同步刪除關著，FolderSync 不會幫你刪）。</p>
 </li>
 <li>
-<p><strong>自動上傳失敗時不會主動通知</strong>，只會在 FolderSync 歷史裡留紅色卡片。這次歷史紀錄裡，10/26 起中午 12:00 的排程多次失敗（問號），11/5 清晨又逾時失敗（驚嘆號），直到發現錄音沒有逐字稿才察覺。可以每隔幾天看一次歷史紀錄，或開「失敗時重試」降低漏傳。</p>
+<p><strong>自動上傳失敗時不會主動通知</strong>，只會在 FolderSync 歷史裡留紅色卡片。這次歷史紀錄裡，10/26 起排程多次失敗（問號），11/5 清晨又逾時失敗（驚嘆號），直到發現錄音沒有逐字稿才察覺。可以每隔幾天看一次歷史紀錄，或開「失敗時重試」降低漏傳。</p>
 </li>
 <li>
 <p>手動按「即時同步」常常會成功，因為使用者正在用手機，Tailscale 也是醒著的；這會讓人誤以為設定沒問題。<strong>要看無人操作時（清晨、口袋裡）的排程結果才準。</strong></p>
 </li>
 <li>
-<p>補傳的錄音會依<strong>檔名裡的錄音時間</strong>歸到正確日期資料夾（例如 11/5 21:00 才補傳的 05:06 錄音，放在 <code>1105\0506</code>）。</p>
+<p>補傳的錄音會依<strong>檔名裡的錄音時間</strong>歸到正確日期資料夾（例如晚上才補傳的清晨錄音，仍放在清晨那個時間的資料夾）。</p>
 </li>
 <li>
 <p>FolderSync 官方說明提到：即時同步偵測的是手機本機的變動，在外接 SD 卡或 <code>Android/data</code> 底下的資料夾可能偵測不到。folderpair 名稱雖然叫「SD CARD」，Android 手機 沒有外接 SD 卡插槽，指的應該是內部儲存空間（AI 推測，未確認）。</p>
@@ -407,6 +470,7 @@ Get-SmbShareAccess -Name kb-share
 <li>2026-11-05：建立（來源：語音流程 README、電腦 SMB 與防火牆設定查詢、FolderSync 截圖、FolderSync 官方說明、Claude Code 對話 11/05 段落）</li>
 <li>2026-12-09：加「七、反方向：把知識庫單向下載到手機，用 Obsidian 看」（AI 對話（標題未公開）；FolderSync 官方說明 Folderpair settings 與 Filters 舊版頁面）</li>
 <li>2026-12-09：第七段補實際設定經驗（舊帳戶綁 〈share〉、手動新增帳戶、重設 〈smb-user〉 密碼、第一次沒設篩選連 .git 一起下載）</li>
+<li>2026-12-25：加「八、手動成功、排程失敗：不允許計量連線」，更新紅色問號的說明（Claude Code 對話；FolderSync 官方說明 v2 Scheduling、Connection）</li>
 </ul>
 
 </div>
