@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>短文｜WhoTiger</title>
+<meta name="description" content="WhoTiger 的短文：實作與除錯的過程。">
+<link rel="canonical" href="https://www.whotiger.com/articles/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="短文｜WhoTiger">
+<meta property="og:description" content="WhoTiger 的短文：實作與除錯的過程。">
+<meta property="og:url" content="https://www.whotiger.com/articles/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../index.html#feature">本期主題</a>
+<a href="../articles/" aria-current="page">短文</a>
+<a href="../index.html#latest">最新筆記</a>
+<a href="../notes/">全部筆記</a>
+<a href="../index.html#follow">追蹤</a>
+<a href="../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<section class="last">
+<div class="crumb"><a href="../index.html">首頁</a>・短文</div>
+<h1 class="page-title">短文</h1>
+<p class="lead">共 10 篇，最新的在前。從筆記和實作裡挑出來，重新寫成好讀的版本。</p>
+<div class="grid">
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2026-12-13</div><h3><a href="../articles/gas-gemini-form-classify/">表單一送出就自動分類、寄確認信：用 Google Apps Script 串 Gemini</a></h3><p>不用架伺服器，用 Google 表單、試算表加一小段 Apps Script，讓報名資料自動請 AI 分類、寫回同一列、寄確認信。附實測結果，以及 AI 出錯時流程怎麼不卡住。</p></article>
+<article class="card" data-cat="security"><div class="m">安全把關・2026-12-13</div><h3><a href="../articles/localhost-server-host-check/">本機服務只綁 127.0.0.1，網頁還是打得進來</a></h3><p>自己寫的本機小工具沒有帳號密碼，只綁本機就安全了嗎？你打開的任何網頁，都能叫瀏覽器對它送請求。記錄我怎麼確認這個缺口、用兩個檢查補起來，以及上線時的坑。</p></article>
+<article class="card" data-cat="security"><div class="m">安全把關・2026-12-13</div><h3><a href="../articles/deidentify-notes-before-publishing/">把私人筆記公開之前：我怎麼做去識別化</a></h3><p>我把自己的學習筆記做成公開版放上 GitHub，但原本的筆記裡有路徑、裝置名稱、家裡網路的設定。記錄我怎麼用「單向匯出」做出公開版：預設不公開、替換加掃描兩道關，以及第一輪漏掉的東西。</p></article>
+<article class="card" data-cat="integration"><div class="m">系統串接・2026-12-13</div><h3><a href="../articles/line-push-notification/">LINE 通知回 200，不代表對方收到了</a></h3><p>用 LINE Messaging API 讓自己的程式傳通知：需要哪三樣東西、為什麼 API 回成功卻可能沒收到、每月則數怎麼算，以及我把所有通知收成一個發送入口的做法。</p></article>
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2026-12-13</div><h3><a href="../articles/n8n-ai-workflow-debug/">AI 寫的 n8n 流程檔，匯入後壞了四個地方</a></h3><p>JSON 格式正確、看起來也合理，實際匯入 n8n 卻收不到請求、回 500、欄位是空的。記錄我第一次上手 n8n 時，和 AI 一起把流程修到跑通的過程。</p></article>
+<article class="card" data-cat="security"><div class="m">安全把關・2026-12-11</div><h3><a href="../articles/ai-skill-static-review/">安裝別人寫的 AI skill 之前，我會先檢查這 8 件事</a></h3><p>AI 的 skill 和 plugin 不只是程式，連說明文字都可能藏著讓 AI 照做的指令。整理我安裝前做的靜態檢查：先看會自動執行的東西，再讀說明檔、掃隱藏字元、比對內附套件。</p></article>
+<article class="card" data-cat="data"><div class="m">資料處理・2026-12-10</div><h3><a href="../articles/sqlite-idempotent-load/">同一批資料跑兩次，不能多出兩倍：用 SQLite 做可以重跑的資料載入</a></h3><p>我的資料清洗工具只在單次處理裡去除重複，同一批資料再進來一次就會重複。記錄我怎麼用 SQLite 的主鍵讓重跑變安全，以及用「植入壞資料」的測試抓出兩個檢查寫錯的地方。</p></article>
+<article class="card" data-cat="data"><div class="m">資料處理・2026-12-09</div><h3><a href="../articles/pandas-3-missing-values/">程式沒當掉，結果卻錯了：pandas 3 讓我的資料檢查默默失效</a></h3><p>我的檔案自動化工具有 2 個測試失敗，查下去發現是 pandas 升到 3 版後，缺少的資料不再是 None，原本的檢查就抓不到了。記錄我怎麼找到原因、怎麼修。</p></article>
+<article class="card" data-cat="integration"><div class="m">系統串接・2026-12-09</div><h3><a href="../articles/ecpay-webhook-utf8-checkmac/">付款成功了，訂單卻一直卡住：綠界通知的中文被讀成亂碼</a></h3><p>串接綠界測試環境時，付款都完成了，訂單狀態卻停在處理中。查到最後，是付款通知裡的中文被框架用錯編碼讀成亂碼，驗證碼才對不上。記錄我怎麼一步步縮小範圍、怎麼修。</p></article>
+<article class="card" data-cat="integration"><div class="m">系統串接・2026-03-30</div><h3><a href="../articles/api-integration-checklist/">做 API 串接之前，我會先確認的五件事</a></h3><p>demo 跑得動只是開始。這是我動手寫程式前會先問清楚的五件事，每一件都附上我在串接綠界測試環境的 demo 裡實際怎麼做、還缺什麼。</p></article>
+</div>
+</section>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

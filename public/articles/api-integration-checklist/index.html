@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>做 API 串接之前，我會先確認的五件事｜WhoTiger</title>
+<meta name="description" content="demo 跑得動只是開始。這是我動手寫程式前會先問清楚的五件事，每一件都附上我在串接綠界測試環境的 demo 裡實際怎麼做、還缺什麼。">
+<link rel="canonical" href="https://www.whotiger.com/articles/api-integration-checklist/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="做 API 串接之前，我會先確認的五件事｜WhoTiger">
+<meta property="og:description" content="demo 跑得動只是開始。這是我動手寫程式前會先問清楚的五件事，每一件都附上我在串接綠界測試環境的 demo 裡實際怎麼做、還缺什麼。">
+<meta property="og:url" content="https://www.whotiger.com/articles/api-integration-checklist/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>做 API 串接之前，我會先確認的五件事</h1>
+<div class="meta">系統串接・2026-03-30</div>
+<div class="tags"><span>#api</span><span>#integration</span><span>#delivery</span></div>
+<div class="body">
+<p>API 串接最常見的狀況是：demo 的時候一切順利，一上線就出問題。所以我在寫程式之前，會先把下面五件事問清楚。每一件後面附上我的 <a href="https://api-integration-workflow-demo.whotiger.com/" rel="noopener">API 串接流程示範</a>（串接綠界 ECPay 測試環境）實際怎麼做。</p>
+<h2>1. 雙方要傳的資料格式定了沒？</h2>
+<p>對方會送哪些欄位、我要回什麼，先確定下來。格式一直變，程式就得一直改。</p>
+<p><strong>demo 裡：</strong>綠界付款通知會帶一個簽章欄位 CheckMacValue，驗證通過我才處理，回 <code>1|OK</code>；驗證不過就回 400，並記下雙方算出的值。這個「格式」連編碼都算在內，我就在這裡踩過一次：<a href="../../articles/ecpay-webhook-utf8-checkmac/" rel="noopener">付款成功了，訂單卻一直卡住</a>。</p>
+<h2>2. 欄位怎麼對應、缺資料怎麼辦？</h2>
+<p>對方叫 <code>customer_name</code>，我們的系統叫別的名字，要先對好。遇到空值或格式錯誤的資料，也要先決定是直接擋下，還是先收下再標記。</p>
+<p><strong>demo 裡：</strong>收到的訂單先檢查必填欄位、Email 格式、金額要大於 0、幣別只收新台幣，不合格直接擋下，通過了才轉成內部的欄位名稱。</p>
+<h2>3. 對方沒回應或重複通知時怎麼辦？</h2>
+<p>要等多久才算失敗、要不要重試、哪些事情要留下紀錄。像付款結果的通知，對方可能送兩次，系統不能因此把同一筆訂單處理兩遍。</p>
+<p><strong>demo 裡：</strong>通知團隊的訊息最多等 10 秒；失敗會把原因記在訂單上，對方重送付款通知時再試一次，已經送成功的就不再送。</p>
+<p><strong>還缺的：</strong>目前只保存每筆訂單的最新狀態，沒有逐筆保留事件歷史；兩則通知同時抵達的情況也沒有處理。正式上線前這兩項要補。資料重跑的問題我另外寫了一篇：<a href="../../articles/sqlite-idempotent-load/" rel="noopener">同一批資料跑兩次，不能多出兩倍</a>。</p>
+<h2>4. 展示版和正式版差在哪？</h2>
+<p>測試環境的金鑰、網址、資料量都和正式環境不同，上線前哪些地方一定要換，要先列出來。</p>
+<p><strong>demo 裡：</strong>金鑰、付款網址、通知網址都從環境變數讀，預設值指向測試環境。</p>
+<h2>5. 交出去之後，別人接得下去嗎？</h2>
+<p>設定放在哪裡、出錯時去哪裡看紀錄、怎麼重新執行，都要寫進說明文件。</p>
+<p><strong>demo 裡：</strong>要填哪些設定列在 <code>.env.example</code>。這是展示用的版本，正式交付時我會再補上操作與排錯說明。</p>
+
+</div>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

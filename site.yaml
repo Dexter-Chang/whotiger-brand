@@ -1,7 +1,9 @@
 # WhoTiger 品牌頁的手動內容。筆記清單由 build.py 從 tiger-notes-public 自動產生，不用改這裡。
+# 短文原稿在 content/articles/，代號就是檔名（不含 .md）。
 
 site:
   name: WhoTiger
+  url: https://www.whotiger.com
   tagline: 小虎的 AI 與自動化學習手記
   description: WhoTiger：小虎（Dexter Chang）的 AI 與自動化學習手記，記錄邊學邊做的過程與踩過的坑。
   footer: © 2026 WhoTiger・小虎 Dexter Chang
@@ -12,27 +14,24 @@ latest_count: 6
 # 筆記原始檔位置（文章頁底部「在 GitHub 看原始檔」用）
 notes_repo: https://github.com/Dexter-Chang/tiger-notes-public
 
-# 本期主題：手動挑一篇，連到作品網站上改寫過的短文
-feature:
-  kicker: 本期主題・AI 自動化
-  title: 表單一送出就自動分類、寄確認信：用 Google Apps Script 串 Gemini
-  summary: 不用架伺服器，用 Google 表單、試算表加一小段 Apps Script，讓報名資料自動請 AI 分類、寫回同一列、寄確認信。附實測結果，以及 AI 出錯時流程怎麼不卡住。
-  url: https://dexter.whotiger.com/notes/gas-gemini-form-classify/
+# 本期主題：填一篇短文的代號，標題、摘要、分類會自動帶出
+feature: gas-gemini-form-classify   # 表單一送出就自動分類、寄確認信：用 Google Apps Script 串 Gemini
 
-# 精選短文：作品網站 dexter.whotiger.com/notes/ 上改寫過的文章
+# 精選短文：想推的幾篇，依這裡的順序顯示；其他短文在「看全部短文」
 picks_title: 精選短文
-picks_note: 從筆記裡挑出來、重新改寫成短文的版本，放在我的作品網站。
-picks_url: https://dexter.whotiger.com/notes/
+picks_note: 從筆記和實作裡挑出來，重新寫成好讀的版本。
 picks:
-  - {cat: AI 自動化, date: 2026-12-13, title: "AI 寫的 n8n 流程檔，匯入後壞了四個地方", url: "https://dexter.whotiger.com/notes/n8n-ai-workflow-debug/"}
-  - {cat: 安全把關, date: 2026-12-13, title: "把私人筆記公開之前：我怎麼做去識別化", url: "https://dexter.whotiger.com/notes/deidentify-notes-before-publishing/"}
-  - {cat: 安全把關, date: 2026-12-13, title: "本機服務只綁 127.0.0.1，網頁還是打得進來", url: "https://dexter.whotiger.com/notes/localhost-server-host-check/"}
-  - {cat: 系統串接, date: 2026-12-13, title: "LINE 通知回 200，不代表對方收到了", url: "https://dexter.whotiger.com/notes/line-push-notification/"}
-  - {cat: 安全把關, date: 2026-12-11, title: "安裝別人寫的 AI skill 之前，我會先檢查這 8 件事", url: "https://dexter.whotiger.com/notes/ai-skill-static-review/"}
-  - {cat: 資料處理, date: 2026-12-10, title: "同一批資料跑兩次，不能多出兩倍：用 SQLite 做可以重跑的資料載入", url: "https://dexter.whotiger.com/notes/sqlite-idempotent-load/"}
-  - {cat: 系統串接, date: 2026-12-09, title: "付款成功了，訂單卻一直卡住：綠界通知的中文被讀成亂碼", url: "https://dexter.whotiger.com/notes/ecpay-webhook-utf8-checkmac/"}
-  - {cat: 資料處理, date: 2026-12-09, title: "程式沒當掉，結果卻錯了：pandas 3 讓我的資料檢查默默失效", url: "https://dexter.whotiger.com/notes/pandas-3-missing-values/"}
-  - {cat: 系統串接, date: 2026-03-30, title: "做 API 串接之前，我會先確認的五件事", url: "https://dexter.whotiger.com/notes/api-integration-checklist/"}
+  - n8n-ai-workflow-debug         # AI 寫的 n8n 流程檔，匯入後壞了四個地方
+  - ecpay-webhook-utf8-checkmac   # 付款成功了，訂單卻一直卡住：綠界通知的中文被讀成亂碼
+  - pandas-3-missing-values       # 程式沒當掉，結果卻錯了：pandas 3 讓我的資料檢查默默失效
+  - ai-skill-static-review        # 安裝別人寫的 AI skill 之前，我會先檢查這 8 件事
+
+# 短文分類的顯示名稱（左邊是短文開頭欄位的 category）
+article_categories:
+  ai: AI 自動化
+  integration: 系統串接
+  data: 資料處理
+  security: 安全把關
 
 social:
   - {kind: YouTube, name: WhoTiger 小虎, handle: "@WhoTiger", url: "https://www.youtube.com/@WhoTiger"}

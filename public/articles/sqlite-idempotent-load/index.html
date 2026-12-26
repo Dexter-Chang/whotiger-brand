@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>同一批資料跑兩次，不能多出兩倍：用 SQLite 做可以重跑的資料載入｜WhoTiger</title>
+<meta name="description" content="我的資料清洗工具只在單次處理裡去除重複，同一批資料再進來一次就會重複。記錄我怎麼用 SQLite 的主鍵讓重跑變安全，以及用「植入壞資料」的測試抓出兩個檢查寫錯的地方。">
+<link rel="canonical" href="https://www.whotiger.com/articles/sqlite-idempotent-load/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="同一批資料跑兩次，不能多出兩倍：用 SQLite 做可以重跑的資料載入｜WhoTiger">
+<meta property="og:description" content="我的資料清洗工具只在單次處理裡去除重複，同一批資料再進來一次就會重複。記錄我怎麼用 SQLite 的主鍵讓重跑變安全，以及用「植入壞資料」的測試抓出兩個檢查寫錯的地方。">
+<meta property="og:url" content="https://www.whotiger.com/articles/sqlite-idempotent-load/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>同一批資料跑兩次，不能多出兩倍：用 SQLite 做可以重跑的資料載入</h1>
+<div class="meta">資料處理・2026-12-10</div>
+<div class="tags"><span>#python</span><span>#sqlite</span><span>#data-quality</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>同一批檔案處理第二次，資料就重複了。</li>
+<li><strong>原因：</strong>去重只看這一次進來的資料，沒有留存之前收過什麼。</li>
+<li><strong>修法：</strong>用 SQLite 存起來，email 當主鍵，新增、更新、不動三種情況分開處理。</li>
+<li><strong>結果：</strong>同一批資料第二次載入是「新增 0、更新 0、不變 3」。</li>
+</ul>
+</blockquote>
+<p>我的<a href="https://python-file-web-automation-demo.whotiger.com/" rel="noopener">檔案自動化工具</a>會把格式雜亂的 Excel、CSV 整理乾淨，裡面有一步是去除重複的客戶資料。</p>
+<p>後來我發現一個問題：去重只看「這一次」進來的資料。同一批檔案如果再處理一次，前一次的結果不會被拿來比對，資料就重複了。實務上檔案被重送、排程重跑都很常見，所以這件事一定要處理。</p>
+<h2>需要一個會留存資料、有唯一鍵的地方</h2>
+<p>要讓重跑安全，得先有地方記住「之前已經收過哪些資料」。我用 Python 內建的 SQLite：單一檔案，不用另外架資料庫主機。</p>
+<p>做法是：</p>
+<ul>
+<li><strong>用 email 當主鍵。</strong>它是資料本身就有、能唯一認出一位客戶的欄位。</li>
+<li><strong>每一列先查一次。</strong>沒有就新增；有而且內容一樣，就完全不動；有但內容不同，才更新。</li>
+<li><strong>整批包成一個交易。</strong>任何一列出錯，整批都不寫，不會留下只寫了一半的資料。</li>
+<li><strong>每次載入記一筆紀錄。</strong>讀了幾筆、新增幾筆、更新幾筆、沒變幾筆，都留下來。</li>
+</ul>
+<p>這樣一來，同一批資料第二次載入的結果是「新增 0、更新 0、不變 3」，資料表的筆數完全不變。這種「做幾次結果都一樣」的性質，叫做冪等（idempotent）。</p>
+<h2>用 SQL 檢查結果：回傳有問題的列</h2>
+<p>我把資料檢查寫成一段一段的 SQL，每一段都<strong>回傳違規的列，零列就代表通過</strong>。好處是通過和失敗的標準一致，而且失敗時直接看得到是哪幾列。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>檢查</th>
+<th>找什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>email 重複</td>
+<td>同一個 email 只差大小寫</td>
+</tr>
+<tr>
+<td>必填欄位</td>
+<td>姓名、email 是空的</td>
+</tr>
+<tr>
+<td>電話格式</td>
+<td>電話還留著符號</td>
+</tr>
+<tr>
+<td>日期</td>
+<td>格式不對或根本不存在的日期</td>
+</tr>
+<tr>
+<td>帳目對帳</td>
+<td>某次載入說「新增 N 筆」，實際建立的列數不是 N</td>
+</tr>
+<tr>
+<td>金額離群值</td>
+<td>金額遠高於其他人，只提醒人工看，不算錯誤</td>
+</tr>
+</tbody>
+</table></div>
+<p>另外在 Python 裡再做一次對帳：讀進來的筆數，要等於「保留」加「重複移除」加「無效」。</p>
+<h2>測試要故意放壞資料進去</h2>
+<p>只測「乾淨資料能通過」是不夠的，因為一個永遠回傳零列的檢查也會通過。</p>
+<p>所以我在測試裡直接塞進已知的壞資料：大小寫不同的重複 email、帶符號的電話、2 月 30 日、空白姓名，然後確認<strong>每一項檢查都抓得到，而且抓到的就是那一列</strong>。這樣寫測試，實際揪出了兩個檢查寫錯的地方。</p>
+<h3>錯誤一：SQLite 不覺得 2 月 30 日有問題</h3>
+<p>我原本以為 <code>date()</code> 遇到不存在的日期會回傳 NULL。實際在本機測試（SQLite 3.49.1），<code>date('2026-02-30')</code> 回傳的是 <code>2026-03-02</code>，它自己往後推了兩天。只有月份寫 13 這種完全不合格式的才會回 NULL。</p>
+<p>改法是「往返比對」：把日期丟進 <code>date()</code> 再拿出來，和原本的字串不一樣，就算有問題。官方文件沒有寫到這個行為，所以這是我實測的結果，換版本時要再測一次。</p>
+<h3>錯誤二：小表裡「超過平均 3 倍」永遠不會發生</h3>
+<p>如果平均值包含這一列自己，3 筆資料裡任何一筆最多只能是平均的 3 倍，不可能「超過」。所以這個檢查在小表裡永遠不會觸發。</p>
+<p>改成跟「<strong>其他列</strong>的平均」比，就正常了。</p>
+<h2>我學到的事</h2>
+<ul>
+<li><strong>單次去重不等於重跑安全。</strong>要有一個會留存資料的地方，加上唯一鍵。</li>
+<li><strong>檢查要能證明自己抓得到問題。</strong>植入壞資料的測試，比只測乾淨資料可靠得多。</li>
+<li><strong>負數金額不一定是錯誤。</strong>我的清洗規則刻意把會計寫法的 <code>(1,200.75)</code> 解析成負數，代表退款，所以不能把「金額小於 0」當成違規。檢查要對照清洗規則來寫。</li>
+<li>這一層目前只在命令列和測試裡使用，線上的網頁版 demo 沒有接資料庫，資料只放在記憶體裡。</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 寫的 n8n 流程檔，匯入後壞了四個地方｜WhoTiger</title>
+<meta name="description" content="JSON 格式正確、看起來也合理，實際匯入 n8n 卻收不到請求、回 500、欄位是空的。記錄我第一次上手 n8n 時，和 AI 一起把流程修到跑通的過程。">
+<link rel="canonical" href="https://www.whotiger.com/articles/n8n-ai-workflow-debug/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="AI 寫的 n8n 流程檔，匯入後壞了四個地方｜WhoTiger">
+<meta property="og:description" content="JSON 格式正確、看起來也合理，實際匯入 n8n 卻收不到請求、回 500、欄位是空的。記錄我第一次上手 n8n 時，和 AI 一起把流程修到跑通的過程。">
+<meta property="og:url" content="https://www.whotiger.com/articles/n8n-ai-workflow-debug/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>AI 寫的 n8n 流程檔，匯入後壞了四個地方</h1>
+<div class="meta">AI 自動化・2026-12-13</div>
+<div class="tags"><span>#n8n</span><span>#automation</span><span>#debugging</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>之前請 AI 寫的 n8n 流程檔，匯入後不能用。</li>
+<li><strong>原因：</strong>網址設定被換掉、回覆模式衝突、參數用了舊版格式、表達式寫錯。</li>
+<li><strong>修法：</strong>逐一修正，再實際送資料驗證。</li>
+<li><strong>結果：</strong>測試網址、正式網址都回 200，再從 Python API 串到 n8n 跑通整條流程。</li>
+</ul>
+</blockquote>
+<p>n8n 是流程自動化工具，在畫面上把一個個節點連起來。我的 <a href="https://github.com/Dexter-Chang/omniflow-business-sync-demo" rel="noopener">OmniFlow 業務資料同步 demo</a> 裡有一個流程檔：收到工單、補上欄位、回覆結果。它是之前請 AI 寫的，一直沒有真的匯入過。這次我第一次上手 n8n，用 Docker 在本機跑 3.4.4 版，和 AI 一起把它測出來。</p>
+<h2>壞掉的四個地方</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>看到的現象</th>
+<th>原因</th>
+<th>修法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>送到指定網址一直 404</td>
+<td>識別碼和網址路徑寫成同一個字串，匯入時兩個都被 n8n 換掉</td>
+<td>識別碼改成隨機的唯一值，和路徑分開</td>
+</tr>
+<tr>
+<td>回 500</td>
+<td>流程裡有「回覆」節點，起點卻設定成「最後一個節點跑完就回覆」</td>
+<td>改成由回覆節點回覆</td>
+</tr>
+<tr>
+<td>欄位是空的</td>
+<td>節點標新版號，參數卻是舊版寫法，看不懂的整段被丟掉</td>
+<td>改成新版格式</td>
+</tr>
+<tr>
+<td>回覆裡取不到值</td>
+<td>沒有用 <code>{{ }}</code> 包起來，而且資料路徑少一層</td>
+<td>改成正確的表達式</td>
+</tr>
+</tbody>
+</table></div>
+<p>其中第三項最麻煩：<strong>n8n 不會報錯</strong>，只是欄位默默不見。</p>
+<h2>接著加上分流</h2>
+<p>原本判斷都寫在 Python。我們改成：Python 那邊判斷「這是什麼工單」（測試時用模擬的 AI 分類），n8n 決定「交給誰、多久內處理」。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>順序</th>
+<th>條件</th>
+<th>交給</th>
+<th>處理時限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>優先度是 high 或 urgent</td>
+<td>二線支援</td>
+<td>4 小時</td>
+</tr>
+<tr>
+<td>2</td>
+<td>分類是帳務</td>
+<td>財務</td>
+<td>24 小時</td>
+</tr>
+<tr>
+<td>3</td>
+<td>分類是技術</td>
+<td>技術團隊</td>
+<td>12 小時</td>
+</tr>
+<tr>
+<td>其他</td>
+<td>都不符合</td>
+<td>一般支援</td>
+<td>48 小時</td>
+</tr>
+</tbody>
+</table></div>
+<p>由上往下比，第一個符合的就停。所以<strong>規則順序就是商業規則</strong>：帳務急件要給財務還是二線支援，看哪一條排在前面，這應該由業務端決定。放在 n8n 上，非工程師也能在畫面上調整。</p>
+<h2>我自己踩到的坑</h2>
+<p>「技術」這條分支是我在介面上加的。結果路線走對了、狀態也是 200，回覆卻少了工單編號和另外三個欄位。</p>
+<p>原因是新節點沒有打開「保留其他輸入欄位」（Include Other Input Fields），所以它只輸出我新設的三個欄位，後面讀不到的就直接省略。</p>
+<h2>我學到的事</h2>
+<ul>
+<li><strong>AI 寫的流程檔，要實際匯入跑過才算數。</strong>格式正確不代表工具讀得懂。</li>
+<li><strong>看畫面上顯示的網址，不要只相信檔案寫的。</strong></li>
+<li><strong>驗收要檢查回覆的欄位齊不齊</strong>，不能只看有沒有成功。</li>
+<li><strong>從介面建好再匯出，比手寫 JSON 可靠。</strong>介面一定用目前的版本格式。</li>
+</ul>
+<p>限制：這是本機的展示流程，沒有接真正的 Slack 或試算表。修好的流程檔在上面的 GitHub repo。</p>
+
+</div>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

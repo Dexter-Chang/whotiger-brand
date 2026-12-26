@@ -8,15 +8,16 @@
 
 WhoTiger 品牌頁（www.whotiger.com）。雜誌編輯風格，純 HTML/CSS 靜態網站。
 
-筆記內容來自公開的 [tiger-notes-public](https://github.com/Dexter-Chang/tiger-notes-public)，由 `build.py` 自動產生，不用手動複製。
+筆記內容來自公開的 [tiger-notes-public](https://github.com/Dexter-Chang/tiger-notes-public)，由 `build.py` 自動產生，不用手動複製。短文是另外改寫過的文章，原稿就在本 repo 的 `content/articles/`。
 
 ## 檔案
 
 | 檔案 | 用途 |
 | --- | --- |
-| `site.yaml` | 手動內容：刊頭、本期主題、精選短文、社群帳號、關於作者、分類名稱 |
+| `site.yaml` | 手動內容：刊頭、本期主題與精選短文（填代號）、社群帳號、關於作者、分類名稱 |
+| `content/articles/*.md` | 短文原稿，檔名就是代號 |
 | `static/style.css` | 版面樣式 |
-| `build.py` | 產生器：讀筆記 Markdown，產生首頁、筆記列表和每篇文章頁 |
+| `build.py` | 產生器：讀筆記 Markdown，和短文，產生首頁、列表和每篇文章頁 |
 | `public/` | 產生出來的網站（Railway 部署這個資料夾） |
 | `requirements.txt` | Python 套件（固定版本） |
 | `railpack.json`、`Staticfile` | 告訴 Railway 這是靜態網站、要放 `public/` |
@@ -32,7 +33,32 @@ Railway 對專案成員以外的帳號推的 commit 要人工核准，所以 wor
 
 想馬上更新：到這個 repo 的 Actions 頁，選「更新筆記」，按 Run workflow。
 
-`build.py`、`site.yaml`、`static/`、`requirements.txt` 有改動並 push 到 `main` 之後，也會自動重新產生一次。
+`build.py`、`site.yaml`、`static/`、`content/`、`requirements.txt` 有改動並 push 到 `main` 之後，也會自動重新產生一次。
+
+## 短文
+
+在 `content/articles/` 新增 `<代號>.md`，網址就是 `/articles/<代號>/`：
+
+```markdown
+---
+title: 標題
+summary: 簡短介紹（列表、本期主題和分享預覽都用這段）
+date: 2026-12-27
+category: ai
+draft: true
+tags:
+  - python
+---
+
+內文……
+```
+
+- 代號只能用小寫英文、數字和 `-`。**發布後不要改**，否則舊網址會失效。
+- `category` 要在 `site.yaml` 的 `article_categories` 裡：`ai`、`integration`、`data`、`security`。
+- `draft: true` 不發布；確定要發布時刪掉這行。
+- 連到另一篇短文時寫 `[文字](另一篇代號.md)`，產生時會換成網址。目前不支援放本機圖片。
+- 換本期主題或精選：改 `site.yaml` 的 `feature` 或 `picks`，後面用註解寫中文標題。被換下來的短文網址不變，不需要轉址。
+- 代號、分類、連結或必填欄位有錯時，`build.py` 會停止並說明原因，不會清掉原本的 `public/`。
 
 ## 在自己電腦產生
 
@@ -50,7 +76,8 @@ python build.py --notes _notes --out public
 - `--out` 指定的資料夾會先被整個刪除，不要指到放有其他檔案的地方。
 - 排程會直接 commit 到 `main`，動手前和 push 前先 `git pull`。
 - 產生結果不能含建置時間或其他每次都不同的內容，否則排程每天都會多一個 commit。
-- 首頁「本期主題」的文字在 `site.yaml`，配圖是 `build.py` 裡的 `FEATURE_SVG`，換主題時兩邊一起改。
+- 首頁「最新筆記」依更新日期排列，「全部筆記」頁依建立日期排列。
+- 本期主題的配圖在 `build.py` 的 `FEATURE_ART`（依短文代號），沒有專屬圖的短文會用通用圖 `DEFAULT_ART`。
 - tiger-notes-public 新增分類資料夾時，到 `site.yaml` 的 `categories` 補顯示名稱（沒補會直接顯示資料夾名稱）。
 - 筆記 Markdown 開頭要有 `---` 欄位區塊，否則會略過；略過的檔案、壞掉的連結與圖片會在產生結束時印出「注意：」。
 - 筆記轉出的 HTML 會用 `nh3` 過濾，只保留 `ALLOWED_TAGS` 與 `ALLOWED_ATTRS` 列出的內容。

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """WhoTiger 品牌頁產生器。
 
-從 tiger-notes-public 的 Markdown 產生：
+從 tiger-notes-public 的筆記和本 repo 的 content/articles/（短文）產生：
   public/index.html                       首頁（最新筆記自動列出）
+  public/articles/index.html              全部短文列表
+  public/articles/<代號>/index.html        每篇短文的文章頁（代號就是檔名）
   public/notes/index.html                 全部筆記列表（可按分類切換）
   public/notes/<分類>/<檔名>/index.html    每篇筆記的文章頁
   public/assets/...                       筆記用到的圖片
@@ -26,6 +28,7 @@ import yaml
 from markdown_it import MarkdownIt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ARTICLES_DIR = os.path.join(HERE, "content", "articles")
 esc = html.escape
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
@@ -51,6 +54,7 @@ class Site:
         self.explicit = explicit_index
         self.cats = cfg.get("categories", {})
         self.notes = []
+        self.articles = []
         self.by_src = {}
         self.problems = []
         self.md = MarkdownIt("commonmark", {"html": True}).enable("table").enable("strikethrough")
@@ -76,6 +80,7 @@ class Site:
                     "src": src,
                     "rel_src": os.path.relpath(src, self.notes_dir).replace(os.sep, "/"),
                     "cat": cat,
+                    "cat_label": self.cats.get(cat, cat),
                     "stem": stem,
                     "url": f"notes/{cat}/{stem}/",
                     "title": str(fm.get("title") or stem),
@@ -89,6 +94,56 @@ class Site:
                 self.by_src[os.path.normpath(src)] = note
         # 最新的在前：建立日期，其次更新日期，最後標題
         self.notes.sort(key=lambda n: (n["created"], n["updated"], n["title"]), reverse=True)
+
+    def load_articles(self):
+        """讀 content/articles/ 的短文。這些是自己維護的內容，有錯就停止，不略過。"""
+        cats = self.cfg.get("article_categories", {})
+        for f in sorted(os.listdir(ARTICLES_DIR)):
+            if not f.endswith(".md"):
+                continue
+            src, slug = os.path.join(ARTICLES_DIR, f), f[:-3]
+            with open(src, encoding="utf-8") as fh:
+                m = re.match(r"---\n(.*?)\n---\n(.*)", fh.read(), re.S)
+            if not m:
+                sys.exit(f"短文沒有開頭欄位：{f}")
+            if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug):
+                sys.exit(f"短文檔名只能用小寫英文、數字和 -：{f}")
+            fm = yaml.safe_load(m.group(1)) or {}
+            if fm.get("draft"):
+                continue
+            missing = [k for k in ("title", "summary", "date", "category") if not fm.get(k)]
+            if missing:
+                sys.exit(f"短文缺少欄位 {'、'.join(missing)}：{f}")
+            if fm["category"] not in cats:
+                sys.exit(f"短文分類「{fm['category']}」不在 site.yaml 的 article_categories：{f}")
+            article = {
+                "src": src,
+                "rel_src": f"content/articles/{f}",
+                "slug": slug,
+                "cat": fm["category"],
+                "cat_label": cats[fm["category"]],
+                "url": f"articles/{slug}/",
+                "title": str(fm["title"]),
+                "summary": str(fm["summary"]),
+                "tags": [str(t) for t in (fm.get("tags") or [])],
+                "created": str(fm["date"]),
+                "body": self.split_summary(m.group(2))[1],
+                "is_article": True,
+            }
+            self.articles.append(article)
+            self.by_src[os.path.normpath(src)] = article
+        self.articles.sort(key=lambda a: (a["created"], a["title"]), reverse=True)
+        # 先轉換內文：連結有錯時，在清空輸出資料夾之前就停止
+        for a in self.articles:
+            a["html"] = self.render_body(a)
+
+    def pick_article(self, slug, where):
+        """用代號找短文；找不到就停止，並列出可以用的代號。"""
+        for a in self.articles:
+            if a["slug"] == slug:
+                return a
+        listing = "\n".join(f"  {a['slug']}  # {a['title']}" for a in self.articles)
+        sys.exit(f"site.yaml 的 {where} 找不到短文「{slug}」。可用的代號：\n{listing}")
 
     @staticmethod
     def split_summary(body):
@@ -147,6 +202,8 @@ class Site:
             return self.href(note["url"], self.by_src[target]["url"])
         if os.path.exists(target) and target.startswith(self.notes_dir + os.sep):
             return self.gh_url(os.path.relpath(target, self.notes_dir).replace(os.sep, "/"))
+        if note.get("is_article"):
+            sys.exit(f"短文的連結找不到目標：{note['rel_src']} → {href}")
         self.problems.append(f"連結找不到目標：{note['rel_src']} → {href}")
         return self.gh_url(note["rel_src"])
 
@@ -161,14 +218,17 @@ class Site:
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             shutil.copyfile(target, dest)
             return self.href(note["url"], rel)
+        if note.get("is_article"):
+            sys.exit(f"短文的圖片找不到（目前只支援外部圖片網址）：{note['rel_src']} → {src}")
         self.problems.append(f"圖片找不到：{note['rel_src']} → {src}")
         return ""
 
     # ---------- 版面 ----------
-    def page(self, url, title, desc, main, current, small=True):
+    def page(self, url, title, desc, main, current, small=True, share=False):
         s = self.cfg["site"]
         h = lambda to: self.href(url, to)
         navs = [("本期主題", "#feature" if url == "index.html" else h("index.html") + "#feature", None),
+                ("短文", h("articles/"), "articles"),
                 ("最新筆記", "#latest" if url == "index.html" else h("index.html") + "#latest", None),
                 ("全部筆記", h("notes/"), "notes"),
                 ("追蹤", "#follow" if url == "index.html" else h("index.html") + "#follow", None),
@@ -176,6 +236,15 @@ class Site:
         nav = "\n".join(f'<a href="{esc(link)}"{" aria-current=\"page\"" if key and key == current else ""}>{label}</a>'
                         for label, link, key in navs)
         home = "#main" if url == "index.html" else h("index.html")
+        # 分享預覽：貼到 LINE、Threads 等地方時顯示的標題與摘要
+        page_url = esc(s["url"].rstrip("/") + "/" + re.sub(r"index\.html$", "", url))
+        og = f"""<link rel="canonical" href="{page_url}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="{esc(s['name'])}">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(desc)}">
+<meta property="og:url" content="{page_url}">
+""" if share else ""
         return f"""<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -183,7 +252,7 @@ class Site:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
-{FONTS}
+{og}{FONTS}
 <link rel="stylesheet" href="{esc(h('style.css'))}">
 </head>
 <body>
@@ -205,18 +274,22 @@ class Site:
 </html>
 """
 
-    def card(self, from_url, n):
-        cat = self.cats.get(n["cat"], n["cat"])
-        return (f'<article class="card" data-cat="{esc(n["cat"])}"><div class="m">{esc(cat)}・{esc(n["created"])}</div>'
+    def card(self, from_url, n, show_updated=False):
+        day = n["created"]
+        if show_updated and n["updated"] != n["created"]:
+            day = f"更新 {n['updated']}"
+        return (f'<article class="card" data-cat="{esc(n["cat"])}"><div class="m">{esc(n["cat_label"])}・{esc(day)}</div>'
                 f'<h3><a href="{esc(self.href(from_url, n["url"]))}">{esc(n["title"])}</a></h3>'
                 f'<p>{esc(plain(n["summary"]))}</p></article>')
 
     def build_home(self):
         c, url = self.cfg, "index.html"
-        f = c["feature"]
-        latest = "\n".join(self.card(url, n) for n in self.notes[: int(c.get("latest_count", 6))])
-        picks = "\n".join(f'<li><div class="m">{esc(p["cat"])}・{esc(str(p["date"]))}</div>'
-                          f'<a href="{esc(p["url"])}">{esc(p["title"])}</a></li>' for p in c.get("picks", []))
+        f, chosen = self.feature, self.picks
+        recent = sorted(self.notes, key=lambda n: (n["updated"], n["created"], n["title"]), reverse=True)
+        latest = "\n".join(self.card(url, n, show_updated=True) for n in recent[: int(c.get("latest_count", 6))])
+        picks = "\n".join(f'<li><div class="m">{esc(p["cat_label"])}・{esc(p["created"])}</div>'
+                          f'<a href="{esc(self.href(url, p["url"]))}">{esc(p["title"])}</a></li>' for p in chosen)
+        f_url = esc(self.href(url, f["url"]))
         social = "\n".join(
             f'<div class="ch"><div class="t">{esc(s["kind"])}</div><div class="h">'
             + (f'<a href="{esc(s["url"])}">{esc(s["name"])}</a>' if s.get("url") else esc(s["name"]))
@@ -224,17 +297,17 @@ class Site:
         wl = c.get("work_link") or {}
         main = f"""<section id="feature">
 <div class="text">
-<div class="kicker">{esc(f['kicker'])}</div>
-<h1><a href="{esc(f['url'])}">{esc(f['title'])}</a></h1>
+<div class="kicker">本期主題・{esc(f['cat_label'])}</div>
+<h1><a href="{f_url}">{esc(f['title'])}</a></h1>
 <p>{esc(f['summary'])}</p>
-<a class="more" href="{esc(f['url'])}">讀全文</a>
+<a class="more" href="{f_url}">讀全文</a>
 </div>
-<div class="art">{FEATURE_SVG}</div>
+<div class="art">{FEATURE_ART.get(f['slug'], DEFAULT_ART)}</div>
 </section>
 
 <section id="latest">
 <h2>最新筆記</h2>
-<p class="lead">邊學邊做時整理的筆記，會隨著我新增筆記自動更新。</p>
+<p class="lead">邊學邊做時整理的筆記，最近新增或更新的排在前面。</p>
 <div class="grid">
 {latest}
 </div>
@@ -247,6 +320,7 @@ class Site:
 <ul class="picks">
 {picks}
 </ul>
+<div class="links"><a href="{esc(self.href(url, 'articles/'))}">看全部 {len(self.articles)} 篇短文</a></div>
 </section>
 
 <section id="follow">
@@ -266,6 +340,37 @@ class Site:
 </section>"""
         s = c["site"]
         self.write(url, self.page(url, f"{s['name']}｜{s['tagline']}", s["description"], main, "home", small=False))
+
+    def build_article_list(self):
+        url, s = "articles/index.html", self.cfg["site"]
+        cards = "\n".join(self.card(url, a) for a in self.articles)
+        main = f"""<section class="last">
+<div class="crumb"><a href="{esc(self.href(url, 'index.html'))}">首頁</a>・短文</div>
+<h1 class="page-title">短文</h1>
+<p class="lead">共 {len(self.articles)} 篇，最新的在前。從筆記和實作裡挑出來，重新寫成好讀的版本。</p>
+<div class="grid">
+{cards}
+</div>
+</section>"""
+        self.write(url, self.page(url, f"短文｜{s['name']}", f"{s['name']} 的短文：實作與除錯的過程。", main, "articles", share=True))
+
+    def build_article(self, a):
+        url, s = a["url"] + "index.html", self.cfg["site"]
+        tags = "".join(f"<span>#{esc(t)}</span>" for t in a["tags"])
+        list_url = esc(self.href(url, "articles/"))
+        wl = self.cfg.get("work_link") or {}
+        work = f'<span>想一起做事？<a href="{esc(wl["url"])}">{esc(wl["text"])}</a></span>' if wl else ""
+        main = f"""<div class="post">
+<div class="crumb"><a href="{esc(self.href(url, 'index.html'))}">首頁</a>・<a href="{list_url}">短文</a></div>
+<h1>{esc(a['title'])}</h1>
+<div class="meta">{esc(a['cat_label'])}・{esc(a['created'])}</div>
+{f'<div class="tags">{tags}</div>' if tags else ''}
+<div class="body">
+{a['html']}
+</div>
+<div class="source"><a href="{list_url}">看全部短文</a>{work}</div>
+</div>"""
+        self.write(url, self.page(url, f"{a['title']}｜{s['name']}", a["summary"], main, "articles", share=True))
 
     def build_list(self):
         url = "notes/index.html"
@@ -332,18 +437,28 @@ const h=decodeURIComponent(location.hash.slice(1));if(bs.some(b=>b.dataset.f===h
             fh.write(text)
 
     def run(self):
-        if os.path.isdir(self.out):
-            shutil.rmtree(self.out)
-        os.makedirs(self.out)
+        # 先讀完、檢查完，再清空輸出資料夾
         self.load()
         if not self.notes:
             sys.exit("找不到任何筆記，停止（避免把網站清空）。")
+        self.load_articles()
+        self.feature = self.pick_article(self.cfg["feature"], "feature")
+        self.picks = [self.pick_article(slug, "picks") for slug in self.cfg.get("picks") or []]
+        if self.feature in self.picks:
+            self.picks.remove(self.feature)
+            self.problems.append(f"本期主題同時列在 picks，精選短文已略過：{self.feature['slug']}")
+        if os.path.isdir(self.out):
+            shutil.rmtree(self.out)
+        os.makedirs(self.out)
         shutil.copyfile(os.path.join(HERE, "static", "style.css"), os.path.join(self.out, "style.css"))
         for n in self.notes:
             self.build_note(n)
+        for a in self.articles:
+            self.build_article(a)
         self.build_list()
+        self.build_article_list()
         self.build_home()
-        print(f"完成：{len(self.notes)} 篇筆記 → {self.out}")
+        print(f"完成：{len(self.notes)} 篇筆記、{len(self.articles)} 篇短文 → {self.out}")
         for p in self.problems:
             print("注意：" + p)
 
@@ -376,7 +491,8 @@ def plain(md_text):
     return t.strip()
 
 
-FEATURE_SVG = """<svg viewBox="0 0 400 300" role="img" aria-label="流程圖：表單送出，AI 分類寫回試算表，再寄出確認信">
+# 本期主題的配圖：左邊是短文代號；沒列在這裡的短文用 DEFAULT_ART
+FEATURE_ART = {"gas-gemini-form-classify": """<svg viewBox="0 0 400 300" role="img" aria-label="流程圖：表單送出，AI 分類寫回試算表，再寄出確認信">
 <rect class="box" x="16" y="40" width="112" height="140"/><text x="38" y="72">表單</text>
 <line class="ln" x1="36" y1="98" x2="108" y2="98"/><line class="ln" x1="36" y1="120" x2="96" y2="120"/>
 <rect class="hot" x="36" y="146" width="72" height="22"/><text class="on" x="54" y="163">送出</text>
@@ -388,6 +504,15 @@ FEATURE_SVG = """<svg viewBox="0 0 400 300" role="img" aria-label="流程圖：�
 <path class="line" d="M284 110 H316"/><path class="line" d="M308 102 L316 110 L308 118"/>
 <rect class="box" x="320" y="70" width="66" height="80"/><path class="line" d="M320 70 L353 108 L386 70"/>
 <text x="321" y="178">確認信</text><text x="16" y="262">報名資料進來，AI 分好類，信自動寄出</text>
+</svg>"""}
+
+DEFAULT_ART = """<svg viewBox="0 0 400 300" aria-hidden="true">
+<rect class="box" x="118" y="34" width="196" height="232"/>
+<rect class="box" x="86" y="58" width="196" height="232"/>
+<rect class="hot" x="108" y="82" width="86" height="22"/>
+<line class="ln" x1="110" y1="134" x2="258" y2="134"/><line class="ln" x1="110" y1="162" x2="258" y2="162"/>
+<line class="ln" x1="110" y1="190" x2="236" y2="190"/><line class="ln" x1="110" y1="218" x2="250" y2="218"/>
+<line class="ln" x1="110" y1="246" x2="190" y2="246"/>
 </svg>"""
 
 

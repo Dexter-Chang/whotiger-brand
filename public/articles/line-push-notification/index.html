@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LINE 通知回 200，不代表對方收到了｜WhoTiger</title>
+<meta name="description" content="用 LINE Messaging API 讓自己的程式傳通知：需要哪三樣東西、為什麼 API 回成功卻可能沒收到、每月則數怎麼算，以及我把所有通知收成一個發送入口的做法。">
+<link rel="canonical" href="https://www.whotiger.com/articles/line-push-notification/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="LINE 通知回 200，不代表對方收到了｜WhoTiger">
+<meta property="og:description" content="用 LINE Messaging API 讓自己的程式傳通知：需要哪三樣東西、為什麼 API 回成功卻可能沒收到、每月則數怎麼算，以及我把所有通知收成一個發送入口的做法。">
+<meta property="og:url" content="https://www.whotiger.com/articles/line-push-notification/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>LINE 通知回 200，不代表對方收到了</h1>
+<div class="meta">系統串接・2026-12-13</div>
+<div class="tags"><span>#line</span><span>#automation</span><span>#api</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>想讓自己的程式和排程，有事時傳 LINE 通知。</li>
+<li><strong>做法：</strong>建官方帳號、用 Messaging API 推播，所有程式走同一個發送入口。</li>
+<li><strong>重點：</strong>API 回 200 不等於收到；免費方案每月則數有限。</li>
+<li><strong>結果：</strong>多種提醒共用一個入口，發送前先檢查格式。</li>
+</ul>
+</blockquote>
+<p>發送工具是請 AI 寫的；帳號設定、實際收訊測試和發送規則由我處理。</p>
+<h2>需要三樣東西</h2>
+<ol>
+<li><strong>Channel Access Token：</strong>在官方帳號啟用 Messaging API 後，到 LINE Developers Console 簽發。</li>
+<li><strong>自己的 User ID：</strong>在同一個 Console 查得到，和 <code>@</code> 開頭的官方帳號 ID 是兩回事。</li>
+<li><strong>加好友：</strong>收件人要加這個官方帳號為好友，自己也一樣。</li>
+</ol>
+<p>只做單向通知的話，不需要設定 Webhook，我實測沒有設定也能推播成功。</p>
+<h2>回 200 不代表收到</h2>
+<p><a href="https://developers.line.biz/en/reference/messaging-api/" rel="noopener">官方文件</a>寫明，下面幾種對象 API 仍然回 200，但收不到訊息：已經刪除帳號的人、封鎖官方帳號的人、沒有加好友的人（最近 7 天內傳過訊息給官方帳號的除外）。</p>
+<p>所以 200 只代表 LINE 收下了請求。驗收時要看手機，不能只看程式紀錄。</p>
+<h2>每月則數有限</h2>
+<p>台灣的輕用量方案月費 0 元，每月 200 則（2026-12-13 查<a href="https://tw.linebiz.com/column/LINEOA-2026-Price-Plan/" rel="noopener">官方公告</a>，以最新公告為準）。<a href="https://developers.line.biz/en/docs/messaging-api/pricing/" rel="noopener">計算方式</a>是：</p>
+<ul>
+<li>主動推播算則數，回覆使用者傳來的訊息不算。</li>
+<li>看收件人數：一次請求最多放 5 個訊息物件，傳給 1 個人仍然只算 1 則。</li>
+</ul>
+<p>所以能合併的內容要一次送出，而且一定要去重。定時檢查的程式如果每次都重發同一件事，額度很快就用完。</p>
+<h2>我怎麼安排</h2>
+<ul>
+<li><strong>只有一個發送入口。</strong>其他程式只負責決定「傳什麼」，不各自保管金鑰。</li>
+<li><strong>入口先檢查格式。</strong>每則訊息第一行要標明是誰發的，沒登記過的發送者會被擋下。</li>
+<li><strong>有事才發。</strong>定時檢查沒事就安靜結束，只有真的要通知才呼叫 LINE。</li>
+<li><strong>金鑰不寫進程式，</strong>也不放在專案資料夾。</li>
+</ul>
+<h2>踩到的坑</h2>
+<ul>
+<li><strong>舊版 PowerShell 傳中文和表情符號會壞掉。</strong>Windows PowerShell 5.1 用管線把文字交給外部程式時不是 UTF-8，我改成先寫成 UTF-8 檔案再交接。</li>
+<li><strong>卡片訊息匯出後只剩替代文字。</strong>匯出聊天紀錄時發現卡片裡的內容都不見了，所以要能被搜尋的重點，得寫進替代文字（altText）或改用純文字。</li>
+<li><strong>格式先驗再發。</strong>官方有只檢查訊息格式的端點，格式錯會回 400 並指出是哪個欄位。用它實測出輪播卡片最多 12 張，第 13 張就會被拒絕（2026-12-01）。</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>
