@@ -21,19 +21,17 @@ WhoTiger 品牌頁（www.whotiger.com）。雜誌編輯風格，純 HTML/CSS 靜
 | `public/` | 產生出來的網站（Railway 部署這個資料夾） |
 | `requirements.txt` | Python 套件（固定版本） |
 | `railpack.json`、`Staticfile` | 告訴 Railway 這是靜態網站、要放 `public/` |
-| `.github/workflows/update-notes.yml` | 每天自動抓最新筆記、重新產生，有變動才 commit |
 
-## 自動更新怎麼運作
+## 怎麼更新網站
 
-1. tiger-notes-public 有新的 push。
-2. 每天台灣時間凌晨 3 點左右，GitHub Actions 抓最新筆記，重新產生 `public/`。
-3. 內容有變才 commit；Railway 偵測到新的 commit 就自動部署。
+沒有排程，也沒有 CI。網站只在有人於自己電腦產生 `public/`、commit 並 push 到 `main` 之後更新，Railway 偵測到新的 commit 就自動部署。
 
-Railway 對專案成員以外的帳號推的 commit 要人工核准，所以 workflow 用 repo Secret `NOTES_PUSH_TOKEN`（只能寫本 repo 內容的 fine-grained PAT）推送。沒設這個 Secret 時退回 GitHub 內建機器人，部署要到 Railway 按 Deploy。權杖到期後排程會推送失敗，換一組新的更新 Secret 即可。
+以下任何一項有改動，都要重新產生並把 `public/` 一起 commit：
 
-想馬上更新：到這個 repo 的 Actions 頁，選「更新筆記」，按 Run workflow。
+- tiger-notes-public 有新的筆記
+- `content/`、`site.yaml`、`static/`、`build.py`、`requirements.txt`
 
-`build.py`、`site.yaml`、`static/`、`content/`、`requirements.txt` 有改動並 push 到 `main` 之後，也會自動重新產生一次。
+不要只在 GitHub 網頁上改原稿：網站不會跟著更新。
 
 ## 短文
 
@@ -62,20 +60,27 @@ tags:
 
 ## 在自己電腦產生
 
+第一次先建虛擬環境（套件不裝在全域）：
+
 ```
-pip install -r requirements.txt
-git clone https://github.com/Dexter-Chang/tiger-notes-public _notes
-python build.py --notes _notes --out public
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt
 ```
 
-套件裝在虛擬環境。只想預覽、不動 `public/` 時，改用 `--out _preview --explicit-index`（`_preview/` 與 `_notes/` 不進 git）。
+之後每次（`--notes` 指向 tiger-notes-public 的本機 clone，例如放在本 repo 旁邊）：
+
+```
+.venv/Scripts/python build.py --notes ../tiger-notes-public --out public
+```
+
+在 Windows 要先設環境變數 `PYTHONUTF8=1`，訊息才不會亂碼。只想預覽、不動 `public/` 時，改用 `--out _preview --explicit-index`（`_preview/` 與 `.venv/` 不進 git）。
 
 ## 修改時注意
 
 - 不要手動改 `public/`：每次產生都會整個清掉重建。樣式改 `static/style.css`。
 - `--out` 指定的資料夾會先被整個刪除，不要指到放有其他檔案的地方。
-- 排程會直接 commit 到 `main`，動手前和 push 前先 `git pull`。
-- 產生結果不能含建置時間或其他每次都不同的內容，否則排程每天都會多一個 commit。
+- 動手前和 push 前先 `git pull`。
+- 產生結果不能含建置時間或其他每次都不同的內容，否則每次產生都會出現沒有意義的變動。
 - 首頁「最新筆記」依更新日期排列，「全部筆記」頁依建立日期排列。
 - 本期主題的配圖在 `build.py` 的 `FEATURE_ART`（依短文代號），沒有專屬圖的短文會用通用圖 `DEFAULT_ART`。
 - tiger-notes-public 新增分類資料夾時，到 `site.yaml` 的 `categories` 補顯示名稱（沒補會直接顯示資料夾名稱）。

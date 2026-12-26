@@ -13,7 +13,7 @@
   python build.py --notes 路徑/到/tiger-notes-public --out public
   加 --explicit-index 會把資料夾連結寫成 .../index.html（給本機直接開檔或預覽用）
 
-輸出不含建置時間，內容沒變時重跑會得到一模一樣的檔案，排程才不會每天多一個沒意義的 commit。
+輸出不含建置時間，內容沒變時重跑會得到一模一樣的檔案，每次產生才不會多出沒意義的變動。
 """
 import argparse
 import html

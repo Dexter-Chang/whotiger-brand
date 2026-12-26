@@ -22,4 +22,4 @@
 
 ## 關於這個 repo
 
-這裡是 WhoTiger 品牌頁的原始碼，一個每天自動更新筆記的靜態網站。想了解檔案結構與運作方式，請看 [AGENTS.md](AGENTS.md)。
+這裡是 WhoTiger 品牌頁的原始碼，一個由筆記和短文產生的靜態網站。想了解檔案結構與運作方式，請看 [AGENTS.md](AGENTS.md)。
