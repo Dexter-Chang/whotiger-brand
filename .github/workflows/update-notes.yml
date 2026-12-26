@@ -25,6 +25,8 @@ jobs:
     steps:
       - name: 取出品牌頁
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false  # 權杖只在最後推送時使用
 
       - name: 取出公開筆記
         uses: actions/checkout@v4
@@ -43,6 +45,9 @@ jobs:
         run: python build.py --notes _notes --out public
 
       - name: 有變動才 commit
+        env:
+          # Railway 不認得內建機器人，推的 commit 要人工核准；有設 NOTES_PUSH_TOKEN 就改用它推。
+          PUSH_TOKEN: ${{ secrets.NOTES_PUSH_TOKEN || github.token }}
         run: |
           git add public
           if git diff --cached --quiet; then
@@ -52,4 +57,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git commit -m "自動更新筆記（tiger-notes-public $(git -C _notes rev-parse --short HEAD)）"
-          git push
+          git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"

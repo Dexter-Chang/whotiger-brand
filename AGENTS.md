@@ -28,6 +28,8 @@ WhoTiger 品牌頁（www.whotiger.com）。雜誌編輯風格，純 HTML/CSS 靜
 2. 每天台灣時間凌晨 3 點左右，GitHub Actions 抓最新筆記，重新產生 `public/`。
 3. 內容有變才 commit；Railway 偵測到新的 commit 就自動部署。
 
+Railway 對專案成員以外的帳號推的 commit 要人工核准，所以 workflow 用 repo Secret `NOTES_PUSH_TOKEN`（只能寫本 repo 內容的 fine-grained PAT）推送。沒設這個 Secret 時退回 GitHub 內建機器人，部署要到 Railway 按 Deploy。權杖到期後排程會推送失敗，換一組新的更新 Secret 即可。
+
 想馬上更新：到這個 repo 的 Actions 頁，選「更新筆記」，按 Run workflow。
 
 `build.py`、`site.yaml`、`static/`、`requirements.txt` 有改動並 push 到 `main` 之後，也會自動重新產生一次。
