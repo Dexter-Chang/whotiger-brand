@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#line">LINE</a></div>
 <h1>LINE Messaging API 推播：Token、好友條件與官方帳號設定</h1>
-<div class="meta">LINE・建立 2026-11-02・更新 2026-12-01</div>
+<div class="meta">LINE・建立 2026-11-02・更新 2026-12-26</div>
 <div class="tags"><span>#line</span><span>#messaging-api</span><span>#push</span><span>#channel-access-token</span><span>#官方帳號</span><span>#python</span></div>
 <div class="summary">用 Push API 主動推播給自己，需要 Channel Access Token、自己的 User ID，而且自己要加官方帳號為好友；HTTP 200 只代表 LINE 收下請求，不代表對方收到。Token 放系統認證管理員，不寫進程式。</div>
 <div class="body">
@@ -180,6 +180,9 @@
 <h3>訊息額度怎麼算</h3>
 <ul>
 <li><strong>官方確認（開發者文件）：</strong> push、multicast、broadcast、narrowcast 會計入則數；<strong>reply（回覆使用者傳來的訊息）不計入</strong>。計算單位是收件人數，一次請求最多 5 個訊息物件，仍只算 1 則（對 1 個人）。</li>
+<li><strong>怎樣才算 reply</strong>（官方文件，2026-12-26）：看你呼叫哪個端點。用 webhook 事件附的 <code>replyToken</code> 呼叫 <code>/v2/bot/message/reply</code> 才是 reply；使用者剛傳訊息、你卻用 push 回，仍計入則數。Token 只能用一次，收到 webhook 後 1 分鐘內要用，過期或重複使用回 HTTP 400 <code>Invalid reply token</code>。message、follow、join、postback、memberJoined 等事件會附 token，unfollow 沒有。</li>
+<li><strong>發到群組按成員人數算</strong>（官方確認，2026-12-26）：推一則到 5 人聊天室算 5 則，不是 1 則。</li>
+<li><strong>超過當月上限</strong>（官方確認，2026-12-26）：API 回錯誤，訊息不會送出。</li>
 <li><strong>台灣方案：</strong> 輕用量每月 200 則、0 元，見 <a href="../../../notes/line/LINE-Developers-%E5%B8%B3%E8%99%9F%E6%9E%B6%E6%A7%8B-%E5%95%86%E7%94%A8ID-Provider-%E8%88%87-Channel/" rel="noopener">LINE Developers 帳號架構</a> 的「訊息額度與台灣方案」。</li>
 <li><strong>卡片訊息也一樣</strong>：一次請求裡放文字加卡片，或一個輪播放 10 張卡片，發給 1 個人都只算 1 則；同樣內容拆成 10 次請求就是 10 則。所以每日早報這類多則內容要一次送出。</li>
 <li><strong>驗證端點不扣額度</strong>：<code>POST /v2/bot/message/validate/push</code> 只檢查訊息格式、不發送；格式錯會回 HTTP 400 並指出哪個欄位錯。開發卡片時先用它試。本機入口是 <code>send.ps1 ... -DryRun</code>（2026-12-01 實作）。</li>
@@ -432,6 +435,8 @@ py line_notify.py send "我的官方帳號 通知測試"   # 發送
 </ul>
 <h2>更新紀錄</h2>
 <ul>
+<li>2026-12-26：「訊息額度怎麼算」補 reply 的判定與 reply token 限制（來源：Claude Code 對話，對照官方 Messaging API reference）</li>
+<li>2026-12-26：「訊息額度怎麼算」補群組按人數計算、超過上限時 API 回錯誤（來源：Claude Code 對話，對照官方 Messaging API pricing）</li>
 <li>2026-12-01：「訊息額度怎麼算」補卡片訊息的算法、驗證端點不扣額度、輪播最多 12 張（實測）（來源：Claude Code 對話，〈通知發送專案〉）</li>
 <li>2026-11-29：修正「三、line_notify.py」的呼叫方式：其他程式一律經 <code>send.ps1</code>，不直接 import 或執行 <code>send</code>（來源：Claude Code 對話，〈通知發送專案〉）</li>
 <li>2026-11-04：心得新增「卡片訊息在匯出和通知裡只剩替代文字」（來源：Claude Code 對話，每日紀錄加記帳的資料來源測試）</li>

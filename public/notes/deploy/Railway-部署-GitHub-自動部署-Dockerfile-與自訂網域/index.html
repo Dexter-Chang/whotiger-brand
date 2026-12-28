@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#deploy">部署</a></div>
 <h1>Railway 部署：GitHub 自動部署、Dockerfile 與自訂網域</h1>
-<div class="meta">部署・建立 2026-12-09・更新 2026-12-25</div>
+<div class="meta">部署・建立 2026-12-09・更新 2026-12-26</div>
 <div class="tags"><span>#railway</span><span>#部署</span><span>#cloudflare</span><span>#dns</span><span>#https</span><span>#ci-cd</span></div>
 <div class="summary">Railway 連上 GitHub repo 後，push 就自動用根目錄的 Dockerfile 建置部署；自訂網域要在 DNS 加 CNAME＋TXT，等 Railway 簽發 Let's Encrypt 憑證（通常一小時內，最長 72 小時）才算完成。</div>
 <div class="body">
@@ -170,6 +170,37 @@
 </li>
 <li>授權方式（實際操作）：第一次部署時安裝 Railway GitHub App，選 <strong>Only select repositories</strong>，只勾要部署的 repo。之後要加 repo，到 GitHub <strong>Settings → Applications → Installed GitHub Apps → Railway → Configure</strong> 勾選（GitHub 介面路徑，未查證官方文件）。</li>
 </ul>
+<h3>push 了卻沒有自動部署：檢查部署觸發器</h3>
+<ul>
+<li>
+<p><strong>部署觸發器（deployment trigger）</strong>是 Railway 裡「哪個 repo 的哪個分支有 push，就部署哪個服務」的登記。服務有設來源 repo，不代表一定有觸發器。</p>
+</li>
+<li>
+<p>本次症狀：網站正常、首次部署成功，之後的 push 完全沒有新部署。原因是 Railway GitHub App 沒有那個 repo 的權限；首次部署是套用 <code>railway.ts</code> 時跑的，所以看起來像接好了。</p>
+</li>
+<li>
+<p>快速判斷：有接好的 repo，GitHub 的 Deployments 會出現 <code>railway-app[bot]</code> 的紀錄；沒接好的一筆都沒有。</p>
+</li>
+<li>
+<p>直接查（CLI）：</p>
+<pre><code class="language-powershell">npx --no-install railway api '{ project(id:"&lt;projectId&gt;"){ services{edges{node{name repoTriggers{edges{node{repository branch}}}}}}} }'
+</code></pre>
+</li>
+<li>
+<p>修法：到 GitHub 的 Railway App 設定把 repo 加進 Repository access，再建立觸發器（本次用 <code>railway api</code> 執行 <code>deploymentTriggerCreate</code>；後台重新連接來源是否也可行，未實測）。</p>
+</li>
+<li>
+<p><code>railway service source connect</code> 只重接來源：本次會部署一次最新版，但觸發器仍是空的。權限不足的明確錯誤訊息，是建立觸發器時才看到的（<code>no one in the project has access to it</code>）。</p>
+</li>
+</ul>
+<h3>排程機器人的 commit 停在「Needs approval」</h3>
+<ul>
+<li>症狀：GitHub Actions 用 <code>github-actions[bot]</code> 推 commit，Railway 有收到，但服務顯示 <code>Needs approval</code>，訊息是「Deploy this commit from an external contributor?」。GitHub 的部署紀錄一直停在 <code>in_progress</code>，網站維持舊版。</li>
+<li><strong>外部貢獻者</strong>在這裡指：推 commit 的 GitHub 帳號沒有連到這個 Railway 專案或工作區的任何成員。和它能不能寫 GitHub repo 是兩回事（依 <a href="https://station.railway.com/questions/deployments-incorrectly-flagged-needs-ap-acd39bcf" rel="noopener">Railway 社群說明</a>，非官方文件；該說明針對私人 repo，本次公開 repo 行為相同）。</li>
+<li><code>github-actions[bot]</code> 沒有人能登入，無法加入成員。解法是讓 workflow 改用 Railway 認得的身分推送，或另開機器帳號邀進專案（Project Settings → Members，角色 Editor 可部署，見<a href="https://docs.railway.com/projects/project-members" rel="noopener">官方文件</a>；成員以專案為單位，涵蓋專案裡所有服務）。Hobby 方案能否邀專案成員，官方文件沒寫清楚（社群說可以，未實測）。</li>
+<li>按 <strong>Deploy</strong> 才會部署（本次按下後部署成功、線上內容已核對）。只解決這一次，下一個機器人 commit 會再卡住（推論，未實測）。</li>
+<li>確認有沒有上線，要比對線上內容和 commit 裡的檔案，只看有部署紀錄不夠。</li>
+</ul>
 <h3>Dockerfile 與連接埠</h3>
 <ul>
 <li>repo 根目錄有名為 <code>Dockerfile</code>（大寫 D、名稱要完全相同）的檔案，Railway 就自動用它建置。</li>
@@ -277,7 +308,7 @@
 <li>套用前看 <code>plan</code> 的 <code>0 to change, 0 to destroy</code>。檔案不會在 push 時自動套用。</li>
 <li><strong>自訂網域不能靠設定檔第一次綁定</strong>：<code>plan</code> 會拒絕。先跑 <code>railway domain www.whotiger.com --service &lt;服務&gt;</code>（會回傳要加的 CNAME 與 TXT），再把 <code>domains</code> 寫進檔案，<code>plan</code> 應顯示無差異。</li>
 <li>臨時網址用 <code>railway domain --service &lt;服務&gt;</code> 產生，不寫在檔案裡。</li>
-<li>在 Git Bash 跑 <code>plan</code> 會誤報 CLI 版本太舊（本次實測），改用 PowerShell。</li>
+<li>在 Git Bash 跑 <code>plan</code> 會誤報 CLI 版本太舊（本次實測），改用 PowerShell。成因（讀 <code>railway</code> SDK 3.26.0 原始碼並實測）：SDK 用環境變數 <code>_</code> 當 CLI 路徑去問版本；Git Bash 會設定 <code>_</code>，這條呼叫鏈裡它指向 <code>node.exe</code>，回傳的 <code>v24.22.3</code> 不符版本比對式，就被當成版本太舊。PowerShell 沒有 <code>_</code>，會改找 <code>railway</code>。</li>
 <li><code>railway.ts</code> 管「服務怎麼設定」，Railpack 或 Dockerfile 管「程式怎麼建成容器」；repo 根目錄有 <code>Dockerfile</code> 時用它。</li>
 </ul>
 <h3>根網域轉址到 <code>www</code>（Cloudflare）</h3>
@@ -368,6 +399,11 @@ Check-DNS "dexter.whotiger.com" "CNAME"
 <td>Wait for CI</td>
 <td>等待 CI</td>
 <td>Railway 選項：GitHub Actions 通過後才部署。</td>
+</tr>
+<tr>
+<td>deployment trigger</td>
+<td>部署觸發器</td>
+<td>Railway 裡「某 repo 某分支有 push 就部署某服務」的登記。</td>
 </tr>
 <tr>
 <td>Service（Railway）</td>
@@ -463,14 +499,33 @@ DNSSEC 啟用中就更換 NameServer，可能讓網域無法連線。（Cloudfla
 </blockquote>
 <h2>相關筆記</h2>
 <ul>
-<li><a href="../../../notes/python/pandas-3-%E5%AD%97%E4%B8%B2%E6%AC%84%E4%BD%8D%E7%9A%84%E7%BC%BA%E5%80%BC%E8%AE%8A-NaN-not-%E5%88%A4%E6%96%B7%E5%A4%B1%E6%95%88/" rel="noopener">pandas 3 字串欄位的缺值變 NaN：not 判斷失效</a>：部署後發現的 demo 測試錯誤</li>
-<li><a href="../../../notes/security/TLS-%E7%89%88%E6%9C%AC%E6%AA%A2%E6%B8%AC-Windows-%E4%B8%8A%E7%94%A8-curl-%E8%88%87-Nmap/" rel="noopener">TLS 版本檢測：Windows 上用 curl 與 Nmap 確認網站仍啟用舊版 TLS</a>：同樣用 Windows <code>curl.exe</code>（Schannel）檢查 HTTPS</li>
-<li><a href="../../../notes/network/IP-%E5%8F%8D%E6%9F%A5%E7%B6%B2%E5%9F%9F%E8%88%87-PTR-%E7%B4%80%E9%8C%84%E6%9F%A5%E8%A9%A2/" rel="noopener">IP 反查網域與 PTR 紀錄查詢</a>：DNS 紀錄類型與查詢方式</li>
-<li><a href="../../../notes/deploy/Streamlit-%E6%94%B9%E6%88%90%E9%9D%9C%E6%85%8B%E7%B6%B2%E7%AB%99-%E5%88%86%E4%BA%AB%E9%A0%90%E8%A6%BD%E6%A8%99%E7%B1%A4-Caddy-%E8%88%87%E5%85%A9%E9%9A%8E%E6%AE%B5%E5%BB%BA%E7%BD%AE/" rel="noopener">Streamlit 改成靜態網站：分享預覽標籤、Caddy 與兩階段建置</a>：同一個網站改成靜態網站與 Caddy</li>
-<li><a href="../../../notes/python/FastAPI-%E6%8E%A5%E7%B6%A0%E7%95%8C%E4%BB%98%E6%AC%BE%E9%80%9A%E7%9F%A5-%E4%B8%AD%E6%96%87%E8%AE%8A%E4%BA%82%E7%A2%BC%E5%B0%8E%E8%87%B4%E9%A9%97%E8%AD%89%E7%A2%BC%E4%B8%8D%E7%AC%A6/" rel="noopener">FastAPI 接綠界付款通知：中文變亂碼導致驗證碼不符</a>：同一個 demo 付款通知驗證失敗的除錯</li>
-<li><a href="../../../notes/network/Cloudflare-Email-Routing-%E7%94%A8%E7%B6%B2%E5%9F%9F%E8%A8%AD%E8%BD%89%E5%AF%84%E4%BF%A1%E7%AE%B1/" rel="noopener">Cloudflare Email Routing：用網域設轉寄信箱</a>：同一個網域在 Cloudflare 設轉寄信箱</li>
-<li>個人網站設計原則：單頁自然呈現、求職頁與品牌頁分開：根網域需要 CNAME 攤平或 ALIAS 的補充，與網站架構</li>
-<li>GitHub Pages 個人主頁：repo 命名、Fork 範本與 GitProfile 設定：技術作品頁放 GitHub Pages，與 Railway 分工</li>
+<li>
+<p><a href="../../../notes/python/pandas-3-%E5%AD%97%E4%B8%B2%E6%AC%84%E4%BD%8D%E7%9A%84%E7%BC%BA%E5%80%BC%E8%AE%8A-NaN-not-%E5%88%A4%E6%96%B7%E5%A4%B1%E6%95%88/" rel="noopener">pandas 3 字串欄位的缺值變 NaN：not 判斷失效</a>：部署後發現的 demo 測試錯誤</p>
+</li>
+<li>
+<p><a href="../../../notes/security/TLS-%E7%89%88%E6%9C%AC%E6%AA%A2%E6%B8%AC-Windows-%E4%B8%8A%E7%94%A8-curl-%E8%88%87-Nmap/" rel="noopener">TLS 版本檢測：Windows 上用 curl 與 Nmap 確認網站仍啟用舊版 TLS</a>：同樣用 Windows <code>curl.exe</code>（Schannel）檢查 HTTPS</p>
+</li>
+<li>
+<p><a href="../../../notes/network/IP-%E5%8F%8D%E6%9F%A5%E7%B6%B2%E5%9F%9F%E8%88%87-PTR-%E7%B4%80%E9%8C%84%E6%9F%A5%E8%A9%A2/" rel="noopener">IP 反查網域與 PTR 紀錄查詢</a>：DNS 紀錄類型與查詢方式</p>
+</li>
+<li>
+<p><a href="../../../notes/deploy/Streamlit-%E6%94%B9%E6%88%90%E9%9D%9C%E6%85%8B%E7%B6%B2%E7%AB%99-%E5%88%86%E4%BA%AB%E9%A0%90%E8%A6%BD%E6%A8%99%E7%B1%A4-Caddy-%E8%88%87%E5%85%A9%E9%9A%8E%E6%AE%B5%E5%BB%BA%E7%BD%AE/" rel="noopener">Streamlit 改成靜態網站：分享預覽標籤、Caddy 與兩階段建置</a>：同一個網站改成靜態網站與 Caddy</p>
+</li>
+<li>
+<p><a href="../../../notes/python/FastAPI-%E6%8E%A5%E7%B6%A0%E7%95%8C%E4%BB%98%E6%AC%BE%E9%80%9A%E7%9F%A5-%E4%B8%AD%E6%96%87%E8%AE%8A%E4%BA%82%E7%A2%BC%E5%B0%8E%E8%87%B4%E9%A9%97%E8%AD%89%E7%A2%BC%E4%B8%8D%E7%AC%A6/" rel="noopener">FastAPI 接綠界付款通知：中文變亂碼導致驗證碼不符</a>：同一個 demo 付款通知驗證失敗的除錯</p>
+</li>
+<li>
+<p><a href="../../../notes/network/Cloudflare-Email-Routing-%E7%94%A8%E7%B6%B2%E5%9F%9F%E8%A8%AD%E8%BD%89%E5%AF%84%E4%BF%A1%E7%AE%B1/" rel="noopener">Cloudflare Email Routing：用網域設轉寄信箱</a>：同一個網域在 Cloudflare 設轉寄信箱</p>
+</li>
+<li>
+<p>個人網站設計原則：單頁自然呈現、求職頁與品牌頁分開：根網域需要 CNAME 攤平或 ALIAS 的補充，與網站架構</p>
+</li>
+<li>
+<p>GitHub Pages 個人主頁：repo 命名、Fork 範本與 GitProfile 設定：技術作品頁放 GitHub Pages，與 Railway 分工</p>
+</li>
+<li>
+<p><a href="../../../notes/git/GitHub-%E8%87%AA%E5%8B%95%E5%8C%96%E6%8E%A8%E9%80%81%E8%BA%AB%E5%88%86-%E6%A9%9F%E5%99%A8%E5%B8%B3%E8%99%9F-PAT-%E8%88%87%E9%87%91%E9%91%B0%E5%88%B0%E6%9C%9F/" rel="noopener">GitHub 自動化推送身分：機器帳號、PAT 與金鑰到期</a>：讓機器人 commit 免核准的推送身分怎麼選</p>
+</li>
 </ul>
 <h2>更新紀錄</h2>
 <ul>
@@ -484,6 +539,8 @@ DNSSEC 啟用中就更換 NameServer，可能讓網域無法連線。（Cloudfla
 <li>2026-12-25：補充 Config as Code 停用與改用後台設定的步驟（來源：Railway 官方文件、Claude 對話（標題未公開））</li>
 <li>2026-12-25：加入 Infrastructure as Code 實作步驟與自訂網域的限制（同一對話實測）</li>
 <li>2026-12-25：加入根網域轉址到 www 的做法（同一對話實測）</li>
+<li>2026-12-25：加入「沒有部署觸發器」的排查，補上 Git Bash 跑 <code>plan</code> 誤報的成因（Claude 對話實測）</li>
+<li>2026-12-26：加入「機器人 commit 需要人工核准」的症狀與處理（Claude 對話實測）</li>
 </ul>
 
 </div>

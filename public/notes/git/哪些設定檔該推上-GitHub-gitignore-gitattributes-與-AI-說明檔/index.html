@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>哪些設定檔該推上 GitHub：.gitignore、.gitattributes 與 AI 說明檔｜WhoTiger</title>
+<meta name="description" content="要讓每個 clone 的人都遵守的規則就推上去；只屬於自己的設定和機密不推。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../articles/">短文</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#git">Git</a></div>
+<h1>哪些設定檔該推上 GitHub：.gitignore、.gitattributes 與 AI 說明檔</h1>
+<div class="meta">Git・建立 2026-12-25</div>
+<div class="tags"><span>#git</span><span>#gitignore</span><span>#gitattributes</span><span>#claude-md</span><span>#agents-md</span></div>
+<div class="summary">要讓每個 clone 的人都遵守的規則就推上去；只屬於自己的設定和機密不推。</div>
+<div class="body">
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>官方文件</td>
+<td>gitignore</td>
+<td>2026-12-25</td>
+<td><a href="https://git-scm.com/docs/gitignore" rel="noopener">git-scm.com</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>gitattributes</td>
+<td>2026-12-25</td>
+<td><a href="https://git-scm.com/docs/gitattributes" rel="noopener">git-scm.com</a></td>
+</tr>
+<tr>
+<td>官方文件</td>
+<td>Claude Code memory、settings</td>
+<td>2026-12-25</td>
+<td><a href="https://code.claude.com/docs/en/memory" rel="noopener">memory</a>・<a href="https://code.claude.com/docs/en/settings" rel="noopener">settings</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>檔案</th>
+<th>推上 GitHub？</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.gitignore</code></td>
+<td>推</td>
+<td>所有人共用的「不追蹤」清單</td>
+</tr>
+<tr>
+<td><code>.gitattributes</code></td>
+<td>推</td>
+<td>所有人共用的檔案屬性，例如換行字元</td>
+</tr>
+<tr>
+<td><code>AGENTS.md</code>、<code>CLAUDE.md</code>、<code>.claude/settings.json</code></td>
+<td>通常推</td>
+<td>專案共用的 AI 說明與設定</td>
+</tr>
+<tr>
+<td><code>CLAUDE.local.md</code>、<code>.claude/settings.local.json</code></td>
+<td>不推</td>
+<td>個人設定</td>
+</tr>
+<tr>
+<td><code>.env</code>、金鑰、token</td>
+<td>絕不推</td>
+<td>機密</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>只有自己要忽略的東西：單一 repo 寫在 <code>.git/info/exclude</code>，所有 repo 用 <code>core.excludesFile</code>，兩者都不會推上去。</li>
+<li>只想在自己這份 repo 套用的屬性：寫在 <code>.git/info/attributes</code>。</li>
+<li><code>CLAUDE.md</code> 裡寫一行 <code>@AGENTS.md</code>，兩種工具就共用同一份說明。</li>
+<li>公開 repo 裡的說明檔誰都看得到，不要寫機密、個人資料或本機路徑。</li>
+</ul>
+<h2>名詞解析</h2>
+<ul>
+<li><strong>.gitignore</strong>：列出 Git 不要追蹤的檔案樣式。</li>
+<li><strong>.gitattributes</strong>：指定某些路徑的屬性，例如 <code>text=auto</code> 讓文字檔存進 repo 時統一成 LF，<code>eol</code> 指定工作目錄用哪種換行。</li>
+</ul>
+<h2>心得與注意事項</h2>
+<ul>
+<li><code>.gitignore</code> <strong>對已經追蹤的檔案無效</strong>；要停止追蹤得用 <code>git rm --cached &lt;檔案&gt;</code>。</li>
+<li>移出追蹤後，舊內容仍在 git 歷史裡。</li>
+<li>檔名是 <code>.gitattributes</code>（有 s）。</li>
+<li>repo 若由匯出工具同步產生，手動加的 <code>AGENTS.md</code> 不在匯出結果裡，可能被當成多餘檔刪除；加檔前先看同步工具怎麼處理。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/git/Git-%E6%A0%B8%E5%BF%83%E8%A7%80%E5%BF%B5-%E5%BF%AB%E7%85%A7%E8%88%87%E4%B8%89%E7%A8%AE%E7%8B%80%E6%85%8B/" rel="noopener">Git 核心觀念：快照與三種狀態</a></li>
+<li><a href="../../../notes/security/%E5%AE%89%E5%85%A8%E6%8E%83%E6%8F%8F%E5%9B%9B%E5%B7%A5%E5%85%B7-%E5%AE%89%E8%A3%9D%E8%88%87%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%BD%BF%E7%94%A8%E6%B3%A8%E6%84%8F/" rel="noopener">安全掃描四工具：安裝與第一次使用注意</a></li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-25：建立筆記。</li>
+<li>2026-12-25：補上匯出型 repo 加說明檔的注意事項。</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/git/%E5%93%AA%E4%BA%9B%E8%A8%AD%E5%AE%9A%E6%AA%94%E8%A9%B2%E6%8E%A8%E4%B8%8A-GitHub-gitignore-gitattributes-%E8%88%87-AI-%E8%AA%AA%E6%98%8E%E6%AA%94.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

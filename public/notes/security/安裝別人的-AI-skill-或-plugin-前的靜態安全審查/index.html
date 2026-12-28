@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#security">資安</a></div>
 <h1>安裝別人的 AI skill 或 plugin 前的靜態安全審查</h1>
-<div class="meta">資安・建立 2026-12-11・更新 2026-12-14</div>
+<div class="meta">資安・建立 2026-12-11・更新 2026-12-27</div>
 <div class="tags"><span>#security</span><span>#skill</span><span>#plugin</span><span>#prompt-injection</span><span>#supply-chain</span><span>#claude-code</span></div>
 <div class="summary">AI skill 的指示檔本身就是攻擊面；先看有沒有會自動執行的東西，再讀指示檔、掃隱藏字元、比對內附套件與打包檔，最後看安裝步驟會另外抓什麼。</div>
 <div class="body">
@@ -149,6 +149,7 @@
 </ul>
 <h2>相關筆記</h2>
 <ul>
+<li>剪貼簿清理程式的副作用：NFKC 改標點、隱形字元與讀回驗證：隱形字元怎麼夾帶指令、怎麼清</li>
 <li><a href="../../../notes/security/%E5%AE%89%E5%85%A8%E6%8E%83%E6%8F%8F%E5%9B%9B%E5%B7%A5%E5%85%B7-%E5%AE%89%E8%A3%9D%E8%88%87%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%BD%BF%E7%94%A8%E6%B3%A8%E6%84%8F/" rel="noopener">安全掃描四工具：安裝與第一次使用注意</a>：Gitleaks、Semgrep 的用法</li>
 <li><a href="../../../notes/security/UserScript-%E8%88%87%E6%93%B4%E5%85%85%E5%8A%9F%E8%83%BD%E9%9D%9C%E6%85%8B%E5%AF%A9%E6%9F%A5-MV3-%E6%B3%A8%E5%85%A5%E4%B8%96%E7%95%8C-%E4%BE%9B%E6%87%89%E9%8F%88%E8%88%87%E6%AC%8A%E9%99%90%E9%82%8A%E7%95%8C/" rel="noopener">UserScript 與擴充功能靜態審查：MV3 注入世界、供應鏈與權限邊界</a>：瀏覽器擴充功能的審查重點</li>
 </ul>
@@ -158,6 +159,7 @@
 <li>2026-12-14：加入「安裝時鎖住審查過的版本」（來源：同一個對話，查官方文件）</li>
 <li>2026-12-14：加入步驟 9（查相依套件授權與漏洞）與兩則心得（來源：同一個對話，查 npm、PyPI、GitHub、OSV）</li>
 <li>2026-12-14：加入兩則試跑心得：用審查過的 commit 起專案、換掉範本裡別人的素材（來源：同一個對話，實際試跑）</li>
+<li>2026-12-27：加入相關筆記連結「剪貼簿清理程式的副作用：NFKC 改標點、隱形字元與讀回驗證」</li>
 </ul>
 
 </div>

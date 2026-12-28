@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
 <h1>AI 評審的隔離與防偏誤：無痕對話、VM 與盲評</h1>
-<div class="meta">AI・建立 2026-11-28・更新 2026-12-11</div>
+<div class="meta">AI・建立 2026-11-28・更新 2026-12-25</div>
 <div class="tags"><span>#ai</span><span>#隔離</span><span>#盲評</span><span>#交叉審查</span><span>#claude</span><span>#無痕對話</span></div>
 <div class="summary">讓 AI 當測試者或評審時，「隔離」要分機器層和帳號層兩層看；無痕對話雖然最乾淨，卻沒有程式執行功能，所以傳 ZIP 會失敗。防偏誤的盲評和交叉審查擋的是不同的錯，可以依成本取捨。</div>
 <div class="body">
@@ -142,6 +142,13 @@
 </ul>
 </li>
 </ul>
+<h3>5. 受測的 AI 會自己寫檔時，複本也會被污染（2026-12-25 增補）</h3>
+<p>拿同一份專案複本連續考好幾題，「每題開新對話」還不夠，有兩個漏洞：</p>
+<ul>
+<li><strong>前一題的答案留在複本裡。</strong> 專案規則如果要求 AI 做完就寫日誌，第一題的回答會寫進檔案，下一題搜尋時就讀到了。做法：每題都用還原到同一個 commit 的乾淨複本。</li>
+<li><strong>使用者層規則會寫到複本外面。</strong> 複本只隔開專案檔案，全域規則照樣載入；規則若寫「專案有修改就更新知識庫」，測試就可能寫進真的知識庫。做法：測試指示寫明不更新，並在測試前後比對那個 repo 的 <code>git status</code> 與 HEAD。</li>
+</ul>
+<p>這兩點是設計測驗時從規則內容推出來的風險，還沒有實際發生或實測過。</p>
 <h2>名詞解析</h2>
 <div class="scroll"><table>
 <thead>
@@ -207,6 +214,9 @@
 </ul>
 <h2>更新紀錄</h2>
 <ul>
+<li>
+<p>2026-12-25：新增「受測的 AI 會自己寫檔時，複本也會被污染」（來源：Claude 對話（標題未公開））</p>
+</li>
 <li>
 <p>2026-12-11：相關筆記加入 OpenAI agent 入侵 Hugging Face 事件查證</p>
 </li>

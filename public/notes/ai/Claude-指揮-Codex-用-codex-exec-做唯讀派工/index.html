@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
 <h1>Claude 指揮 Codex：用 codex exec 做唯讀派工</h1>
-<div class="meta">AI・建立 2026-10-31・更新 2026-12-23</div>
+<div class="meta">AI・建立 2026-10-31・更新 2026-12-27</div>
 <div class="tags"><span>#ai</span><span>#codex</span><span>#claude-code</span><span>#派工</span><span>#沙箱</span></div>
 <div class="summary">讓 Claude 當指揮，用一支腳本呼叫 <code>codex exec</code> 讓 Codex 在唯讀沙箱裡做事；把「能做什麼」交給腳本與沙箱鎖死，而不是靠提示詞要求 AI 自律。</div>
 <div class="body">
@@ -755,9 +755,11 @@ v1.2.0 起，只有檔名含 <code>w0plus-&lt;名稱&gt;-probe</code> 的探測�
 <li><strong>模型和推理強度不要寫死在腳本裡。</strong> 寫死的話，每次換模型都要改腳本、重新核准雜湊；改成必填參數，由各 TASK-ID 的條文指定，實際用的值以 <code>meta.json</code> 為準（v1.5.2）。另外要注意：回報時說的強度必須和腳本實際傳的一致，這次就發生過「說 high、實際是寫死的 medium」。</li>
 <li><strong>兩個 PowerShell 版本的測試不能同時跑。</strong> 測試會真的執行派工腳本，而腳本有全機共用的派工鎖；pwsh 7 和 5.1 同時跑，會互相出現 <code>Another dispatch run is in progress</code>，造成一堆假失敗。要一個跑完再跑另一個。</li>
 <li><strong>用派工做兩個 AI 的盲評討論。</strong> 主持（Claude Code）把兩份規格改成方案 A／B；A 方代表用全新的 Claude 子代理，B 方代表用 Codex 唯讀派工，兩邊同時跑。第二輪只給對方的第一輪意見，加上主持人整理的「已收斂／未收斂」表，請對方逐點回應未收斂的部分，並更正主持人整理錯的地方。兩輪就幾乎全部收斂，剩下的爭點交給人裁決。</li>
+<li><strong>沙箱裡寫剪貼簿會默默失敗。</strong> 2026-12-25 用 0.180.0 實測，<code>Set-Clipboard</code> 結束碼是 0，Codex 也回報成功，但沙箱外讀不到那行字，原本的剪貼簿還被清空（<code>codex sandbox</code> 重測兩次都一樣，不花額度）。Antigravity 1.6.4 也沒寫進去，會不會清空未確認。所以結束碼 0 不等於做到了：會影響沙箱外的動作，要從外面讀回比對；要給使用者複製的文字，改放在回覆的程式碼區塊。</li>
 </ul>
 <h2>相關筆記</h2>
 <ul>
+<li>剪貼簿清理程式的副作用：NFKC 改標點、隱形字元與讀回驗證：寫入剪貼簿後怎麼確認真的成功</li>
 <li><a href="../../../notes/ai/DeepSeek-Super-agent-Router-Worker-%E9%9B%99%E5%B1%A4%E8%88%87%E4%BA%8B%E4%BB%B6%E9%A9%85%E5%8B%95%E6%9E%B6%E6%A7%8B/" rel="noopener">DeepSeek Super-agent：Router／Worker 雙層與事件驅動架構</a>：同樣是「派工者不動手、執行者只交報告」的架構</li>
 <li><a href="../../../notes/ai/Agent-Harness-%E6%A8%A1%E5%9E%8B%E5%A4%96%E9%9D%A2%E9%82%A3%E5%B1%A4%E8%BB%9F%E9%AB%94%E6%9C%83%E4%B8%8D%E6%9C%83%E6%B6%88%E5%A4%B1/" rel="noopener">Agent Harness：模型外面那層軟體會不會消失</a>：「能碰什麼」屬於模型吃不掉的部分，這份是一個實例；影片的自動互審也自稱是個人 harness 的一塊</li>
 <li><a href="../../../notes/ai/A-B-Test-%E7%94%A8%E5%AF%A6%E9%A9%97%E6%AF%94%E8%BC%83%E5%85%A9%E7%A8%AE%E6%96%B9%E6%A1%88%E5%93%AA%E5%80%8B%E5%A5%BD/" rel="noopener">A/B Test：用實驗比較兩種方案哪個好</a>：影片的效果只是體感、沒做 A/B 測試；要證明互審有用，要照這份的方式設計比較</li>
@@ -856,6 +858,12 @@ v1.2.0 起，只有檔名含 <code>w0plus-&lt;名稱&gt;-probe</code> 的探測�
 </li>
 <li>
 <p>2026-12-23：心得加入改用 <code>--no-subagents</code> 的理由與實測、驗收程序升版後沒有比較基準的補救（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-12-25：心得加入沙箱裡寫剪貼簿會默默失敗並清空原內容（來源：Claude 對話（標題未公開））</p>
+</li>
+<li>
+<p>2026-12-27：加入相關筆記連結「剪貼簿清理程式的副作用：NFKC 改標點、隱形字元與讀回驗證」</p>
 </li>
 </ul>
 

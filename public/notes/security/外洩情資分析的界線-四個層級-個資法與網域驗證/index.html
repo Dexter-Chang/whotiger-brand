@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>外洩情資分析的界線：四個層級、個資法與網域驗證｜WhoTiger</title>
+<meta name="description" content="追蹤外洩多半只需要公告文字，不必下載外洩檔案；一旦下載，自己也開始「蒐集」個資。公開查得到的情資來源也各有條款，能查不等於能商用。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../../index.html#feature">本期主題</a>
+<a href="../../../articles/">短文</a>
+<a href="../../../index.html#latest">最新筆記</a>
+<a href="../../../notes/" aria-current="page">全部筆記</a>
+<a href="../../../index.html#follow">追蹤</a>
+<a href="../../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#security">資安</a></div>
+<h1>外洩情資分析的界線：四個層級、個資法與網域驗證</h1>
+<div class="meta">資安・建立 2026-12-23</div>
+<div class="tags"><span>#cti</span><span>#個資法</span><span>#hibp</span><span>#資料外洩</span><span>#授權條款</span><span>#資料最小化</span></div>
+<div class="summary">追蹤外洩多半只需要公告文字，不必下載外洩檔案；一旦下載，自己也開始「蒐集」個資。公開查得到的情資來源也各有條款，能查不等於能商用。</div>
+<div class="body">
+<blockquote>
+<p>本篇是對條文與條款的整理，不是法律意見。真要接觸外洩檔案或收費服務，先請律師確認並重看原文。</p>
+</blockquote>
+<h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁（官方）</td>
+<td>個人資料保護法</td>
+<td>2026-12-23</td>
+<td><a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050021" rel="noopener">現行頁面</a>・<a href="https://law.moj.gov.tw/LawClass/LawOldVer.aspx?pcode=I0050021" rel="noopener">舊條文</a></td>
+</tr>
+<tr>
+<td>網頁（官方）</td>
+<td>刑法第 359 條</td>
+<td>2026-12-23</td>
+<td><a href="https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=C0000001&amp;flno=359" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁（官方）</td>
+<td>Ransomware.live 條款與 API 說明</td>
+<td>2026-12-23</td>
+<td><a href="https://www.ransomware.live/t&amp;c" rel="noopener">條款</a>・<a href="https://www.ransomware.live/api" rel="noopener">API</a></td>
+</tr>
+<tr>
+<td>網頁（官方）</td>
+<td>Have I Been Pwned</td>
+<td>2026-12-23</td>
+<td><a href="https://haveibeenpwned.com/Subscription" rel="noopener">方案</a>・<a href="https://haveibeenpwned.com/TermsOfUse" rel="noopener">條款</a>・<a href="https://haveibeenpwned.com/API/v3" rel="noopener">API v3</a></td>
+</tr>
+<tr>
+<td>網頁（官方）</td>
+<td>Ahmia 條款與 robots.txt</td>
+<td>2026-12-23</td>
+<td><a href="https://ahmia.fi/terms/" rel="noopener">條款</a>・<a href="https://ahmia.fi/robots.txt" rel="noopener">robots.txt</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<h2>核心觀念</h2>
+<h3>分析到哪一層，才需要檔案</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>層級</th>
+<th>想回答的問題</th>
+<th>需要什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. 發現</td>
+<td>有沒有被公告？何時、哪個集團？</td>
+<td>公告文字</td>
+</tr>
+<tr>
+<td>2. 評估</td>
+<td>新事件還是舊聞？對方宣稱偷了什麼？</td>
+<td>公告全文、歷史紀錄</td>
+</tr>
+<tr>
+<td>3. 確認帳號</td>
+<td>公司哪些信箱外洩？</td>
+<td>HIBP 這類服務，只給結果、不給原始檔</td>
+</tr>
+<tr>
+<td>4. 驗證內容</td>
+<td>檔案是真的嗎？影響哪些人？</td>
+<td>檔案清單、樣本或原始檔</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>第 4 層較穩妥的做法，是把公告資訊交給受害公司，由他們和自己的系統紀錄比對，或委託鑑識團隊。</li>
+<li>報告寫「某集團<strong>宣稱</strong>外洩」，不寫「已確認外洩」：勒索集團可能誇大，或拿舊資料充數。</li>
+</ul>
+<h3>為什麼下載外洩檔案有個資問題</h3>
+<p>資料是別人偷的，但<strong>下載的人自己也開始蒐集個資</strong>；個資法第 2 條把「蒐集」定義為以任何方式取得個人資料。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>條文</th>
+<th>重點</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第 19 條</td>
+<td>非公務機關蒐集要有特定目的，並符合法定情形之一（法律明定、契約關係、當事人同意、一般可得之來源等）</td>
+</tr>
+<tr>
+<td>第 6 條</td>
+<td>病歷、醫療、基因、性生活、健康檢查、犯罪前科，原則上不得蒐集</td>
+</tr>
+<tr>
+<td>第 41 條</td>
+<td>意圖謀取不法利益或損害他人利益，違反規定且足以造成損害：五年以下有期徒刑，得併科 100 萬元以下罰金</td>
+</tr>
+<tr>
+<td>第 47 條</td>
+<td>違法蒐集等：5 萬至 50 萬元罰鍰，並限期改正</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>客戶同意不等於當事人同意</strong>：當事人是資料裡的每個人，不是委託檢測的公司。</li>
+<li>「一般可得之來源」有例外，被偷的資料算不算，不能自己認定。</li>
+<li>用外洩帳密登入別人的帳號是另外的入侵問題，只是想確認真假也不行。</li>
+<li>2025-11-11 的修正有部分條文尚未施行（查閱日 2026-12-23），其中第 41、47 條的刑度與金額新舊相同。</li>
+</ul>
+<h3>「驗證網域」是什麼</h3>
+<p>向服務證明「這個網域歸我管」，通過後才能看到該網域底下哪些信箱外洩。不驗證的話，任何人都能拿到別家公司的外洩信箱名單去釣魚。</p>
+<p>HIBP 的驗證方式（擇一）：DNS TXT 紀錄、網頁 meta 標籤、寄信到 <code>admin@</code>、<code>security@</code> 等指定信箱、上傳檔案。原理都是「只有網域管理者才做得到」。</p>
+<p>只查自己的單一信箱，不需要驗證網域。</p>
+<h3>情資來源的使用條款（2026-12-23 查閱）</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>來源</th>
+<th>規定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ransomware.live</td>
+<td>非商業免費、須標示來源；付費顧問等商業用途須先取得書面同意。免費 API v2 限個人使用、每端點每分鐘 1 次；PRO 需金鑰、每月 50 萬次，頁面寫免費</td>
+</tr>
+<tr>
+<td>Ahmia</td>
+<td>自述為非商業搜尋引擎；未經許可不得爬取，robots.txt 不允許 <code>/search/</code></td>
+</tr>
+<tr>
+<td>HIBP</td>
+<td>替第三方查網域需 Pro 級，年費約 US$4,548 起（50 個網域）；查自己的網域可用 Core，年費約 US$53 起</td>
+</tr>
+</tbody>
+</table></div>
+<h3>資料最小化</h3>
+<p>公告摘要可能直接貼出個資當樣本。要在<strong>存檔之前</strong>遮蔽信箱、電話、身分證字號，資料庫、畫面和報告才會一起受到保護。沒存下來的東西，就不會從自己這裡再外洩一次。</p>
+<h2>名詞解析</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>中文</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HIBP（Have I Been Pwned）</td>
+<td>外洩帳號查詢服務</td>
+<td>查信箱或已驗證網域是否出現在已知外洩事件，只給結果、不給原始資料。</td>
+</tr>
+<tr>
+<td>網域控制權驗證</td>
+<td>domain verification</td>
+<td>用 DNS、網頁或指定信箱，證明自己能管理某個網域。</td>
+</tr>
+<tr>
+<td>資料最小化</td>
+<td>data minimization</td>
+<td>只收集與保存回答問題所需的資料。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>心得與注意事項</h2>
+<ul>
+<li><strong>先看條款再寫程式</strong>：Ahmia 的條款與 robots.txt 不允許自動查詢；這和收不收費無關。</li>
+<li><strong>向 Ahmia 取得許可的方式</strong>：官方沒有申請表、API 或付費授權，條款也沒寫由誰、以什麼形式許可；唯一的聯絡管道是<a href="https://ahmia.fi/terms/" rel="noopener">條款頁</a>上負責人 Juha Nurmi 的信箱。實務上就是寄信說明用途、查詢頻率與是否商用，拿到明確的書面同意再開始，沒回信不算同意。</li>
+<li><strong>AI 說法更正</strong>：對話中先說 HIBP「適合已授權的客戶」，查證後不完整，替客戶查網域還要 Pro 級方案。</li>
+<li><strong>客戶自己查 HIBP、再交給顧問解讀</strong>：條款（標示 2026-10-27 更新）沒有明文允許或禁止，要用之前先書面問 HIBP。已知的限制：
+<ul>
+<li>不得替第三方或為第三方利益查詢、監控或報告網域，除非方案明文允許；顧問解讀算不算「報告」，條款沒說清楚。</li>
+<li>不得讓第三方使用自己的帳號或 API key，所以顧問不能登入客戶帳號代查。</li>
+<li>把結果給別人看時，要標示來源並附 HIBP 連結。</li>
+<li>揭露個人資料給第三方，可能需要 HIBP 事先書面同意。</li>
+</ul>
+</li>
+<li>公開作品的示範資料用虛構公司，不展示真實受害者。</li>
+</ul>
+<h2>相關筆記</h2>
+<ul>
+<li><a href="../../../notes/security/Tor-%E8%88%87%E8%99%9B%E6%93%AC%E6%A9%9F%E9%9A%94%E9%9B%A2-%E8%AA%B0%E7%9C%8B%E5%BE%97%E5%88%B0%E4%BB%80%E9%BA%BC%E8%88%87%E4%B8%AD%E6%AF%92%E6%93%B4%E6%95%A3/" rel="noopener">Tor 與虛擬機隔離：誰看得到什麼與中毒擴散</a>：來自同一個對話，談連線與環境安全</li>
+<li><a href="../../../notes/security/%E6%8A%8A%E8%B3%87%E6%96%99%E4%BA%A4%E7%B5%A6-AI-%E5%89%8D-%E8%B3%87%E6%96%99%E5%88%86%E7%B4%9A%E8%88%87%E5%A4%96%E6%B5%81%E5%9B%9B%E6%A2%9D%E8%B7%AF/" rel="noopener">把資料交給 AI 前：資料分級與外流四條路</a>：另一個先去識別化再處理的情境</li>
+<li>查詢失敗不等於沒有結果：三態結果與真實樣本測試：來自同一個對話，談檢測結果的可信度</li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-23：建立（來源：Claude 對話（標題未公開），並查證全國法規資料庫與各服務官方條款）</li>
+<li>2026-12-23：補查 HIBP 使用條款，列出客戶自查後轉交顧問的限制</li>
+<li>2026-12-23：補 Ahmia 取得許可的方式</li>
+</ul>
+
+</div>
+<div class="source"><a href="../../../notes/">看全部筆記</a><a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/security/%E5%A4%96%E6%B4%A9%E6%83%85%E8%B3%87%E5%88%86%E6%9E%90%E7%9A%84%E7%95%8C%E7%B7%9A-%E5%9B%9B%E5%80%8B%E5%B1%A4%E7%B4%9A-%E5%80%8B%E8%B3%87%E6%B3%95%E8%88%87%E7%B6%B2%E5%9F%9F%E9%A9%97%E8%AD%89.md">在 GitHub 看原始檔</a></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

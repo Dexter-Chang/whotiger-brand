@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#security">資安</a></div>
 <h1>私人筆記公開前的去識別化：單向匯出、allowlist 與事後掃描</h1>
-<div class="meta">資安・建立 2026-12-13</div>
+<div class="meta">資安・建立 2026-12-13・更新 2026-12-25</div>
 <div class="tags"><span>#去識別化</span><span>#隱私</span><span>#git</span><span>#github</span><span>#匯出</span><span>#EXIF</span><span>#markdown</span></div>
 <div class="summary">想把私人知識庫的一部分公開時，不幫原 repo 接 remote，而是用腳本「單向匯出」去識別化副本到獨立 repo：allowlist 預設拒絕、替換規則加事後掃描兩道關、截圖逐張挑選遮擋並清 EXIF，之後用同步模式更新。</div>
 <div class="body">
@@ -65,7 +65,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>另有 1 段私人 AI 對話作為來源，未公開。</p>
+<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
 <p>實作在知識庫的一個匯出腳本資料夾。</p>
 <h2>核心觀念</h2>
 <h3>為什麼是「單向匯出」而不是直接接 remote</h3>
@@ -269,6 +269,35 @@ python export_notes.py --sync &lt;公開 repo&gt;
 </tr>
 </tbody>
 </table></div>
+<h3>更新已公開的筆記時，要再看的三件事</h3>
+<p>已公開的筆記之後會繼續改，更新時一樣要複查。2026-12-25 更新 29 篇時又找到：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>為什麼會漏</th>
+<th>做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>替換後意思相反</td>
+<td>一條規則把「碰到某時段」和「避開某時段」都換成同一句，掃描不看語意</td>
+<td>一條規則只對應一種意思；替換後的句子要讀過</td>
+</tr>
+<tr>
+<td>自己電腦還沒修補的漏洞</td>
+<td>寫「我的某軟體版本有幾個漏洞」沒有敏感關鍵字，卻等於告訴別人弱點在哪</td>
+<td>改成通用提醒，不寫自己的版本與數量</td>
+</tr>
+<tr>
+<td>新專案的名稱</td>
+<td>規則寫好之後才開的私人專案，舊規則不認得；標籤欄也會帶出來</td>
+<td>每次更新前，拿最新的專案清單比對一次</td>
+</tr>
+</tbody>
+</table></div>
+<p>只看差異也不夠：這次有幾處是先前已公開、沒有改動的段落，讀全文才發現。已經推上去的內容，之後遮掉也還留在 git 歷史裡，所以第一次公開前的複查最重要。</p>
 <h2>心得與注意事項</h2>
 <ul>
 <li><strong>第一輪只遮識別資訊、漏了設定值</strong>：截圖裡的資訊已經遮掉，內文的服務表卻還留著分享名稱與連接埠，是在預覽時被指出來的。之後把「設定值」列為固定類別。<strong>截圖和內文要用同一套標準查。</strong></li>
@@ -341,6 +370,7 @@ python export_notes.py --sync &lt;公開 repo&gt;
 <li>2026-12-13：建立（來源：Claude（標題未公開））</li>
 <li>2026-12-13：新增「逐字複查找到的漏網類型」與公開前要清 git 歷史（來源：同一對話的接續）</li>
 <li>2026-12-13：新增「逐字複查才抓得到的漏網類型」（來源：Claude 對話）</li>
+<li>2026-12-25：新增「更新已公開的筆記時，要再看的三件事」（來源：Claude 對話）</li>
 </ul>
 
 </div>
