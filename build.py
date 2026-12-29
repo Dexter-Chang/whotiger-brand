@@ -331,7 +331,7 @@ class Site:
 </section>
 
 <section id="about" class="last">
-<div class="mono" aria-hidden="true">虎</div>
+<img class="avatar" src="{esc(self.href(url, 'avatar.webp'))}" width="140" height="140" alt="小虎和貓咪的插畫頭像" loading="lazy">
 <div class="text">
 <h2>關於作者</h2>
 <p>{esc(c['about'])}</p>
@@ -450,7 +450,8 @@ const h=decodeURIComponent(location.hash.slice(1));if(bs.some(b=>b.dataset.f===h
         if os.path.isdir(self.out):
             shutil.rmtree(self.out)
         os.makedirs(self.out)
-        shutil.copyfile(os.path.join(HERE, "static", "style.css"), os.path.join(self.out, "style.css"))
+        for name in ("style.css", "avatar.webp"):
+            shutil.copyfile(os.path.join(HERE, "static", name), os.path.join(self.out, name))
         for n in self.notes:
             self.build_note(n)
         for a in self.articles:

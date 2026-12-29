@@ -17,6 +17,7 @@ WhoTiger 品牌頁（www.whotiger.com）。雜誌編輯風格，純 HTML/CSS 靜
 | `site.yaml` | 手動內容：刊頭、本期主題與精選短文（填代號）、社群帳號、關於作者、分類名稱 |
 | `content/articles/*.md` | 短文原稿，檔名就是代號 |
 | `static/style.css` | 版面樣式 |
+| `static/avatar.webp` | 「關於作者」的頭像（和 YouTube 頻道相同） |
 | `build.py` | 產生器：讀筆記 Markdown，和短文，產生首頁、列表和每篇文章頁 |
 | `public/` | 產生出來的網站（Railway 部署這個資料夾） |
 | `requirements.txt` | Python 套件（固定版本） |

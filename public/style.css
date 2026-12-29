@@ -61,7 +61,7 @@ article.card p{margin:8px 0 0;font-size:15px;line-height:1.75;color:var(--soft)}
 .ch p{margin:6px 0 0;font-size:14px;color:var(--soft)}
 
 #about{display:flex;flex-wrap:wrap;gap:28px;align-items:center}
-.mono{flex:none;width:120px;height:120px;border-radius:60px;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-family:'Noto Serif TC',serif;font-weight:900;font-size:52px}
+.avatar{flex:none;width:140px;height:140px}
 #about .text{flex:1 1 420px}
 #about p{margin:12px 0 0;font-size:17px;line-height:1.9;color:var(--soft)}
 .work{margin:16px 0 0;font-size:15px;color:var(--soft)}.work a{font-weight:700}
