@@ -7,7 +7,7 @@
   public/articles/<代號>/index.html        每篇短文的文章頁（代號就是檔名）
   public/notes/index.html                 全部筆記列表（可按分類切換）
   public/notes/<分類>/<檔名>/index.html    每篇筆記的文章頁
-  public/assets/...                       筆記用到的圖片
+  public/assets/...                       筆記和短文用到的圖片
 site.yaml 的 notes_pages 設成 github 時，網站只列短文：筆記不產生文章頁，舊網址改成轉址頁。
 
 用法：
@@ -68,6 +68,7 @@ class Site:
         self.articles = []
         self.by_src = {}
         self.problems = []
+        self.images = {}  # 網站上的路徑 → 原始檔；清空輸出資料夾之後才複製
         self.diagrams = {}
         self.md = MarkdownIt("commonmark", {"html": True}).enable("table").enable("strikethrough")
 
@@ -295,16 +296,17 @@ class Site:
     def fix_image(self, note, src_dir, src):
         if not src or re.match(r"^(https?|data):", src, re.I):
             return src
-        target = os.path.normpath(os.path.join(src_dir, urllib.parse.unquote(src)))
+        path = urllib.parse.unquote(src)
+        # 短文不在 tiger-notes-public 裡，寫 assets/... 就是指那裡已公開的圖片
+        base = self.notes_dir if note.get("is_article") else src_dir
+        target = os.path.normpath(os.path.join(base, path))
         assets = os.path.join(self.notes_dir, "assets")
         if target.startswith(assets + os.sep) and os.path.isfile(target):
             rel = os.path.relpath(target, self.notes_dir).replace(os.sep, "/")
-            dest = os.path.join(self.out, rel)
-            os.makedirs(os.path.dirname(dest), exist_ok=True)
-            shutil.copyfile(target, dest)
+            self.images[rel] = target
             return self.href(note["url"], rel)
         if note.get("is_article"):
-            sys.exit(f"短文的圖片找不到（目前只支援外部圖片網址）：{note['rel_src']} → {src}")
+            sys.exit(f"短文的圖片找不到（要寫 tiger-notes-public 裡的 assets/資料夾/檔名，或外部網址）：{note['rel_src']} → {src}")
         self.problems.append(f"圖片找不到：{note['rel_src']} → {src}")
         return ""
 
@@ -558,6 +560,12 @@ class Site:
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
 
+    def copy_images(self):
+        for rel, src in sorted(self.images.items()):
+            dest = os.path.join(self.out, rel)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.copyfile(src, dest)
+
     def run(self):
         # 先讀完、檢查完，再清空輸出資料夾
         self.load()
@@ -584,6 +592,7 @@ class Site:
             self.build_article(a)
         self.build_article_list()
         self.build_home()
+        self.copy_images()
         print(f"完成：{len(self.notes)} 篇筆記、{len(self.articles)} 篇短文 → {self.out}")
         for p in self.problems:
             print("注意：" + p)

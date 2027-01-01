@@ -21,6 +21,7 @@ WhoTiger 品牌頁（www.whotiger.com）。雜誌編輯風格，純 HTML/CSS 靜
 | `build.py` | 產生器：讀筆記 Markdown，和短文，產生首頁、列表和每篇文章頁 |
 | `tools/diagrams/` | 把 Mermaid 流程圖轉成 SVG 的小工具（Node.js），由 `build.py` 呼叫 |
 | `public/` | 產生出來的網站（Railway 部署這個資料夾） |
+| `tests/` | 測試：`.venv/Scripts/python -m unittest discover tests` |
 | `requirements.txt` | Python 套件（固定版本） |
 | `railpack.json`、`Staticfile` | 告訴 Railway 這是靜態網站、要放 `public/` |
 
@@ -62,7 +63,8 @@ tags:
 - 發布後有實質修改時加 `updated: 日期`。
 - `site.yaml` 的 `notes_pages` 改成 `github` 時，網站只列短文，筆記舊網址變成轉址頁；目前是 `full`。預覽切換後的樣子：加 `--notes-pages github`；連草稿一起看：再加 `--drafts <草稿資料夾>`（都不能輸出到 `public`）。
 - `draft: true` 不發布；確定要發布時刪掉這行。
-- 連到另一篇短文時寫 `[文字](另一篇代號.md)`，產生時會換成網址。目前不支援放本機圖片。
+- 連到另一篇短文時寫 `[文字](另一篇代號.md)`，產生時會換成網址。
+- 短文可以放圖片，寫 `![圖片說明](assets/<資料夾>/<檔名>)`，指的是 tiger-notes-public 的 `assets/`（不是本 repo），產生時自動複製。只能用那裡已公開的圖片；路徑有空格或括號時要用 `<>` 包起來。圖片說明要寫清楚圖裡是什麼。找不到圖片時會停止。
 - 換本期主題或精選：改 `site.yaml` 的 `feature` 或 `picks`，後面用註解寫中文標題。被換下來的短文網址不變，不需要轉址。
 - 代號、分類、連結或必填欄位有錯時，`build.py` 會停止並說明原因，不會清掉原本的 `public/`。
 
