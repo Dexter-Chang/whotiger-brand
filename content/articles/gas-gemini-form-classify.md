@@ -4,6 +4,9 @@ summary: 不用架伺服器，用 Google 表單、試算表加一小段 Apps Scr
 date: 2026-12-13
 category: ai
 lang: zh
+notes:
+  - notes/javascript/Google-Apps-Script-串-Gemini-表單送出自動分類與寄信.md
+notes_checked: "0fed0e3"
 tags:
   - google-apps-script
   - gemini

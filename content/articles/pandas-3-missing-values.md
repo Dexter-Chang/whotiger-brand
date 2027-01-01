@@ -4,6 +4,9 @@ summary: 我的檔案自動化工具有 2 個測試失敗，查下去發現是 p
 date: 2026-12-09
 category: data
 lang: zh
+notes:
+  - notes/python/pandas-3-字串欄位的缺值變-NaN-not-判斷失效.md
+notes_checked: "0fed0e3"
 tags:
   - python
   - pandas

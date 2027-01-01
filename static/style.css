@@ -113,3 +113,4 @@ article.card p{margin:8px 0 0;font-size:15px;line-height:1.75;color:var(--soft)}
 footer{padding:22px;text-align:center;font-size:13px;color:var(--mute);border-top:1px solid var(--rule)}
 @media(max-width:600px){.diagram{padding:14px 12px}#feature p{font-size:17px}section{padding:32px 0}.body{font-size:16px}.body table{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+.post .full{margin-top:28px;font-size:16px;line-height:1.8}

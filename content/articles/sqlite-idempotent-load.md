@@ -4,6 +4,9 @@ summary: 我的資料清洗工具只在單次處理裡去除重複，同一批�
 date: 2026-12-10
 category: data
 lang: zh
+notes:
+  - notes/engineering/SQLite-冪等載入與-SQL-驗證查詢-同一批資料重跑不重複.md
+notes_checked: "29c7936"
 tags:
   - python
   - sqlite

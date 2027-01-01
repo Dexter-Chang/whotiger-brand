@@ -45,6 +45,9 @@ title: 標題
 summary: 簡短介紹（列表、本期主題和分享預覽都用這段）
 date: 2026-12-27
 category: ai
+notes:
+  - notes/<分類>/<檔名>.md
+notes_checked: "0fed0e3"
 draft: true
 tags:
   - python
@@ -54,7 +57,10 @@ tags:
 ```
 
 - 代號只能用小寫英文、數字和 `-`。**發布後不要改**，否則舊網址會失效。
-- `category` 要在 `site.yaml` 的 `article_categories` 裡：`ai`、`integration`、`data`、`security`。
+- `category` 要在 `site.yaml` 的 `article_categories` 裡：`ai`、`integration`、`data`、`security`、`windows`。
+- `notes` 是這篇短文的來源筆記，文末會自動加上 GitHub 完整筆記的連結；`notes_checked` 是內容核對到的 tiger-notes-public commit（要加引號），重新核對後才更新。一篇筆記只能對應一篇短文。沒有來源筆記就兩個都不寫。
+- 發布後有實質修改時加 `updated: 日期`。
+- `site.yaml` 的 `notes_pages` 改成 `github` 時，網站只列短文，筆記舊網址變成轉址頁；目前是 `full`。預覽切換後的樣子：加 `--notes-pages github`；連草稿一起看：再加 `--drafts <草稿資料夾>`（都不能輸出到 `public`）。
 - `draft: true` 不發布；確定要發布時刪掉這行。
 - 連到另一篇短文時寫 `[文字](另一篇代號.md)`，產生時會換成網址。目前不支援放本機圖片。
 - 換本期主題或精選：改 `site.yaml` 的 `feature` 或 `picks`，後面用註解寫中文標題。被換下來的短文網址不變，不需要轉址。

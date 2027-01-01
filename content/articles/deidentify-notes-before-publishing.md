@@ -4,6 +4,9 @@ summary: 我把自己的學習筆記做成公開版放上 GitHub，但原本的�
 date: 2026-12-13
 category: security
 lang: zh
+notes:
+  - notes/security/私人筆記公開前的去識別化-單向匯出-allowlist-與事後掃描.md
+notes_checked: "29c7936"
 tags:
   - privacy
   - git

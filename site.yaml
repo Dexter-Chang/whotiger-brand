@@ -14,6 +14,9 @@ latest_count: 6
 # 筆記原始檔位置（文章頁底部「在 GitHub 看原始檔」用）
 notes_repo: https://github.com/Dexter-Chang/tiger-notes-public
 
+# 筆記頁：full 是每篇筆記都有網頁；github 是網站只列短文，筆記舊網址轉到短文或 GitHub
+notes_pages: full
+
 # 本期主題：填一篇短文的代號，標題、摘要、分類會自動帶出
 feature: gas-gemini-form-classify   # 表單一送出就自動分類、寄確認信：用 Google Apps Script 串 Gemini
 
@@ -32,6 +35,7 @@ article_categories:
   integration: 系統串接
   data: 資料處理
   security: 安全把關
+  windows: Windows
 
 social:
   - {kind: YouTube, name: WhoTiger 小虎, handle: "@WhoTiger", url: "https://www.youtube.com/@WhoTiger"}

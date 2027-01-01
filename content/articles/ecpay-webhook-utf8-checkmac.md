@@ -4,6 +4,9 @@ summary: 串接綠界測試環境時，付款都完成了，訂單狀態卻停�
 date: 2026-12-09
 category: integration
 lang: zh
+notes:
+  - notes/python/FastAPI-接綠界付款通知-中文變亂碼導致驗證碼不符.md
+notes_checked: "0fed0e3"
 tags:
   - fastapi
   - ecpay

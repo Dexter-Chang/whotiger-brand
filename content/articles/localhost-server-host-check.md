@@ -4,6 +4,9 @@ summary: 自己寫的本機小工具沒有帳號密碼，只綁本機就安全�
 date: 2026-12-13
 category: security
 lang: zh
+notes:
+  - notes/security/本機-server-只綁-127.0.0.1-還不夠-簡單請求與-DNS-rebinding.md
+notes_checked: "29c7936"
 tags:
   - security
   - web

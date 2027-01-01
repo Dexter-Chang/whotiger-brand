@@ -4,6 +4,9 @@ summary: JSON 格式正確、看起來也合理，實際匯入 n8n 卻收不到�
 date: 2026-12-13
 category: ai
 lang: zh
+notes:
+  - notes/automation/n8n-第一次上手-Docker-本機架設與-AI-寫的流程檔除錯.md
+notes_checked: "0fed0e3"
 tags:
   - n8n
   - automation

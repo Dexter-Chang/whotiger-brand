@@ -4,6 +4,9 @@ summary: AI 的 skill 和 plugin 不只是程式，連說明文字都可能藏�
 date: 2026-12-11
 category: security
 lang: zh
+notes:
+  - notes/security/安裝別人的-AI-skill-或-plugin-前的靜態安全審查.md
+notes_checked: "29c7936"
 tags:
   - ai
   - security

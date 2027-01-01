@@ -8,9 +8,11 @@
   public/notes/index.html                 全部筆記列表（可按分類切換）
   public/notes/<分類>/<檔名>/index.html    每篇筆記的文章頁
   public/assets/...                       筆記用到的圖片
+site.yaml 的 notes_pages 設成 github 時，網站只列短文：筆記不產生文章頁，舊網址改成轉址頁。
 
 用法：
   python build.py --notes 路徑/到/tiger-notes-public --out public
+  加 --drafts 資料夾 會把那裡的短文草稿也放進來（只供預覽，不能輸出到 public）
   加 --explicit-index 會把資料夾連結寫成 .../index.html（給本機直接開檔或預覽用）
 
 輸出不含建置時間，內容沒變時重跑會得到一模一樣的檔案，每次產生才不會多出沒意義的變動。
@@ -51,11 +53,16 @@ ALLOWED_ATTRS = {
 
 
 class Site:
-    def __init__(self, cfg, notes_dir, out_dir, explicit_index):
+    def __init__(self, cfg, notes_dir, out_dir, explicit_index, drafts_dir=None):
         self.cfg = cfg
         self.notes_dir = os.path.abspath(notes_dir)
         self.out = os.path.abspath(out_dir)
         self.explicit = explicit_index
+        self.drafts_dir = os.path.abspath(drafts_dir) if drafts_dir else None
+        mode = cfg.get("notes_pages", "full")
+        if mode not in ("full", "github"):
+            sys.exit(f"site.yaml 的 notes_pages 只能是 full 或 github：{mode}")
+        self.show_notes = mode == "full"
         self.cats = cfg.get("categories", {})
         self.notes = []
         self.articles = []
@@ -103,10 +110,14 @@ class Site:
     def load_articles(self):
         """讀 content/articles/ 的短文。這些是自己維護的內容，有錯就停止，不略過。"""
         cats = self.cfg.get("article_categories", {})
-        for f in sorted(os.listdir(ARTICLES_DIR)):
+        by_rel = {n["rel_src"]: n for n in self.notes}
+        files = [(ARTICLES_DIR, f) for f in sorted(os.listdir(ARTICLES_DIR))]
+        if self.drafts_dir:
+            files += [(self.drafts_dir, f) for f in sorted(os.listdir(self.drafts_dir))]
+        for folder, f in files:
             if not f.endswith(".md"):
                 continue
-            src, slug = os.path.join(ARTICLES_DIR, f), f[:-3]
+            src, slug = os.path.join(folder, f), f[:-3]
             with open(src, encoding="utf-8") as fh:
                 m = re.match(r"---\n(.*?)\n---\n(.*)", fh.read(), re.S)
             if not m:
@@ -114,13 +125,25 @@ class Site:
             if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug):
                 sys.exit(f"短文檔名只能用小寫英文、數字和 -：{f}")
             fm = yaml.safe_load(m.group(1)) or {}
-            if fm.get("draft"):
+            if fm.get("draft") and folder != self.drafts_dir:
                 continue
+            if any(a["slug"] == slug for a in self.articles):
+                sys.exit(f"短文代號重複：{slug}")
             missing = [k for k in ("title", "summary", "date", "category") if not fm.get(k)]
             if missing:
                 sys.exit(f"短文缺少欄位 {'、'.join(missing)}：{f}")
             if fm["category"] not in cats:
                 sys.exit(f"短文分類「{fm['category']}」不在 site.yaml 的 article_categories：{f}")
+            sources = fm.get("notes") or []
+            if not isinstance(sources, list):
+                sys.exit(f"短文的 notes 要寫成清單：{f}")
+            for rel in sources:
+                if rel not in by_rel:
+                    sys.exit(f"短文的來源筆記不在公開版：{f} → {rel}")
+                if by_rel[rel].get("article"):
+                    sys.exit(f"一篇筆記只能對應一篇短文：{rel}（{by_rel[rel]['article']['slug']}、{slug}）")
+            if sources and not re.fullmatch(r"[0-9a-f]{7,40}", str(fm.get("notes_checked") or "")):
+                sys.exit(f"短文有來源筆記時，notes_checked 要填核對到的 tiger-notes-public commit（加引號）：{f}")
             article = {
                 "src": src,
                 "rel_src": f"content/articles/{f}",
@@ -132,13 +155,17 @@ class Site:
                 "summary": str(fm["summary"]),
                 "tags": [str(t) for t in (fm.get("tags") or [])],
                 "created": str(fm["date"]),
+                "updated": str(fm.get("updated") or fm["date"]),
+                "sources": [by_rel[rel] for rel in sources],
                 "body": self.split_summary(m.group(2))[1],
                 "is_article": True,
             }
+            for note in article["sources"]:
+                note["article"] = article
             self.articles.append(article)
             self.by_src[os.path.normpath(src)] = article
         self.articles.sort(key=lambda a: (a["created"], a["title"]), reverse=True)
-        self.render_diagrams(self.notes + self.articles)
+        self.render_diagrams((self.notes if self.show_notes else []) + self.articles)
         # 先轉換內文：連結有錯時，在清空輸出資料夾之前就停止
         for a in self.articles:
             a["html"] = self.render_body(a)
@@ -252,7 +279,12 @@ class Site:
         path, _, frag = urllib.parse.unquote(href).partition("#")
         target = os.path.normpath(os.path.join(src_dir, path))
         if target in self.by_src:
-            return self.href(note["url"], self.by_src[target]["url"])
+            found = self.by_src[target]
+            if not self.show_notes and not found.get("is_article"):
+                if not found.get("article"):
+                    return self.gh_url(found["rel_src"])
+                found = found["article"]
+            return self.href(note["url"], found["url"])
         if os.path.exists(target) and target.startswith(self.notes_dir + os.sep):
             return self.gh_url(os.path.relpath(target, self.notes_dir).replace(os.sep, "/"))
         if note.get("is_article"):
@@ -282,12 +314,13 @@ class Site:
         h = lambda to: self.href(url, to)
         navs = [("本期主題", "#feature" if url == "index.html" else h("index.html") + "#feature", None),
                 ("短文", h("articles/"), "articles"),
-                ("最新筆記", "#latest" if url == "index.html" else h("index.html") + "#latest", None),
-                ("全部筆記", h("notes/"), "notes"),
+                ("最新筆記" if self.show_notes else "最新短文",
+                 "#latest" if url == "index.html" else h("index.html") + "#latest", None),
+                ("全部筆記", h("notes/"), "notes") if self.show_notes else None,
                 ("追蹤", "#follow" if url == "index.html" else h("index.html") + "#follow", None),
                 ("關於作者", "#about" if url == "index.html" else h("index.html") + "#about", None)]
         nav = "\n".join(f'<a href="{esc(link)}"{" aria-current=\"page\"" if key and key == current else ""}>{label}</a>'
-                        for label, link, key in navs)
+                        for label, link, key in filter(None, navs))
         home = "#main" if url == "index.html" else h("index.html")
         # 分享預覽：貼到 LINE、Threads 等地方時顯示的標題與摘要
         page_url = esc(s["url"].rstrip("/") + "/" + re.sub(r"index\.html$", "", url))
@@ -338,11 +371,18 @@ class Site:
     def build_home(self):
         c, url = self.cfg, "index.html"
         f, chosen = self.feature, self.picks
-        recent = sorted(self.notes, key=lambda n: (n["updated"], n["created"], n["title"]), reverse=True)
+        items = self.notes if self.show_notes else self.articles
+        recent = sorted(items, key=lambda n: (n["updated"], n["created"], n["title"]), reverse=True)
         latest = "\n".join(self.card(url, n, show_updated=True) for n in recent[: int(c.get("latest_count", 6))])
         picks = "\n".join(f'<li><div class="m">{esc(p["cat_label"])}・{esc(p["created"])}</div>'
                           f'<a href="{esc(self.href(url, p["url"]))}">{esc(p["title"])}</a></li>' for p in chosen)
         f_url = esc(self.href(url, f["url"]))
+        if self.show_notes:
+            head, lead = "最新筆記", "邊學邊做時整理的筆記，最近新增或更新的排在前面。"
+            more = f'<a href="{esc(self.href(url, "notes/"))}">看全部 {len(self.notes)} 篇筆記</a>'
+        else:
+            head, lead = "最新短文", "從筆記和實作裡整理出來的短文，最近新增或更新的排在前面。"
+            more = f'<a href="{esc(self.href(url, "articles/"))}">看全部 {len(self.articles)} 篇短文</a>'
         social = "\n".join(
             f'<div class="ch"><div class="t">{esc(s["kind"])}</div><div class="h">'
             + (f'<a href="{esc(s["url"])}">{esc(s["name"])}</a>' if s.get("url") else esc(s["name"]))
@@ -359,12 +399,12 @@ class Site:
 </section>
 
 <section id="latest">
-<h2>最新筆記</h2>
-<p class="lead">邊學邊做時整理的筆記，最近新增或更新的排在前面。</p>
+<h2>{head}</h2>
+<p class="lead">{lead}</p>
 <div class="grid">
 {latest}
 </div>
-<div class="links"><a href="{esc(self.href(url, 'notes/'))}">看全部 {len(self.notes)} 篇筆記</a></div>
+<div class="links">{more}</div>
 </section>
 
 <section id="picks">
@@ -394,6 +434,21 @@ class Site:
         s = c["site"]
         self.write(url, self.page(url, f"{s['name']}｜{s['tagline']}", s["description"], main, "home", small=False))
 
+    def filters(self, items, labels):
+        """列表頁的分類按鈕與顯示篇數。"""
+        counts = {}
+        for n in items:
+            counts[n["cat"]] = counts.get(n["cat"], 0) + 1
+        order = [k for k in labels if k in counts] + sorted(k for k in counts if k not in labels)
+        buttons = [f'<button type="button" data-f="" aria-pressed="true">全部（{len(items)}）</button>']
+        buttons += [f'<button type="button" data-f="{esc(k)}" aria-pressed="false">{esc(labels.get(k, k))}（{counts[k]}）</button>'
+                    for k in order]
+        rows = "\n".join(buttons)
+        return f"""<div class="filters" role="group" aria-label="依分類切換">
+{rows}
+</div>
+<p class="count" id="count" aria-live="polite">顯示全部 {len(items)} 篇</p>"""
+
     def build_article_list(self):
         url, s = "articles/index.html", self.cfg["site"]
         cards = "\n".join(self.card(url, a) for a in self.articles)
@@ -401,10 +456,12 @@ class Site:
 <div class="crumb"><a href="{esc(self.href(url, 'index.html'))}">首頁</a>・短文</div>
 <h1 class="page-title">短文</h1>
 <p class="lead">共 {len(self.articles)} 篇，最新的在前。從筆記和實作裡挑出來，重新寫成好讀的版本。</p>
-<div class="grid">
+{self.filters(self.articles, self.cfg.get("article_categories", {}))}
+<div class="grid" id="list">
 {cards}
 </div>
-</section>"""
+</section>
+{FILTER_SCRIPT}"""
         self.write(url, self.page(url, f"短文｜{s['name']}", f"{s['name']} 的短文：實作與除錯的過程。", main, "articles", share=True))
 
     def build_article(self, a):
@@ -412,51 +469,37 @@ class Site:
         tags = "".join(f"<span>#{esc(t)}</span>" for t in a["tags"])
         list_url = esc(self.href(url, "articles/"))
         wl = self.cfg.get("work_link") or {}
+        dates = esc(a["created"]) + (f"・更新 {esc(a['updated'])}" if a["updated"] != a["created"] else "")
+        full = ""
+        if a["sources"]:
+            links = "、".join(f'<a href="{esc(self.gh_url(n["rel_src"]))}">{esc(n["title"])}</a>' for n in a["sources"])
+            full = f'<p class="full">想看指令和細節，完整筆記在 GitHub：{links}</p>\n'
         work = f'<span>想一起做事？<a href="{esc(wl["url"])}">{esc(wl["text"])}</a></span>' if wl else ""
         main = f"""<div class="post">
 <div class="crumb"><a href="{esc(self.href(url, 'index.html'))}">首頁</a>・<a href="{list_url}">短文</a></div>
 <h1>{esc(a['title'])}</h1>
-<div class="meta">{esc(a['cat_label'])}・{esc(a['created'])}</div>
+<div class="meta">{esc(a['cat_label'])}・{dates}</div>
 {f'<div class="tags">{tags}</div>' if tags else ''}
 <div class="body">
 {a['html']}
 </div>
-<div class="source"><a href="{list_url}">看全部短文</a>{work}</div>
+{full}<div class="source"><a href="{list_url}">看全部短文</a>{work}</div>
 </div>"""
         self.write(url, self.page(url, f"{a['title']}｜{s['name']}", a["summary"], main, "articles", share=True))
 
     def build_list(self):
         url = "notes/index.html"
-        counts = {}
-        for n in self.notes:
-            counts[n["cat"]] = counts.get(n["cat"], 0) + 1
-        order = [k for k in self.cats if k in counts] + sorted(k for k in counts if k not in self.cats)
-        buttons = [f'<button type="button" data-f="" aria-pressed="true">全部（{len(self.notes)}）</button>']
-        buttons += [f'<button type="button" data-f="{esc(k)}" aria-pressed="false">{esc(self.cats.get(k, k))}（{counts[k]}）</button>'
-                    for k in order]
         cards = "\n".join(self.card(url, n) for n in self.notes)
         main = f"""<section class="last">
 <div class="crumb"><a href="{esc(self.href(url, 'index.html'))}">首頁</a>・全部筆記</div>
 <h2 style="margin-top:12px">全部筆記</h2>
 <p class="lead">共 {len(self.notes)} 篇，依建立日期排列，最新的在前。原始檔放在 <a href="{esc(self.cfg.get('notes_repo', ''))}">GitHub</a>。</p>
-<div class="filters" role="group" aria-label="依分類切換">
-{chr(10).join(buttons)}
-</div>
-<p class="count" id="count" aria-live="polite">顯示全部 {len(self.notes)} 篇</p>
+{self.filters(self.notes, self.cats)}
 <div class="grid" id="list">
 {cards}
 </div>
 </section>
-<script>
-{{
-const bs=[...document.querySelectorAll('.filters button')],cs=[...document.querySelectorAll('#list .card')],out=document.getElementById('count');
-function show(f){{let n=0;for(const c of cs){{const on=!f||c.dataset.cat===f;c.hidden=!on;if(on)n++}}
-for(const b of bs)b.setAttribute('aria-pressed',String(b.dataset.f===f));
-out.textContent=f?'顯示 '+n+' 篇':'顯示全部 '+n+' 篇'}}
-for(const b of bs)b.addEventListener('click',()=>{{show(b.dataset.f);history.replaceState(null,'',b.dataset.f?'#'+b.dataset.f:location.pathname)}});
-const h=decodeURIComponent(location.hash.slice(1));if(bs.some(b=>b.dataset.f===h))show(h);
-}}
-</script>"""
+{FILTER_SCRIPT}"""
         s = self.cfg["site"]
         self.write(url, self.page(url, f"全部筆記｜{s['name']}", f"{s['name']} 的全部學習筆記，可按分類切換。", main, "notes"))
 
@@ -483,6 +526,32 @@ const h=decodeURIComponent(location.hash.slice(1));if(bs.some(b=>b.dataset.f===h
         s = self.cfg["site"]
         self.write(url, self.page(url, f"{n['title']}｜{s['name']}", plain(n["summary"])[:160] or n["title"], main, "notes"))
 
+    def build_redirects(self):
+        """筆記不放網站時，舊網址轉到對應的短文；沒有短文的轉到 GitHub 的完整筆記。"""
+        base = self.cfg["site"]["url"].rstrip("/") + "/"
+        pages = [("notes/index.html", self.href("notes/index.html", "articles/"), base + "articles/", "短文")]
+        for n in self.notes:
+            url, a = n["url"] + "index.html", n.get("article")
+            if a:
+                pages.append((url, self.href(url, a["url"]), base + a["url"], a["title"]))
+            else:
+                pages.append((url, self.gh_url(n["rel_src"]), self.gh_url(n["rel_src"]), n["title"]))
+        for url, link, canonical, title in pages:
+            self.write(url, f"""<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)}</title>
+<link rel="canonical" href="{esc(canonical)}">
+<meta http-equiv="refresh" content="0; url={esc(link)}">
+</head>
+<body>
+<p>這一頁已經搬到：<a href="{esc(link)}">{esc(title)}</a></p>
+</body>
+</html>
+""")
+
     def write(self, url, text):
         path = os.path.join(self.out, *url.split("/"))
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -505,11 +574,14 @@ const h=decodeURIComponent(location.hash.slice(1));if(bs.some(b=>b.dataset.f===h
         os.makedirs(self.out)
         for name in ("style.css", "avatar.webp"):
             shutil.copyfile(os.path.join(HERE, "static", name), os.path.join(self.out, name))
-        for n in self.notes:
-            self.build_note(n)
+        if self.show_notes:
+            for n in self.notes:
+                self.build_note(n)
+            self.build_list()
+        else:
+            self.build_redirects()
         for a in self.articles:
             self.build_article(a)
-        self.build_list()
         self.build_article_list()
         self.build_home()
         print(f"完成：{len(self.notes)} 篇筆記、{len(self.articles)} 篇短文 → {self.out}")
@@ -518,6 +590,18 @@ const h=decodeURIComponent(location.hash.slice(1));if(bs.some(b=>b.dataset.f===h
 
 
 DIAGRAM_MARK = "@@whotiger-diagram-"
+
+# 列表頁的分類切換
+FILTER_SCRIPT = """<script>
+{
+const bs=[...document.querySelectorAll('.filters button')],cs=[...document.querySelectorAll('#list .card')],out=document.getElementById('count');
+function show(f){let n=0;for(const c of cs){const on=!f||c.dataset.cat===f;c.hidden=!on;if(on)n++}
+for(const b of bs)b.setAttribute('aria-pressed',String(b.dataset.f===f));
+out.textContent=f?'顯示 '+n+' 篇':'顯示全部 '+n+' 篇'}
+for(const b of bs)b.addEventListener('click',()=>{show(b.dataset.f);history.replaceState(null,'',b.dataset.f?'#'+b.dataset.f:location.pathname)});
+const h=decodeURIComponent(location.hash.slice(1));if(bs.some(b=>b.dataset.f===h))show(h);
+}
+</script>"""
 
 
 def is_mermaid(tok):
@@ -583,9 +667,15 @@ def main():
     ap.add_argument("--out", default="public", help="輸出資料夾（會先清空）")
     ap.add_argument("--config", default=os.path.join(HERE, "site.yaml"))
     ap.add_argument("--explicit-index", action="store_true", help="連結寫成 .../index.html")
+    ap.add_argument("--drafts", help="另外放進短文草稿的資料夾，只供預覽")
+    ap.add_argument("--notes-pages", choices=("full", "github"), help="預覽用：暫時蓋過 site.yaml 的 notes_pages")
     a = ap.parse_args()
+    if (a.drafts or a.notes_pages) and os.path.abspath(a.out) == os.path.join(HERE, "public"):
+        sys.exit("--drafts 和 --notes-pages 只供預覽，不能輸出到 public。")
     cfg = yaml.safe_load(open(a.config, encoding="utf-8"))
-    Site(cfg, a.notes, a.out, a.explicit_index).run()
+    if a.notes_pages:
+        cfg["notes_pages"] = a.notes_pages
+    Site(cfg, a.notes, a.out, a.explicit_index, a.drafts).run()
 
 
 if __name__ == "__main__":

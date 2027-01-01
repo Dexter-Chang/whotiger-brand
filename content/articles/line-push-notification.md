@@ -4,6 +4,9 @@ summary: 用 LINE Messaging API 讓自己的程式傳通知：需要哪三樣東
 date: 2026-12-13
 category: integration
 lang: zh
+notes:
+  - notes/line/LINE-Messaging-API-推播-Token-好友條件與官方帳號設定.md
+notes_checked: "29c7936"
 tags:
   - line
   - automation
