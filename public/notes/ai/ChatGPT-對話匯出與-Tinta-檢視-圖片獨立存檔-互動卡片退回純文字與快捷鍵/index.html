@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
 <h1>ChatGPT 對話匯出與 Tinta 檢視：圖片獨立存檔、互動卡片退回純文字與快捷鍵</h1>
-<div class="meta">AI・建立 2026-12-03</div>
+<div class="meta">AI・建立 2026-12-03・更新 2027-01-01</div>
 <div class="tags"><span>#chatgpt</span><span>#markdown</span><span>#mermaid</span><span>#tinta</span><span>#userscript</span><span>#匯出</span></div>
 <div class="summary">用 ChatGPT Exporter 匯出對話時，把圖片設定改為「另存為獨立檔案 (.zip)」才能拿到真正的圖檔；若網頁上的流程卡片在 Tinta 沒顯示成圖，是因為底層是互動卡片的純文字備援稿而非 Mermaid 語法（在 Tinta 按 <code>E</code> 即可切原始碼確認）。</div>
 <div class="body">
@@ -125,6 +125,8 @@ ChatGPT Exporter 的 Markdown 轉換器會原封不動保留 <code>```mermaid ..
 <li>找到 <strong>「圖片」</strong> 下拉選單，由 <code>嵌入檔案 (base64)</code> 改為 <strong><code>另存為獨立檔案 (.zip)</code></strong>，點右下角 <strong>「保存」</strong>。</li>
 <li>日後匯出含圖對話時，解壓縮下載的 <code>.zip</code> 即可取得 <code>.md</code> 與 <code>assets/</code> 圖檔資料夾。</li>
 </ol>
+<p><img src="../../../assets/ChatGPT-%E5%B0%8D%E8%A9%B1%E5%8C%AF%E5%87%BA%E8%88%87-Tinta-%E6%AA%A2%E8%A6%96-%E5%9C%96%E7%89%87%E7%8D%A8%E7%AB%8B%E5%AD%98%E6%AA%94-%E4%BA%92%E5%8B%95%E5%8D%A1%E7%89%87%E9%80%80%E5%9B%9E%E7%B4%94%E6%96%87%E5%AD%97%E8%88%87%E5%BF%AB%E6%8D%B7%E9%8D%B5/exporter-image-setting-zip.png" alt="ChatGPT Exporter 設定視窗，「圖片」選單選了「另存為獨立檔案 (.zip)」"></p>
+<p><em>圖說：</em> 「圖片」選單決定 Markdown 和 JSON (ZIP) 匯出時怎麼存圖；選「省略」時，Markdown 只會留下 <code>[image]</code>，HTML 則一律嵌入圖片。改完要按右下角的「保存」。</p>
 <h3>2. 在 Tinta 檢查圖表原始碼與讓 ChatGPT 產出可繪製的流程圖</h3>
 <ol>
 <li><strong>在 Tinta 查看原始碼：</strong> 打開 <code>.md</code> 檔後，直接按單一英文字母鍵 <strong><code>E</code></strong>（舊版為 <code>Ctrl + E</code>，Vim 快捷鍵配置則為 <code>:</code>；注意 <strong><code>Ctrl + P</code> 在 Tinta 是列印／PDF 預覽</strong>，不是切換原始碼）。</li>
@@ -147,6 +149,7 @@ ChatGPT Exporter 的 Markdown 轉換器會原封不動保留 <code>```mermaid ..
 </ul>
 <h2>更新紀錄</h2>
 <ul>
+<li>2027-01-01：補「圖片」設定畫面截圖與圖說（使用者提供）</li>
 <li>2026-12-03：建立（來源：Antigravity 對話（標題未公開））</li>
 </ul>
 

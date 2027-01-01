@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>把 ChatGPT 對話連圖片一起存下來：改一個設定就好｜WhoTiger</title>
+<meta name="description" content="匯出 ChatGPT 對話時，文字都在，圖片卻像是不見了。原因是圖片預設被轉成一長串文字塞在檔案裡。改成另存獨立檔案，就能拿到真正的圖檔，以後回來看筆記也有圖文對照。">
+<link rel="canonical" href="https://www.whotiger.com/articles/chatgpt-export-with-images/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="把 ChatGPT 對話連圖片一起存下來：改一個設定就好｜WhoTiger">
+<meta property="og:description" content="匯出 ChatGPT 對話時，文字都在，圖片卻像是不見了。原因是圖片預設被轉成一長串文字塞在檔案裡。改成另存獨立檔案，就能拿到真正的圖檔，以後回來看筆記也有圖文對照。">
+<meta property="og:url" content="https://www.whotiger.com/articles/chatgpt-export-with-images/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>把 ChatGPT 對話連圖片一起存下來：改一個設定就好</h1>
+<div class="meta">AI 自動化・2027-01-01</div>
+<div class="tags"><span>#chatgpt</span><span>#markdown</span><span>#export</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>匯出的對話只有文字，圖片顯示不出來。</li>
+<li><strong>原因：</strong>圖片預設被轉成很長的文字，塞在同一個檔案裡。</li>
+<li><strong>修法：</strong>把「圖片」設定改成「另存為獨立檔案 (.zip)」。</li>
+<li><strong>例外：</strong>有些看起來像圖的東西，其實不是圖片。</li>
+</ul>
+</blockquote>
+<p>我想把 ChatGPT 的對話存成筆記，而且希望圖片和文字能對在一起，以後自己回來看，才看得懂當時在講什麼。只有文字的話，過一陣子大概就想不起來那張圖是什麼了。</p>
+<p>我用的是瀏覽器腳本 ChatGPT Exporter，我實際測的是 2.40.1 版。它不是 OpenAI 官方的工具，又能讀到對話內容，所以我安裝之前先請 AI 檢查過程式碼。</p>
+<h2>圖片其實有匯出，只是看不到</h2>
+<p>這個工具預設會把圖片「嵌入檔案」，也就是把整張圖轉成一長串文字，直接寫進 Markdown 檔（一種用純文字寫的筆記格式）。</p>
+<p>圖片資料有在裡面，但是一張圖可能就有幾百萬個字，很多編輯器顯示不出來，看起來就像沒有匯出一樣。</p>
+<h2>改成另存獨立檔案</h2>
+<ol>
+<li>在 ChatGPT 網頁左下角找到 <strong>Export</strong>，點「設定」。</li>
+<li>找到「圖片」，改成「<strong>另存為獨立檔案 (.zip)</strong>」。</li>
+<li>按右下角的「保存」。</li>
+</ol>
+<p><img src="../../assets/ChatGPT-%E5%B0%8D%E8%A9%B1%E5%8C%AF%E5%87%BA%E8%88%87-Tinta-%E6%AA%A2%E8%A6%96-%E5%9C%96%E7%89%87%E7%8D%A8%E7%AB%8B%E5%AD%98%E6%AA%94-%E4%BA%92%E5%8B%95%E5%8D%A1%E7%89%87%E9%80%80%E5%9B%9E%E7%B4%94%E6%96%87%E5%AD%97%E8%88%87%E5%BF%AB%E6%8D%B7%E9%8D%B5/exporter-image-setting-zip.png" alt="ChatGPT Exporter 的設定視窗，「圖片」選單已改成「另存為獨立檔案 (.zip)」，右下角是「保存」按鈕"></p>
+<p>之後匯出有圖片的對話，就會下載一個 ZIP。解壓縮之後，裡面有一份 Markdown 文字檔，還有一個放圖片的 <code>assets</code> 資料夾。搬動筆記時，兩個要放在一起，圖片才對得到。</p>
+<p>如果那次對話沒有圖片，就只會下載文字檔，這是正常的。</p>
+<h2>四種方式的差別</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>方式</th>
+<th>會拿到什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>複製文字</td>
+<td>只有文字，圖片的位置變成 <code>[image]</code></td>
+</tr>
+<tr>
+<td>截圖</td>
+<td>整串對話的長圖，圖片不能單獨拿出來</td>
+</tr>
+<tr>
+<td>嵌入檔案（預設）</td>
+<td>一個很大的文字檔，圖片不一定顯示得出來</td>
+</tr>
+<tr>
+<td>另存為獨立檔案</td>
+<td>文字檔加上真正的圖檔</td>
+</tr>
+</tbody>
+</table></div>
+<p>要當筆記留著，我選最後一種。只是想保留當時的畫面，截圖就很夠用。</p>
+<h2>有些「圖」，匯出後只剩文字</h2>
+<p>我還遇到另一種情況：ChatGPT 畫面上明明有一張流程圖，匯出之後卻只剩下粗體標題和幾段文字。</p>
+<p>這很容易以為是檢視工具壞了，但是打開原始碼一看，裡面根本沒有圖。原來那是 ChatGPT 用網頁元件排出來的互動卡片，不是圖片，匯出時只會留下一份純文字的備用版本。</p>
+<p>遇到這種情況，有兩個做法：</p>
+<ul>
+<li><strong>舊的對話：</strong>用「截圖」把畫面存下來。</li>
+<li><strong>新的對話：</strong>提問時就先說清楚，請它用 Mermaid 畫。Mermaid 是用文字描述圖表的語法，很多筆記工具看得懂。</li>
+</ul>
+<p>可以加上這段話：</p>
+<pre><code class="language-text">請用標準 ```mermaid 語法畫流程圖（節點文字含括號時請加雙引號），不要用互動卡片排版。
+</code></pre>
+<h2>匯出之前要知道的事</h2>
+<ul>
+<li><strong>比較早的對話，可能抓不到原圖。</strong> ChatGPT 在 2026 年初換過圖片的內部編號方式，這個版本的工具只認得新的。舊對話可以改用截圖。</li>
+<li><strong>匯出完先打開看一次。</strong> 確認圖片真的在資料夾裡，再考慮要不要刪掉原本的對話。</li>
+<li><strong>分享之前先檢查圖片。</strong> 截圖裡常常有帳號、檔名或別人的資料，圖片也要跟文字一樣看過一遍。</li>
+</ul>
+<p>「檔案裡沒看到圖」有好幾種可能：沒匯出、匯出了但顯示不出來，或它本來就不是圖。先打開原始碼看一眼，會比一直換檢視工具快。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/ChatGPT-%E5%B0%8D%E8%A9%B1%E5%8C%AF%E5%87%BA%E8%88%87-Tinta-%E6%AA%A2%E8%A6%96-%E5%9C%96%E7%89%87%E7%8D%A8%E7%AB%8B%E5%AD%98%E6%AA%94-%E4%BA%92%E5%8B%95%E5%8D%A1%E7%89%87%E9%80%80%E5%9B%9E%E7%B4%94%E6%96%87%E5%AD%97%E8%88%87%E5%BF%AB%E6%8D%B7%E9%8D%B5.md">ChatGPT 對話匯出與 Tinta 檢視：圖片獨立存檔、互動卡片退回純文字與快捷鍵</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>
