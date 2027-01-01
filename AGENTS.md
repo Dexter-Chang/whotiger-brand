@@ -14,10 +14,10 @@ WhoTiger 品牌頁（www.whotiger.com）。雜誌編輯風格，純 HTML/CSS 靜
 
 | 檔案 | 用途 |
 | --- | --- |
-| `site.yaml` | 手動內容：刊頭、本期主題與精選短文（填代號）、社群帳號、關於作者、分類名稱 |
+| `site.yaml` | 手動內容：刊頭、首頁開頭（主張、自我介紹、實測對照）、本期主題與精選短文（填代號）、社群帳號、分類名稱 |
 | `content/articles/*.md` | 短文原稿，檔名就是代號 |
 | `static/style.css` | 版面樣式 |
-| `static/avatar.webp` | 「關於作者」的頭像（和 YouTube 頻道相同） |
+| `static/avatar.webp` | 首頁開頭的頭像（和 YouTube 頻道相同） |
 | `build.py` | 產生器：讀筆記 Markdown，和短文，產生首頁、列表和每篇文章頁 |
 | `tools/diagrams/` | 把 Mermaid 流程圖轉成 SVG 的小工具（Node.js），由 `build.py` 呼叫 |
 | `public/` | 產生出來的網站（Railway 部署這個資料夾） |
@@ -95,6 +95,8 @@ npm ci --ignore-scripts --prefix tools/diagrams
 - 動手前和 push 前先 `git pull`。
 - 產生結果不能含建置時間或其他每次都不同的內容，否則每次產生都會出現沒有意義的變動。
 - Mermaid 區塊會在產生時畫成 SVG；顏色在 `static/style.css` 的 `.diagram`，深淺色共用。太寬的橫向圖會自動改成由上往下排，只影響網站。語法有錯的圖會保留原始碼，並印出「注意：」。升級 mermaid 後要重看幾頁，所有圖都可能變動。
+- 首頁開頭的順序是頭像與主張、「看起來／實際一測」對照（`site.yaml` 的 `checks`）、本期主題。整頁只有主張用 `h1`，本期主題用 `h2`。選單的「關於作者」連到開頭這一段，頁尾不再重複。
+- `checks` 的內容要和對應短文寫的一致，只有 AI 寫的東西才能寫成 AI 的問題；同一篇不要又放進 `picks`。
 - 首頁「最新筆記」依更新日期排列，「全部筆記」頁依建立日期排列。
 - 本期主題的配圖在 `build.py` 的 `FEATURE_ART`（依短文代號），沒有專屬圖的短文會用通用圖 `DEFAULT_ART`。
 - tiger-notes-public 新增分類資料夾時，到 `site.yaml` 的 `categories` 補顯示名稱（沒補會直接顯示資料夾名稱）。

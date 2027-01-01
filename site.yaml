@@ -8,6 +8,27 @@ site:
   description: WhoTiger：小虎（Dexter Chang）的 AI 與自動化學習手記，記錄邊學邊做的過程與踩過的坑。
   footer: © 2026 WhoTiger・小虎 Dexter Chang
 
+# 首頁開頭的主張；分成幾段寫，手機上只會在段落之間換行
+claim:
+  - AI 說的不算，
+  - 測過才算。
+
+# 自我介紹，接在主張下面（選單的「關於作者」也連到這裡）
+about: 我是小虎（Dexter Chang），做過系統管理、網路和資安工程師。看起來沒問題的東西，我會實際跑一次，再把結果寫下來。
+work_link: {text: 與我合作, url: "https://dexter.whotiger.com/"}
+
+# 首頁的「看起來／實際一測」對照：article 填短文代號，內容要和那篇短文寫的一致
+checks:
+  - looks: AI 寫的 n8n 流程檔，格式正確、內容也合理
+    result: 匯入後壞了四個地方
+    article: n8n-ai-workflow-debug
+  - looks: 付款完成，網站沒有任何錯誤畫面
+    result: 訂單一直停在「付款處理中」
+    article: ecpay-webhook-utf8-checkmac
+  - looks: 升級套件後，資料檢查照常運作
+    result: 缺資料的那幾筆全被當成有效
+    article: pandas-3-missing-values
+
 # 首頁「最新筆記」要列幾篇
 latest_count: 6
 
@@ -20,13 +41,13 @@ notes_pages: full
 # 本期主題：填一篇短文的代號，標題、摘要、分類會自動帶出
 feature: gas-gemini-form-classify   # 表單一送出就自動分類、寄確認信：用 Google Apps Script 串 Gemini
 
-# 精選短文：想推的幾篇，依這裡的順序顯示；其他短文在「看全部短文」
+# 精選短文：想推的幾篇，依這裡的順序顯示；其他短文在「看全部短文」。不要和上面的 checks 重複
 picks_title: 精選短文
 picks_note: 從筆記和實作裡挑出來，重新寫成好讀的版本。
 picks:
-  - n8n-ai-workflow-debug         # AI 寫的 n8n 流程檔，匯入後壞了四個地方
-  - ecpay-webhook-utf8-checkmac   # 付款成功了，訂單卻一直卡住：綠界通知的中文被讀成亂碼
-  - pandas-3-missing-values       # 程式沒當掉，結果卻錯了：pandas 3 讓我的資料檢查默默失效
+  - line-push-notification        # LINE 通知回 200，不代表對方收到了
+  - localhost-server-host-check   # 本機服務只綁 127.0.0.1，網頁還是打得進來
+  - sqlite-idempotent-load        # 同一批資料跑兩次，不能多出兩倍：用 SQLite 做可以重跑的資料載入
   - ai-skill-static-review        # 安裝別人寫的 AI skill 之前，我會先檢查這 8 件事
 
 # 短文分類的顯示名稱（左邊是短文開頭欄位的 category）
@@ -41,9 +62,6 @@ social:
   - {kind: YouTube, name: WhoTiger 小虎, handle: "@WhoTiger", url: "https://www.youtube.com/@WhoTiger"}
   - {kind: Instagram, name: 小虎 Dexter, handle: "@whotiger.tw", url: "https://www.instagram.com/whotiger.tw"}
   - {kind: Threads, name: 小虎 Dexter, handle: "@whotiger.tw", url: "https://www.threads.com/@whotiger.tw"}
-
-about: 我是小虎（Dexter Chang）。做過系統管理、網路和資安工程師，現在專心研究怎麼把 AI 和自動化用在日常工作上。這裡記錄我邊學邊做的過程：踩過的坑、好用的工具，還有自己動手做的小專案。如果你也在摸索怎麼讓電腦幫你做重複的事，歡迎一起看。
-work_link: {text: 與我合作, url: "https://dexter.whotiger.com/"}
 
 # 筆記分類的顯示名稱（左邊是 tiger-notes-public 的資料夾名稱）
 categories:

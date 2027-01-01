@@ -390,10 +390,28 @@ class Site:
             + (f'<a href="{esc(s["url"])}">{esc(s["name"])}</a>' if s.get("url") else esc(s["name"]))
             + f'</div><p>{esc(s["handle"])}</p></div>' for s in c.get("social", []))
         wl = c.get("work_link") or {}
-        main = f"""<section id="feature">
+        claim = "".join(f"<span>{esc(part)}</span>" for part in c["claim"])
+        checks = "\n".join(
+            f'<li><div class="looks"><span class="k">看起來</span>{esc(k["looks"])}</div>'
+            f'<div class="result"><span class="k">實際一測</span>{esc(k["result"])}</div>'
+            f'<a href="{esc(self.href(url, a["url"]))}" aria-label="看過程：{esc(a["title"])}">看過程</a></li>'
+            for k, a in self.checks)
+        main = f"""<section id="about">
+<div class="who">
+<img class="avatar" src="{esc(self.href(url, 'avatar.webp'))}" width="208" height="208" alt="小虎和貓咪的插畫頭像">
+<div>
+<h1>{claim}</h1>
+<p>{esc(c['about'])}</p>
+{f'<a class="work" href="{esc(wl["url"])}">{esc(wl["text"])}</a>' if wl else ''}
+</div>
+</div>
+{f'<ul class="checks">{chr(10)}{checks}{chr(10)}</ul>' if checks else ''}
+</section>
+
+<section id="feature">
 <div class="text">
 <div class="kicker">本期主題・{esc(f['cat_label'])}</div>
-<h1><a href="{f_url}">{esc(f['title'])}</a></h1>
+<h2><a href="{f_url}">{esc(f['title'])}</a></h2>
 <p>{esc(f['summary'])}</p>
 <a class="more" href="{f_url}">讀全文</a>
 </div>
@@ -418,19 +436,10 @@ class Site:
 <div class="links"><a href="{esc(self.href(url, 'articles/'))}">看全部 {len(self.articles)} 篇短文</a></div>
 </section>
 
-<section id="follow">
+<section id="follow" class="last">
 <h2>在別的地方找到我</h2>
 <div class="row">
 {social}
-</div>
-</section>
-
-<section id="about" class="last">
-<img class="avatar" src="{esc(self.href(url, 'avatar.webp'))}" width="140" height="140" alt="小虎和貓咪的插畫頭像" loading="lazy">
-<div class="text">
-<h2>關於作者</h2>
-<p>{esc(c['about'])}</p>
-{f'<p class="work">想一起做事？<a href="{esc(wl["url"])}">{esc(wl["text"])}</a></p>' if wl else ''}
 </div>
 </section>"""
         s = c["site"]
@@ -573,6 +582,7 @@ class Site:
             sys.exit("找不到任何筆記，停止（避免把網站清空）。")
         self.load_articles()
         self.feature = self.pick_article(self.cfg["feature"], "feature")
+        self.checks = [(k, self.pick_article(k["article"], "checks")) for k in self.cfg.get("checks") or []]
         self.picks = [self.pick_article(slug, "picks") for slug in self.cfg.get("picks") or []]
         if self.feature in self.picks:
             self.picks.remove(self.feature)

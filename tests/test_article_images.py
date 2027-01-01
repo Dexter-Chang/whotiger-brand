@@ -56,7 +56,7 @@ class ArticleImageTest(unittest.TestCase):
         (self.articles / "demo.md").write_text(ARTICLE.format(body=body), encoding="utf-8")
         with open(os.path.join(build.HERE, "site.yaml"), encoding="utf-8") as fh:
             cfg = build.yaml.safe_load(fh)
-        cfg.update(feature="demo", picks=[], notes_pages=notes_pages)
+        cfg.update(feature="demo", picks=[], checks=[], notes_pages=notes_pages)
         with mock.patch.object(build, "ARTICLES_DIR", str(self.articles)), \
                 contextlib.redirect_stdout(io.StringIO()):
             build.Site(cfg, str(self.notes), str(self.out), False).run()
