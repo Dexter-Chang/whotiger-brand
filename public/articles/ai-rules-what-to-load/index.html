@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>讓 AI 記得我的規則：哪些要每次都讀，哪些用到再讀｜WhoTiger</title>
+<meta name="description" content="每次開新對話都要重新交代背景，很煩；但是把所有規則都塞進去，也不是好辦法。整理我怎麼把規則分成三層、用 @ 匯入拆成幾個檔案，以及怎麼確認 AI 真的讀到了。">
+<link rel="canonical" href="https://www.whotiger.com/articles/ai-rules-what-to-load/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="讓 AI 記得我的規則：哪些要每次都讀，哪些用到再讀｜WhoTiger">
+<meta property="og:description" content="每次開新對話都要重新交代背景，很煩；但是把所有規則都塞進去，也不是好辦法。整理我怎麼把規則分成三層、用 @ 匯入拆成幾個檔案，以及怎麼確認 AI 真的讀到了。">
+<meta property="og:url" content="https://www.whotiger.com/articles/ai-rules-what-to-load/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>讓 AI 記得我的規則：哪些要每次都讀，哪些用到再讀</h1>
+<div class="meta">AI 自動化・2027-01-01</div>
+<div class="tags"><span>#claude-code</span><span>#memory</span><span>#agents-md</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>每次都讀：</strong>不管做什麼都適用的規則，越短越好。</li>
+<li><strong>用到再讀：</strong>某一類工作的固定步驟，做成 skill。</li>
+<li><strong>做完要寫：</strong>工作紀錄，下次才知道做到哪裡。</li>
+<li><strong>讀到不等於會照做：</strong>絕對不能發生的事，要用程式擋。</li>
+</ul>
+</blockquote>
+<p>每開一個新對話，AI 就忘了我是誰、習慣怎麼做事。最直覺的做法，是寫一份很長的規則讓它每次都讀。但是規則越長，越容易有幾條沒被遵守，所以重點不是「全部記住」，而是先分清楚什麼時候該讀什麼。</p>
+<h2>先分三層</h2>
+<p>這個分法是從一堂 AI 課程學來的。講者把帶 AI 比喻成帶新員工：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>層</th>
+<th>像新員工的什麼</th>
+<th>放什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>每次都讀</td>
+<td>入職手冊</td>
+<td>溝通方式、不能碰的底線</td>
+</tr>
+<tr>
+<td>用到再讀</td>
+<td>各部門的作業流程</td>
+<td>整理筆記、發布文章這類固定步驟</td>
+</tr>
+<tr>
+<td>做完要寫</td>
+<td>工作日誌</td>
+<td>做了什麼、決定了什麼、下一步</td>
+</tr>
+</tbody>
+</table></div>
+<p>三層是會流動的。日誌裡一直重複出現的提醒，可以搬到每次都讀的規則；一直重複做的步驟，可以寫成 skill。</p>
+<p>反過來，只出現一次、只適用當下的要求，就不用升級成規則，不然規則檔很快就會變成雜物間。</p>
+<h2>每次都讀的，我拆成幾個檔案</h2>
+<p>我用的是 Claude Code，它每次開始都會讀一個叫 <code>CLAUDE.md</code> 的檔案。全部寫在同一個檔案很難維護，所以我依主題拆開，再用 <code>@</code> 匯入：</p>
+<pre><code class="language-text">@C:/Projects/my-notes/rules/communication.md
+@C:/Projects/my-notes/rules/authorization.md
+</code></pre>
+<p>（路徑是示範。）</p>
+<p>這和寫一句「請去讀某某檔」不一樣。<code>@</code> 是程式在啟動時直接把內容放進去；只寫一句話，要不要去打開檔案，還是由 AI 決定。</p>
+<p>不過有三件事要先知道：</p>
+<ul>
+<li><strong>拆檔案不會比較省。</strong> 匯入的內容還是全部載入，只是比較好整理。<a href="https://code.claude.com/docs/en/memory" rel="noopener">官方</a>建議每個 <code>CLAUDE.md</code> 在 200 行以內。</li>
+<li><strong>不要用反引號或引號把路徑包起來。</strong> 包起來就不會匯入。</li>
+<li><strong>桌面 App 的 Cowork 會略過一部分。</strong> 寫在個人層、又指向工作資料夾外面的匯入，在那裡不會載入。</li>
+</ul>
+<h2>同一份規則，給不同的 AI 用</h2>
+<p>Codex 讀的是 <code>AGENTS.md</code>，Claude Code 主要讀 <code>CLAUDE.md</code>。如果兩邊各寫一份，改了一邊，很容易忘記另一邊。</p>
+<p>我的做法是，共用的內容只寫在 <code>AGENTS.md</code>，然後在 <code>CLAUDE.md</code> 的第一行寫：</p>
+<pre><code class="language-text">@AGENTS.md
+</code></pre>
+<p>這裡有個小陷阱：專案裡原本只有 <code>AGENTS.md</code> 時，Claude Code 會直接讀它。可是一旦新增了 <code>CLAUDE.md</code>，預設就不再讀 <code>AGENTS.md</code> 了，所以這一行不能漏。</p>
+<h2>怎麼知道它真的讀到了</h2>
+<p>改完之後開一個新對話，輸入 <code>/context</code>，看「Memory files」那一段有沒有列出每個檔案。少了哪一個，就是沒有載入。</p>
+<p>我拆完之後就是這樣確認的，15 個檔案都有出現。</p>
+<h2>讀到了，還是可能沒照做</h2>
+<p>規則檔對 AI 來說是參考資料，不是強制設定。寫得具體、簡短，比較容易被遵守，但是沒有保證。</p>
+<p>所以像「推送程式之前要先問我」這種事，我除了寫在規則裡，還另外用 hook 擋。hook 是時間點一到就會執行的程式，不需要 AI 記得。</p>
+<h2>還沒有規則的話，從哪裡開始</h2>
+<p>我在另一支影片看到一個門檻很低的做法：請 AI 一次問你一題，總共十題，例如你在做什麼、最受不了什麼樣的成品，再請它整理成 30 行以內的規則。之後每遇到它做錯一次，就補一行。</p>
+<p>另外，密碼、金鑰和健康這類私人資料，不要寫進規則檔。它每次都會被讀進去，也可能跟著檔案一起被分享出去。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/%E8%AE%93-AI-%E6%87%82%E4%BD%A0%E7%9A%84%E8%A8%98%E6%86%B6%E7%B3%BB%E7%B5%B1-%E4%B8%89%E5%B1%A4%E8%A8%98%E6%86%B6-%E5%85%AD%E7%A8%AE%E8%A8%98%E6%86%B6%E8%88%87%E8%AA%AA%E6%98%8E%E6%9B%B8.md">讓 AI 懂你的記憶系統：三層記憶、六種記憶與說明書</a>、<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/CLAUDE-md-%E7%9A%84-path-%E5%8C%AF%E5%85%A5-%E8%BC%89%E5%85%A5%E6%A9%9F%E5%88%B6%E8%88%87%E9%99%90%E5%88%B6.md">CLAUDE.md 的 @path 匯入：載入機制與限制</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

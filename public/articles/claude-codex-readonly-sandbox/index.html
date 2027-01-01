@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>讓 Claude 指揮 Codex 做事：設了唯讀，檔案還是被刪掉｜WhoTiger</title>
+<meta name="description" content="我用一支腳本讓 Claude 啟動 Codex 幫忙查證，不用自己在兩邊複製貼上。權限設成唯讀，以為它動不了檔案，實測才發現寫不進去、卻刪得掉。記錄怎麼測出來、換哪個設定擋住，以及唯讀管不到的事。">
+<link rel="canonical" href="https://www.whotiger.com/articles/claude-codex-readonly-sandbox/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="讓 Claude 指揮 Codex 做事：設了唯讀，檔案還是被刪掉｜WhoTiger">
+<meta property="og:description" content="我用一支腳本讓 Claude 啟動 Codex 幫忙查證，不用自己在兩邊複製貼上。權限設成唯讀，以為它動不了檔案，實測才發現寫不進去、卻刪得掉。記錄怎麼測出來、換哪個設定擋住，以及唯讀管不到的事。">
+<meta property="og:url" content="https://www.whotiger.com/articles/claude-codex-readonly-sandbox/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>讓 Claude 指揮 Codex 做事：設了唯讀，檔案還是被刪掉</h1>
+<div class="meta">AI 自動化・2027-01-01</div>
+<div class="tags"><span>#codex</span><span>#claude-code</span><span>#sandbox</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>Codex 設成唯讀，寫檔被擋，刪檔卻成功。</li>
+<li><strong>原因：</strong>Windows 上有不同的沙箱，擋的範圍不一樣。</li>
+<li><strong>修法：</strong>沙箱改用 <code>mxc</code>，同一組刪除指令就全部被拒。</li>
+<li><strong>還是要注意：</strong>唯讀不限制「讀」，它看得到的比想像中多。</li>
+</ul>
+</blockquote>
+<p>我會讓 Claude 和 Codex 互相檢查，但是每次都要在兩邊複製貼上，自己變成傳話的人。後來看到有人留言說，可以叫 Claude 從命令列呼叫 Codex 當下手，我就請 Claude 做了一個。</p>
+<h2>做法：中間隔一支腳本</h2>
+<p>流程是這樣：</p>
+<ol>
+<li>我跟 Claude 說要查什麼。</li>
+<li>Claude 把任務寫成一份檔案，用腳本啟動 Codex。</li>
+<li>Codex 看完，把報告交回來。</li>
+<li>Claude 整理成結論、證據和需要我決定的事。</li>
+</ol>
+<p>Claude 不直接叫 Codex，而是經過腳本，因為<strong>提示詞只是「請你不要做」，腳本和沙箱才是「你做不到」</strong>。沙箱是一個限制程式能做什麼的環境。腳本會把 Codex 放進唯讀沙箱、設時間上限、一次只准跑一個，執行前後再比對檔案有沒有變。</p>
+<p>還有一個小地方：任務檔只寫要查的問題，不寫 Claude 自己的答案。不然 Codex 很容易被帶著走，就不算獨立檢查了。</p>
+<h2>唯讀，結果刪得掉</h2>
+<p>一開始我只測了寫檔，確定被擋，就以為沒問題。過了幾個星期加測刪除，才發現測試用的檔案真的不見了。</p>
+<p>同一組動作，在兩種沙箱各跑一次（2026-12-01，Windows 11，Codex 0.172.0）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>動作</th>
+<th><code>unelevated</code></th>
+<th><code>mxc</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>新增、覆寫、改名</td>
+<td>擋住</td>
+<td>擋住</td>
+</tr>
+<tr>
+<td>刪除檔案</td>
+<td><strong>刪掉了</strong></td>
+<td>擋住</td>
+</tr>
+<tr>
+<td>讀工作資料夾以外的檔案</td>
+<td>讀得到</td>
+<td>讀得到</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>unelevated</code> 和 <code>mxc</code> 是 Codex 在 Windows 上的兩種沙箱。我原本指定的是前者，換成後者就擋住了：</p>
+<pre><code class="language-text">codex exec --sandbox read-only -c windows.sandbox=mxc （其他參數省略）
+</code></pre>
+<p>原本我還打算另外建一個 Linux 環境把 Codex 關進去，結果先花幾分鐘測另一種沙箱，就省下來了。</p>
+<h2>怎麼確定是真的擋住</h2>
+<p>這裡有兩個很容易誤判的地方。</p>
+<p><strong>模型說「我不能寫」，不算擋住。</strong> 第一次測試時，Codex 回答這和唯讀限制衝突，所以沒有寫。這只能證明它聽話。要看到它真的執行了指令、系統回覆「拒絕存取」，而且檔案確實沒變，才算數。</p>
+<p><strong>還要有一組不加沙箱的對照。</strong> 參數給錯的時候，測試根本沒有跑起來，檔案當然都沒變，看起來就像「全部擋住」。對照組刪得掉、沙箱裡刪不掉，才能說是沙箱的功勞。</p>
+<p>想自己測的話，<code>codex sandbox</code> 這個指令可以直接在沙箱裡跑一般指令，不會呼叫模型，也就不花額度。拿假檔案來測就好，不要用真的資料。</p>
+<h2>唯讀管不到的事</h2>
+<ul>
+<li><strong>讀取沒有被限制。</strong> Codex 讀到的內容會送到模型服務，所以有金鑰或私人資料的資料夾，不能只靠唯讀。</li>
+<li><strong>外掛工具不一定在沙箱裡。</strong> 我的腳本會把用不到的外掛、網頁搜尋等功能都關掉。</li>
+<li><strong>Codex 會自動更新。</strong> 我 11 月 14 日測完，到月底就換了三次版本。後來的新版還會預設打開一些新功能，所以現在換版之後，會先重新檢查再用。</li>
+</ul>
+<h2>我學到的事</h2>
+<ul>
+<li><strong>「寫不進去」不代表「刪不掉」。</strong> 新增、覆寫、改名、刪除，要分開測。</li>
+<li><strong>事後發現，不等於事前擋住。</strong> 比對檔案只能告訴我少了什麼，這樣刪掉的檔案也不會進資源回收筒。</li>
+<li><strong>Codex 的報告也只是資料。</strong> 要不要照著改，還是我看過再決定。</li>
+</ul>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/Claude-%E6%8C%87%E6%8F%AE-Codex-%E7%94%A8-codex-exec-%E5%81%9A%E5%94%AF%E8%AE%80%E6%B4%BE%E5%B7%A5.md">Claude 指揮 Codex：用 codex exec 做唯讀派工</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

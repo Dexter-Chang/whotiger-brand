@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>請另一個 AI 來審查，怎麼避免它偏心？｜WhoTiger</title>
+<meta name="description" content="讓 AI 檢查 AI 寫的東西，會遇到兩種不同的問題：一種是偏袒自家，一種是大家都漏看。整理盲評和交叉審查各自擋的是什麼、開新對話為什麼不等於乾淨的環境，以及我怎麼依成本取捨。">
+<link rel="canonical" href="https://www.whotiger.com/articles/ai-reviewer-bias/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="請另一個 AI 來審查，怎麼避免它偏心？｜WhoTiger">
+<meta property="og:description" content="讓 AI 檢查 AI 寫的東西，會遇到兩種不同的問題：一種是偏袒自家，一種是大家都漏看。整理盲評和交叉審查各自擋的是什麼、開新對話為什麼不等於乾淨的環境，以及我怎麼依成本取捨。">
+<meta property="og:url" content="https://www.whotiger.com/articles/ai-reviewer-bias/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>請另一個 AI 來審查，怎麼避免它偏心？</h1>
+<div class="meta">AI 自動化・2027-01-01</div>
+<div class="tags"><span>#ai</span><span>#review</span><span>#evaluation</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>怕它偏袒自家：</strong>用盲評，不讓它知道是誰寫的。</li>
+<li><strong>怕它漏看：</strong>用交叉審查，換另一家的模型來找錯。</li>
+<li><strong>開新對話不等於乾淨：</strong>記憶、個人偏好、連接的服務可能還在。</li>
+<li><strong>最後決定的是人：</strong>AI 給意見和理由，不當裁判。</li>
+</ul>
+</blockquote>
+<p>我會請一個 AI 檢查另一個 AI 寫的東西。後來要比較 GPT 和 Claude 各寫的一份研究報告時，問題就來了：找 Claude 來比，它會不會對自己家的比較好？</p>
+<p>整理之後才比較清楚：「怕它偏心」和「怕它漏看」其實是兩件事，做法也不一樣。</p>
+<h2>偏心和漏看，是兩種不同的錯</h2>
+<p><strong>偏心</strong>，是知道這份是自家模型寫的，所以分數給得比較高。要擋這個，就用<strong>盲評</strong>：把作者資訊拿掉，讓評審不知道哪份是誰寫的。</p>
+<p><strong>漏看</strong>，是沒有偏袒誰，只是真的沒看到問題。要擋這個，就用<strong>交叉審查</strong>：找另一家的模型再看一次，一方沒看到的，另一方可能會看到。</p>
+<p>所以「換一家 AI 來審」擋的主要是漏看。它如果知道作者是誰，還是有可能偏心。</p>
+<h2>盲評很貴，我怎麼取捨</h2>
+<p>盲評聽起來只是把名字遮掉，做起來卻不少事：要先匿名、檢查有沒有遮乾淨、找人試著猜作者，再讓兩邊各自評。因為每個角色看過的東西不一樣，光這一串就要 6～8 個互相隔離的對話。</p>
+<p>最後那個研究案選的是比較省的做法：</p>
+<ol>
+<li>Claude 在知道作者的情況下比較兩份報告。</li>
+<li>再由 OpenAI 的模型，在獨立的對話裡審查這份比較。</li>
+</ol>
+<p>這等於放棄擋「偏心」，保留擋「漏看」。這樣可以接受，但是要寫清楚：結果標上「<strong>具名比較，未經盲評</strong>」，免得以後回頭看，以為當時做過盲評。</p>
+<h2>開新對話，不等於乾淨的環境</h2>
+<p>想讓評審不受之前的內容影響，直覺是開一個新對話。但是帳號裡的東西，可能會跟著進來：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>可能跟進來的東西</th>
+<th>我查到或測到的情況</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>過去的對話和記憶</td>
+<td>要在設定裡關掉，並截圖留下證明</td>
+</tr>
+<tr>
+<td>個人偏好</td>
+<td>Claude 的無痕對話仍然會套用（我實測到的，不是官方說明）</td>
+</tr>
+<tr>
+<td>連接的服務，例如 Gmail</td>
+<td>用 Claude 訂閱帳號登入 Claude Code 時，會自動載入</td>
+</tr>
+</tbody>
+</table></div>
+<p>換一台電腦或虛擬機也一樣。它隔開的是電腦裡的檔案，只要登入同一個帳號，帳號裡的東西還是在。</p>
+<p>那全部用無痕對話可以嗎？我遇到的問題是，Claude 的無痕對話不能執行程式，所以上傳的 ZIP 打不開。後來的解法是用一般的新對話，在送出第一則訊息之前，先關掉記憶和搜尋過去對話。</p>
+<p>這些是 2026 年 11、12 月的情況，產品會改，重要的審查之前要不要考慮再確認一次。</p>
+<h2>找第三家 AI 來當裁判呢</h2>
+<p>兩家意見不同時，我想過讓 Gemini 來當裁判，因為它和兩邊都沒有關係。最後決定只請它給意見，原因有兩個：</p>
+<ul>
+<li><strong>判錯了，沒有人負責。</strong> AI 可以給理由，但是決定還是要有人扛。</li>
+<li><strong>誰整理資料，誰就影響結果。</strong> 裁判如果只看到其中一方寫的摘要，就不算中立了。要給就給雙方的原文。</li>
+</ul>
+<p>討論這件事的時候，也發現原本的做法有一個漏洞：之前很多要我決定的事，都是 Claude 整理選項、再推薦一個，然後我照著選。遇到和它自己有關的事，就變成它出題、它又給答案。</p>
+<h2>開始審查之前，可以先問三個問題</h2>
+<ol>
+<li>這次怕的是偏心，還是漏看？</li>
+<li>這個評審，可能看過哪些不該看的東西？</li>
+<li>如果省略了某一步，有沒有寫在結果裡？</li>
+</ol>
+<p>一般的小東西，換一家 AI 再看一次，可能就夠用了。要拿來下結論的比較，再考慮花力氣做盲評。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/AI-%E8%A9%95%E5%AF%A9%E7%9A%84%E9%9A%94%E9%9B%A2%E8%88%87%E9%98%B2%E5%81%8F%E8%AA%A4-%E7%84%A1%E7%97%95%E5%B0%8D%E8%A9%B1VM%E8%88%87%E7%9B%B2%E8%A9%95.md">AI 評審的隔離與防偏誤：無痕對話、VM 與盲評</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

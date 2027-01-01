@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我怎麼讓 AI 幫我整理筆記：說一句話，剩下的它來做｜WhoTiger</title>
+<meta name="description" content="常常在跟 AI 討論時學到東西，卻沒有記下來，要用時只剩模糊的印象。我把整理筆記的步驟寫成 skill，說一句話就會分類、存檔、留版本。記錄我定了哪些規則，以及它為什麼還是會漏記。">
+<link rel="canonical" href="https://www.whotiger.com/articles/ai-note-taking-skill/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="我怎麼讓 AI 幫我整理筆記：說一句話，剩下的它來做｜WhoTiger">
+<meta property="og:description" content="常常在跟 AI 討論時學到東西，卻沒有記下來，要用時只剩模糊的印象。我把整理筆記的步驟寫成 skill，說一句話就會分類、存檔、留版本。記錄我定了哪些規則，以及它為什麼還是會漏記。">
+<meta property="og:url" content="https://www.whotiger.com/articles/ai-note-taking-skill/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>我怎麼讓 AI 幫我整理筆記：說一句話，剩下的它來做</h1>
+<div class="meta">AI 自動化・2027-01-01</div>
+<div class="tags"><span>#claude-code</span><span>#skill</span><span>#notes</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>學到東西沒有順手記，要用時只能重新上網找。</li>
+<li><strong>做法：</strong>把「怎麼整理、存去哪、什麼格式」寫成 skill。</li>
+<li><strong>踩到的坑：</strong>只寫「請主動更新」，它專心做事時就忘了。</li>
+<li><strong>改法：</strong>把檢查筆記綁在固定的時間點。</li>
+</ul>
+</blockquote>
+<p>我常常跟 AI 討論事情，或是看網路教學，當下覺得學到了，過幾天要用，只剩下模糊的印象，又得重新找一次。</p>
+<p>原因很單純，就是當下沒有順手記。所以我定的目標是：<strong>只說一句話，筆記就要完成。</strong></p>
+<h2>它幫我做了哪些事</h2>
+<p>我說「整理成筆記」，Claude Code 就會照寫好的步驟做：</p>
+<ol>
+<li>取得內容，可以是網頁、目前的對話，或我貼上的其他 AI 對話。</li>
+<li>遮掉密碼和金鑰。</li>
+<li>先找有沒有同主題的筆記，有就合併進去，沒有才新增。</li>
+<li>補上名詞解釋、圖片說明和來源。</li>
+<li>更新總目錄，用 git 留下一個版本。</li>
+</ol>
+<p>讀內容、整理重點，本來就是 AI 會做的事。skill 是一份給 AI 看的說明書，它的作用是把「每次都要照一樣的規矩」固定下來。</p>
+<h2>我定下來的幾個規定</h2>
+<p><strong>每份筆記自己就看得懂。</strong> 名詞解釋寫在同一頁，圖片旁邊一定有文字說明。就算圖片以後不見了，也還知道它在講什麼。</p>
+<p><strong>記下是跟哪個 AI、哪一個對話、哪一天談的。</strong> 對話的名稱可能會改，有日期就比較好找回來。</p>
+<p><strong>同一個主題只留一份。</strong> 對話很長時，可以學到一段就整理一次，它會合併到同一份，不會多出一堆碎片。</p>
+<p><strong>別的 AI 說的，先查過再寫。</strong> 查得到就附來源，說錯的就更正，查不到就標「未查證」。一開始只是提醒我自己去查，後來發現這樣等於把工作丟回來給我，才改成它先查。</p>
+<p><strong>別人的文章只整理重點。</strong> 附上原網址，不整篇複製，因為那是別人的作品。</p>
+<h2>「主動更新」為什麼會失敗</h2>
+<p>後來我想更省事一點，連「整理成筆記」都不用說，就在規則裡加了一條：學到新東西，要主動更新筆記。</p>
+<p>結果專案的進度紀錄每次都有更新，筆記卻漏掉了。</p>
+<p>差別在於有沒有明確的時機。進度紀錄很清楚：做完一步、測試通過，就寫。筆記要先判斷「這算不算新知識」，專心做事的時候就忘了。還有一個原因也很有趣，AI 會把自己講解的內容當成「回答」，沒有想到那也是我學到的東西。</p>
+<p>所以我把規則改成綁在時間點上：</p>
+<ul>
+<li>每次更新進度紀錄，就順便檢查一次筆記。</li>
+<li>完成一個功能、測試完、回答完觀念問題，也檢查一次。</li>
+<li>AI 自己的解釋，也算「學到的東西」。</li>
+</ul>
+<p>這樣比較不容易漏，但還是靠它判斷，不是保證。覺得它漏了，我就直接說一句「更新筆記」，最可靠。</p>
+<h2>還有兩個限制</h2>
+<p><strong>在手機和網頁上，它碰不到我的電腦。</strong> 所以我請它不要假裝已經存好，而是給我一段整理好的文字，讓我回到電腦再貼給 Claude Code 處理。</p>
+<p><strong>存檔時，只存這次寫的檔案。</strong> 原本的步驟會把資料夾裡所有更動一起存進版本紀錄，連我還沒決定要不要留的檔案也會算進去。後來改成一個一個列出檔名。</p>
+<h2>想試試看的話</h2>
+<p>不用一開始就做得這麼完整。要不要考慮先從三件事開始：存在哪個資料夾、固定有哪些段落、查不到的事怎麼標。用幾次之後，哪裡不順手，再補一條規則就好，我也是這樣慢慢加出來的。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/learning-notes-Skill-%E8%A8%AD%E8%A8%88%E7%B4%80%E9%8C%84.md">learning-notes Skill 設計紀錄</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

@@ -36,16 +36,21 @@
 <section class="last">
 <div class="crumb"><a href="../index.html">首頁</a>・短文</div>
 <h1 class="page-title">短文</h1>
-<p class="lead">共 10 篇，最新的在前。從筆記和實作裡挑出來，重新寫成好讀的版本。</p>
+<p class="lead">共 15 篇，最新的在前。從筆記和實作裡挑出來，重新寫成好讀的版本。</p>
 <div class="filters" role="group" aria-label="依分類切換">
-<button type="button" data-f="" aria-pressed="true">全部（10）</button>
-<button type="button" data-f="ai" aria-pressed="false">AI 自動化（2）</button>
+<button type="button" data-f="" aria-pressed="true">全部（15）</button>
+<button type="button" data-f="ai" aria-pressed="false">AI 自動化（7）</button>
 <button type="button" data-f="integration" aria-pressed="false">系統串接（3）</button>
 <button type="button" data-f="data" aria-pressed="false">資料處理（2）</button>
 <button type="button" data-f="security" aria-pressed="false">安全把關（3）</button>
 </div>
-<p class="count" id="count" aria-live="polite">顯示全部 10 篇</p>
+<p class="count" id="count" aria-live="polite">顯示全部 15 篇</p>
 <div class="grid" id="list">
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-01</div><h3><a href="../articles/claude-codex-readonly-sandbox/">讓 Claude 指揮 Codex 做事：設了唯讀，檔案還是被刪掉</a></h3><p>我用一支腳本讓 Claude 啟動 Codex 幫忙查證，不用自己在兩邊複製貼上。權限設成唯讀，以為它動不了檔案，實測才發現寫不進去、卻刪得掉。記錄怎麼測出來、換哪個設定擋住，以及唯讀管不到的事。</p></article>
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-01</div><h3><a href="../articles/ai-rules-what-to-load/">讓 AI 記得我的規則：哪些要每次都讀，哪些用到再讀</a></h3><p>每次開新對話都要重新交代背景，很煩；但是把所有規則都塞進去，也不是好辦法。整理我怎麼把規則分成三層、用 @ 匯入拆成幾個檔案，以及怎麼確認 AI 真的讀到了。</p></article>
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-01</div><h3><a href="../articles/ai-reviewer-bias/">請另一個 AI 來審查，怎麼避免它偏心？</a></h3><p>讓 AI 檢查 AI 寫的東西，會遇到兩種不同的問題：一種是偏袒自家，一種是大家都漏看。整理盲評和交叉審查各自擋的是什麼、開新對話為什麼不等於乾淨的環境，以及我怎麼依成本取捨。</p></article>
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-01</div><h3><a href="../articles/ai-task-handoff/">換一個 AI 接手，要交代哪些事？我改用四個欄位的交接單</a></h3><p>同一件工作換到另一個 AI，只貼最後一段內容，它會很熱心地把已經決定好的事重做一遍。我拿同一個任務試了兩種交接方式，整理出交接單要寫的四件事，還有實際貼的時候踩到的坑。</p></article>
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-01</div><h3><a href="../articles/ai-note-taking-skill/">我怎麼讓 AI 幫我整理筆記：說一句話，剩下的它來做</a></h3><p>常常在跟 AI 討論時學到東西，卻沒有記下來，要用時只剩模糊的印象。我把整理筆記的步驟寫成 skill，說一句話就會分類、存檔、留版本。記錄我定了哪些規則，以及它為什麼還是會漏記。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2026-12-13</div><h3><a href="../articles/gas-gemini-form-classify/">表單一送出就自動分類、寄確認信：用 Google Apps Script 串 Gemini</a></h3><p>不用架伺服器，用 Google 表單、試算表加一小段 Apps Script，讓報名資料自動請 AI 分類、寫回同一列、寄確認信。附實測結果，以及 AI 出錯時流程怎麼不卡住。</p></article>
 <article class="card" data-cat="security"><div class="m">安全把關・2026-12-13</div><h3><a href="../articles/localhost-server-host-check/">本機服務只綁 127.0.0.1，網頁還是打得進來</a></h3><p>自己寫的本機小工具沒有帳號密碼，只綁本機就安全了嗎？你打開的任何網頁，都能叫瀏覽器對它送請求。記錄我怎麼確認這個缺口、用兩個檢查補起來，以及上線時的坑。</p></article>
 <article class="card" data-cat="security"><div class="m">安全把關・2026-12-13</div><h3><a href="../articles/deidentify-notes-before-publishing/">把私人筆記公開之前：我怎麼做去識別化</a></h3><p>我把自己的學習筆記做成公開版放上 GitHub，但原本的筆記裡有路徑、裝置名稱、家裡網路的設定。記錄我怎麼用「單向匯出」做出公開版：預設不公開、替換加掃描兩道關，以及第一輪漏掉的東西。</p></article>
