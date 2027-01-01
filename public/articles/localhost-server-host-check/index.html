@@ -36,14 +36,14 @@
 <div class="post">
 <div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
 <h1>本機服務只綁 127.0.0.1，網頁還是打得進來</h1>
-<div class="meta">安全把關・2026-12-13</div>
+<div class="meta">安全把關・2026-12-13・更新 2027-01-01</div>
 <div class="tags"><span>#security</span><span>#web</span><span>#python</span></div>
 <div class="body">
 <blockquote>
 <ul>
 <li><strong>問題：</strong>自己用的本機服務沒有帳號密碼，以為只綁 <code>127.0.0.1</code> 就夠了。</li>
 <li><strong>原因：</strong>瀏覽器就在同一台電腦上，任何網頁都能叫它對本機送請求。</li>
-<li><strong>修法：</strong>檢查 <code>Host</code> 標頭，寫入的請求只收 JSON。</li>
+<li><strong>修法：</strong>檢查 <code>Host</code> 標頭，寫入的請求只收 JSON，會改資料的動作不用 GET。</li>
 <li><strong>結果：</strong>不認得的主機名稱回 403，格式不符的寫入回 415。</li>
 </ul>
 </blockquote>
@@ -59,6 +59,15 @@
 <li><strong>寫入的請求必須是 <code>Content-Type: application/json</code>。</strong>網頁要送這個格式，瀏覽器會先發預檢詢問；服務不回應預檢，真正的請求就送不出來。</li>
 </ol>
 <p>原本修改和刪除剛好沒事，只是因為服務沒有處理預檢。<strong>碰巧的保護不算保護</strong>，要寫成明確的檢查並加測試。</p>
+<h2>會改資料的動作，不要用 GET</h2>
+<p>上面兩個檢查有一個前提：寫入都走 POST、PUT 或 DELETE。如果有個網址「打開就會改資料」，網頁只要放一張圖片，把圖片網址寫成它，瀏覽器就會送出 GET。這時 <code>Host</code> 是正常的 <code>127.0.0.1</code>，GET 又不檢查格式，兩個檢查都擋不到。</p>
+<p>我另一個專案就有這種情況：「載入最新公告」會寫入資料庫，後來改成 POST。</p>
+<p>那個專案也換了一種檢查方式，看瀏覽器自動附上的兩個標頭：</p>
+<ul>
+<li><strong><code>Sec-Fetch-Site</code>：</strong>說明請求是從哪裡來的，網頁的程式改不了。只放行自己的網頁，和使用者自己輸入網址。</li>
+<li><strong><code>Origin</code>：</strong>有帶的話，必須和自己的位址相同。</li>
+</ul>
+<p>這次是用真的瀏覽器測：從另一個連接埠的網頁，用程式、圖片、表單送了 7 個請求，全部回 403。但是 curl 這類工具和部分舊瀏覽器不會送這些標頭，所以兩個都沒有時只能放行，「不用 GET 改資料」還是要做到。</p>
 <h2>上線時的坑</h2>
 <ul>
 <li><strong>先看實際的 <code>Host</code> 長什麼樣再寫清單。</strong>中間有轉送時，它可能是對外的名稱，不是 <code>127.0.0.1</code>，寫錯會把自己擋在外面。</li>

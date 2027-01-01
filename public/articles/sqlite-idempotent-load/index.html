@@ -36,7 +36,7 @@
 <div class="post">
 <div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
 <h1>同一批資料跑兩次，不能多出兩倍：用 SQLite 做可以重跑的資料載入</h1>
-<div class="meta">資料處理・2026-12-10</div>
+<div class="meta">資料處理・2026-12-10・更新 2027-01-01</div>
 <div class="tags"><span>#python</span><span>#sqlite</span><span>#data-quality</span></div>
 <div class="body">
 <blockquote>
@@ -59,6 +59,13 @@
 <li><strong>每次載入記一筆紀錄。</strong>讀了幾筆、新增幾筆、更新幾筆、沒變幾筆，都留下來。</li>
 </ul>
 <p>這樣一來，同一批資料第二次載入的結果是「新增 0、更新 0、不變 3」，資料表的筆數完全不變。這種「做幾次結果都一樣」的性質，叫做冪等（idempotent）。</p>
+<h2>如果有兩個程式同時寫</h2>
+<p>「先查一次，再決定新增或更新」還有一個漏洞：兩個程式可能同時查到舊的結果，再各自寫入，就會互相蓋掉，或是其中一個寫入失敗。</p>
+<p>原因是 SQLite 一般的交易，要到<a href="https://www.sqlite.org/lang_transaction.html" rel="noopener">第一次寫入時才取得寫入權</a>，前面的查詢擋不住別人。我在另一個專案的做法，是一開始就先拿到寫入權，再去查：</p>
+<pre><code class="language-python">conn.execute("BEGIN IMMEDIATE")
+</code></pre>
+<p>這樣另一個程式要先等，輪到它時，查到的就是最新的資料。測試時讓 6 個執行緒同時起跑，各寫 5 次，最後的次數要剛好是 1 到 30，不重複也不跳號。</p>
+<p>這篇的工具每次載入都會先寫一筆紀錄，所以在查詢之前就已經拿到寫入權。不過這是順序剛好對了，我沒有替它做同時寫入的測試。</p>
 <h2>用 SQL 檢查結果：回傳有問題的列</h2>
 <p>我把資料檢查寫成一段一段的 SQL，每一段都<strong>回傳違規的列，零列就代表通過</strong>。好處是通過和失敗的標準一致，而且失敗時直接看得到是哪幾列。</p>
 <div class="scroll"><table>

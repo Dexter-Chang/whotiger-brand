@@ -2,11 +2,12 @@
 title: LINE 通知回 200，不代表對方收到了
 summary: 用 LINE Messaging API 讓自己的程式傳通知：需要哪三樣東西、為什麼 API 回成功卻可能沒收到、每月則數怎麼算，以及我把所有通知收成一個發送入口的做法。
 date: 2026-12-13
+updated: 2027-01-01
 category: integration
 lang: zh
 notes:
   - notes/line/LINE-Messaging-API-推播-Token-好友條件與官方帳號設定.md
-notes_checked: "29c7936"
+notes_checked: "c81c29c"
 tags:
   - line
   - automation
@@ -40,8 +41,10 @@ tags:
 
 台灣的輕用量方案月費 0 元，每月 200 則（2026-12-13 查[官方公告](https://tw.linebiz.com/column/LINEOA-2026-Price-Plan/)，以最新公告為準）。[計算方式](https://developers.line.biz/en/docs/messaging-api/pricing/)是：
 
-- 主動推播算則數，回覆使用者傳來的訊息不算。
-- 看收件人數：一次請求最多放 5 個訊息物件，傳給 1 個人仍然只算 1 則。
+- **主動推播算則數，用「回覆」功能回的不算。**使用者傳訊息來時，LINE 會把一個回覆用的代碼（reply token）送到你設定的 Webhook，用它回才不算。對方剛傳訊息、你卻用推播回，還是算。代碼只能用一次，而且[收到後 1 分鐘內要用](https://developers.line.biz/en/reference/messaging-api/)。
+- **看收件人數。**一次請求最多放 5 個訊息物件，傳給 1 個人仍然只算 1 則。
+- **發到群組，照成員人數算。**推一則到 5 個人的聊天室，算 5 則，不是 1 則。
+- **超過當月上限就送不出去**，API 會直接回錯誤。
 
 所以能合併的內容要一次送出，而且一定要去重。定時檢查的程式如果每次都重發同一件事，額度很快就用完。
 

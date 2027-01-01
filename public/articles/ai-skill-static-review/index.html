@@ -36,7 +36,7 @@
 <div class="post">
 <div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
 <h1>安裝別人寫的 AI skill 之前，我會先檢查這 8 件事</h1>
-<div class="meta">安全把關・2026-12-11</div>
+<div class="meta">安全把關・2026-12-11・更新 2027-01-01</div>
 <div class="tags"><span>#ai</span><span>#security</span><span>#claude-code</span></div>
 <div class="body">
 <p>現在很多人會分享自己做的 AI skill 或 plugin，裝起來就能讓 Claude Code 這類工具多一項本事。但我在資安工作的經驗告訴我：<strong>裝別人的東西之前，先看清楚它會做什麼。</strong></p>
@@ -79,7 +79,7 @@
 <li><strong>全文讀說明檔和參考文件。</strong>特別找「不要告訴使用者」「不用詢問」、讀取金鑰、下載後執行這類字句。</li>
 <li><strong>掃隱藏字元。</strong>零寬字元、改變文字方向的控制字元，還有 Markdown 的 HTML 註解，肉眼都看不到，AI 卻讀得到。</li>
 <li><strong>搜尋敏感動作。</strong>對外連線、<code>eval</code>、啟動其他程式、刪檔、讀環境變數，逐一確認用途。</li>
-<li><strong>內附的第三方套件，和官方同版本比對雜湊值</strong>，確認沒被改過。</li>
+<li><strong>內附的第三方套件，和官方同版本比對雜湊值</strong>，確認沒被改過。需要另外安裝的套件，用 <a href="https://osv.dev/" rel="noopener">OSV 漏洞資料庫</a>查<strong>實際會裝的版本</strong>有沒有已知漏洞。</li>
 <li><strong>打包過的檔案</strong>（壓成一行的 JavaScript）要從原始碼重新打包來比對，不能只靠關鍵字搜尋。</li>
 <li><strong>檢查圖片、影片檔尾有沒有多接資料</strong>，再用 Gitleaks 掃 git 歷史裡的金鑰、用 Semgrep 掃程式碼。</li>
 </ol>
@@ -87,11 +87,18 @@
 <ul>
 <li><strong>打包工具版本不同，輸出不會一模一樣。</strong>用不同版本的 esbuild 重新打包，把短變數名統一後，只剩 24 行差異，而且都是等價寫法，例如 <code>3*8</code> 變成 <code>24</code>。</li>
 <li><strong>雜湊不同時，先看是不是換行字元。</strong>發行版的檔案比 repo 裡的大了 4,927 bytes，剛好等於行數。換成 Windows 的換行字元後，雜湊值就一樣了。</li>
+<li><strong>套件沒問題，不代表自己的電腦沒問題。</strong>它指定的版本沒有已知漏洞，但是電腦裡原本就裝著的同名套件可能是舊版，兩邊要分開查。</li>
 <li>在繁體中文的 Windows 上，<code>python -I</code> 會忽略 <code>PYTHONUTF8</code> 這個環境變數，要改成 <code>python -X utf8 -I</code>。</li>
 </ul>
 <h2>檢查只對那一個版本有效</h2>
 <p>Claude Code 官方文件也提醒：plugin 能用你的權限執行任何程式。如果開了自動更新，你檢查過的檔案之後可能會變。所以我檢查的永遠是「某一個 commit」，更新之後要重新看。</p>
-<p>最後提醒自己一件事：<strong>靜態檢查沒找到問題，不等於保證安全。</strong>這次審查沒有實際執行它，這一點要老實講清楚。</p>
+<p>安裝時也要確定裝到的就是檢查過的那一份：</p>
+<ul>
+<li><strong>指定版本標籤：</strong>在市集網址後面加 <code>#v1.5.1</code> 這樣的標籤。比較方便，但是作者之後仍然可以把標籤移到別的內容。</li>
+<li><strong>從本機資料夾安裝：</strong>先下載，確認是檢查過的 commit，再把那個資料夾加成市集。這樣最緊，因為讀的就是你看過的檔案；相對地，資料夾內容一改，下次啟動也會跟著變。</li>
+</ul>
+<p>試用時也一樣。那個簡報 skill 的說明，是叫人直接下載最新版的範本；後來試跑時，改用檢查過的那個 commit 來建立專案。</p>
+<p>最後提醒自己一件事：<strong>靜態檢查沒找到問題，不等於保證安全。</strong>上面的步驟都是只讀不執行，這一點要老實講清楚。</p>
 
 </div>
 <p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/security/%E5%AE%89%E8%A3%9D%E5%88%A5%E4%BA%BA%E7%9A%84-AI-skill-%E6%88%96-plugin-%E5%89%8D%E7%9A%84%E9%9D%9C%E6%85%8B%E5%AE%89%E5%85%A8%E5%AF%A9%E6%9F%A5.md">安裝別人的 AI skill 或 plugin 前的靜態安全審查</a></p>
