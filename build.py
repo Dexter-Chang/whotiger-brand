@@ -17,9 +17,11 @@
 """
 import argparse
 import html
+import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import urllib.parse
 
@@ -29,6 +31,8 @@ from markdown_it import MarkdownIt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ARTICLES_DIR = os.path.join(HERE, "content", "articles")
+DIAGRAM_TOOL = os.path.join(HERE, "tools", "diagrams")
+DIAGRAM_MIN_SCALE = 0.875  # 螢幕太窄時最多縮到這個比例（字 16px → 14px），再窄就左右捲動
 esc = html.escape
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
@@ -57,6 +61,7 @@ class Site:
         self.articles = []
         self.by_src = {}
         self.problems = []
+        self.diagrams = {}
         self.md = MarkdownIt("commonmark", {"html": True}).enable("table").enable("strikethrough")
 
     # ---------- 讀取 ----------
@@ -133,6 +138,7 @@ class Site:
             self.articles.append(article)
             self.by_src[os.path.normpath(src)] = article
         self.articles.sort(key=lambda a: (a["created"], a["title"]), reverse=True)
+        self.render_diagrams(self.notes + self.articles)
         # 先轉換內文：連結有錯時，在清空輸出資料夾之前就停止
         for a in self.articles:
             a["html"] = self.render_body(a)
@@ -178,11 +184,56 @@ class Site:
         base = self.cfg.get("notes_repo", "").rstrip("/")
         return f"{base}/blob/main/" + urllib.parse.quote(rel_path)
 
+    # ---------- 流程圖 ----------
+    def render_diagrams(self, docs):
+        """把所有 Mermaid 區塊一次轉成 SVG，存進 self.diagrams（原始碼 → 結果）。"""
+        where = {}
+        for doc in docs:
+            for tok in self.md.parse(doc["body"]):
+                if is_mermaid(tok):
+                    where.setdefault(tok.content, doc["rel_src"])
+        if not where:
+            return
+        if not os.path.isdir(os.path.join(DIAGRAM_TOOL, "node_modules")):
+            sys.exit("還沒安裝流程圖工具，請先執行：npm ci --ignore-scripts --prefix tools/diagrams")
+        try:
+            done = subprocess.run(["node", os.path.join(DIAGRAM_TOOL, "render.mjs")],
+                                  input=json.dumps(list(where)), capture_output=True,
+                                  encoding="utf-8", check=False)
+        except FileNotFoundError:
+            sys.exit("找不到 Node.js（20 以上），流程圖需要它才能產生。")
+        if done.returncode != 0:
+            sys.exit(f"流程圖工具執行失敗：\n{done.stderr}")
+        for source, result in zip(where, json.loads(done.stdout), strict=True):
+            if "error" in result:
+                self.problems.append(f"流程圖有語法錯誤，頁面改顯示原始碼：{where[source]}：{result['error']}")
+            else:
+                self.diagrams[source] = result
+
+    def diagram_html(self, source, number):
+        """一張流程圖的 HTML；number 是這一頁的第幾張，用來讓 id 不重複。"""
+        d = self.diagrams[source]
+        svg = d["svg"].replace("DIAGRAM-ID", f"diagram-{number}")
+        texts = re.findall(r"<text[^>]*>(.*?)</text>", svg, re.S)
+        words = [html.unescape(re.sub(r"<[^>]+>", "", t)).strip() for t in texts]
+        label = esc("流程圖，內容：" + "、".join(w for w in words if w))
+        svg = svg.replace('role="img"', f'role="img" aria-label="{label}"', 1)
+        # 拿掉 SVG 自帶的寬度上限，改由這裡決定，才能跟著版面縮放
+        svg = re.sub(r"max-width:[\d.]+px;?", "", svg, count=1)
+        size = f"width:{d['width']:g}px;min-width:{d['width'] * DIAGRAM_MIN_SCALE:g}px;"
+        svg = svg.replace('style="', f'style="{size}', 1)
+        return f'<div class="diagram" tabindex="0">{svg}</div>'
+
     # ---------- Markdown ----------
     def render_body(self, note):
         tokens = self.md.parse(cjk_bold(note["body"]))
         src_dir = os.path.dirname(note["src"])
+        drawn = []
         for tok in tokens:
+            if is_mermaid(tok) and tok.content in self.diagrams:
+                drawn.append(self.diagram_html(tok.content, len(drawn) + 1))
+                # 先放佔位段落，過濾 HTML 之後才換成 SVG（SVG 由自己的工具產生，不經過過濾）
+                tok.type, tok.tag, tok.content = "html_block", "", f"<p>{DIAGRAM_MARK}{len(drawn)}@</p>\n"
             for t in (tok.children or []):
                 if t.type == "link_open":
                     t.attrSet("href", self.fix_link(note, src_dir, t.attrGet("href") or ""))
@@ -191,6 +242,8 @@ class Site:
         raw = self.md.renderer.render(tokens, self.md.options, {})
         clean = nh3.clean(raw, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS,
                           url_schemes={"http", "https", "mailto"}, link_rel="noopener")
+        for i, block in enumerate(drawn, 1):
+            clean = clean.replace(f"<p>{DIAGRAM_MARK}{i}@</p>", block)
         return clean.replace("<table>", '<div class="scroll"><table>').replace("</table>", "</table></div>")
 
     def fix_link(self, note, src_dir, href):
@@ -462,6 +515,13 @@ const h=decodeURIComponent(location.hash.slice(1));if(bs.some(b=>b.dataset.f===h
         print(f"完成：{len(self.notes)} 篇筆記、{len(self.articles)} 篇短文 → {self.out}")
         for p in self.problems:
             print("注意：" + p)
+
+
+DIAGRAM_MARK = "@@whotiger-diagram-"
+
+
+def is_mermaid(tok):
+    return tok.type == "fence" and tok.info.strip().split(" ")[0] == "mermaid"
 
 
 def cjk_bold(text):

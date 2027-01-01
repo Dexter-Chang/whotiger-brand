@@ -1,0 +1,9 @@
+{
+  "name": "whotiger-diagrams",
+  "private": true,
+  "type": "module",
+  "description": "build.py 用來把筆記裡的 Mermaid 轉成 SVG",
+  "dependencies": {
+    "mermaid": "13.0.0"
+  }
+}

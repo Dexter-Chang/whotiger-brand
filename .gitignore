@@ -2,3 +2,4 @@ _notes/
 __pycache__/
 _preview/
 .venv/
+node_modules/

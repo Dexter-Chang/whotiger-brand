@@ -19,6 +19,7 @@ WhoTiger 品牌頁（www.whotiger.com）。雜誌編輯風格，純 HTML/CSS 靜
 | `static/style.css` | 版面樣式 |
 | `static/avatar.webp` | 「關於作者」的頭像（和 YouTube 頻道相同） |
 | `build.py` | 產生器：讀筆記 Markdown，和短文，產生首頁、列表和每篇文章頁 |
+| `tools/diagrams/` | 把 Mermaid 流程圖轉成 SVG 的小工具（Node.js），由 `build.py` 呼叫 |
 | `public/` | 產生出來的網站（Railway 部署這個資料夾） |
 | `requirements.txt` | Python 套件（固定版本） |
 | `railpack.json`、`Staticfile` | 告訴 Railway 這是靜態網站、要放 `public/` |
@@ -66,7 +67,10 @@ tags:
 ```
 python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt
+npm ci --ignore-scripts --prefix tools/diagrams
 ```
+
+流程圖需要 Node.js 20 以上；網站本身仍是純 HTML/CSS，讀者不用下載任何程式。
 
 之後每次（`--notes` 指向 tiger-notes-public 的本機 clone，例如放在本 repo 旁邊）：
 
@@ -82,6 +86,7 @@ python -m venv .venv
 - `--out` 指定的資料夾會先被整個刪除，不要指到放有其他檔案的地方。
 - 動手前和 push 前先 `git pull`。
 - 產生結果不能含建置時間或其他每次都不同的內容，否則每次產生都會出現沒有意義的變動。
+- Mermaid 區塊會在產生時畫成 SVG；顏色在 `static/style.css` 的 `.diagram`，深淺色共用。太寬的橫向圖會自動改成由上往下排，只影響網站。語法有錯的圖會保留原始碼，並印出「注意：」。升級 mermaid 後要重看幾頁，所有圖都可能變動。
 - 首頁「最新筆記」依更新日期排列，「全部筆記」頁依建立日期排列。
 - 本期主題的配圖在 `build.py` 的 `FEATURE_ART`（依短文代號），沒有專屬圖的短文會用通用圖 `DEFAULT_ART`。
 - tiger-notes-public 新增分類資料夾時，到 `site.yaml` 的 `categories` 補顯示名稱（沒補會直接顯示資料夾名稱）。
