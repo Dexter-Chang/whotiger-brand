@@ -30,9 +30,9 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#network">網路</a></div>
 <h1>手機自動上傳失敗排查：Tailscale 在背景被停掉</h1>
-<div class="meta">網路・建立 2026-11-05</div>
+<div class="meta">網路・建立 2026-11-05・更新 2027-01-02</div>
 <div class="tags"><span>#network</span><span>#tailscale</span><span>#foldersync</span><span>#android</span><span>#排查</span></div>
-<div class="summary">2026-11-05 清晨錄的語音沒有傳到電腦。電腦整夜開著、沒睡眠；FolderSync 的錯誤訊息顯示連線是從行動網路位址 <code>10.0.0.23</code> 發出的，不是手機的 Tailscale 位址，證明當時<strong>手機的 Tailscale 被 Android 省電機制停掉了</strong>。把 Tailscale 電池改成「不受限制」並開「永久開啟 VPN」解決（隔天早上待驗證）。</div>
+<div class="summary">2026-11-05 清晨錄的語音沒有傳到電腦。電腦整夜開著、沒睡眠；FolderSync 的錯誤訊息顯示連線是從行動網路位址 <code>10.0.0.23</code> 發出的，不是手機的 Tailscale 位址，證明當時<strong>手機的 Tailscale 被 Android 省電機制停掉了</strong>。把 Tailscale 電池改成「不受限制」並開「永久開啟 VPN」解決（2027-01-02 確認無人操作時也能自動上傳）。</div>
 <div class="body">
 <h2>來源</h2>
 <p>另有 1 段私人 AI 對話作為來源，未公開。</p>
@@ -202,7 +202,7 @@ Get-ScheduledTask &lt;語音處理排程&gt; | Get-ScheduledTaskInfo
 <h3>第 6 步：待驗證</h3>
 <ul>
 <li>[ ] 確認 Tailscale 電池已經是「不受限制」。</li>
-<li>[ ] 隔天早上看 FolderSync：無人操作時的同步是綠色，就代表修好了。</li>
+<li>[x] 無人操作時也能自動上傳，確認已修好（2027-01-02 使用者確認）。</li>
 <li>[ ] 點開中午 12:00「問號」失敗的卡片，看錯誤訊息。</li>
 </ul>
 <h2>圖解</h2>
@@ -262,6 +262,7 @@ Get-ScheduledTask &lt;語音處理排程&gt; | Get-ScheduledTaskInfo
 <h2>更新紀錄</h2>
 <ul>
 <li>2026-11-05：建立（來源：Claude Code 對話 11/05 段落，使用者的 17 張截圖與電腦端查詢結果）</li>
+<li>2027-01-02：確認無人操作時自動上傳正常（來源：使用者確認）</li>
 </ul>
 
 </div>

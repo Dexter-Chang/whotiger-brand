@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#powershell">PowerShell</a></div>
 <h1>PowerShell 指令歷史會留下密鑰：PSReadLine 歷史檔與過濾規則</h1>
-<div class="meta">PowerShell・建立 2026-12-08</div>
+<div class="meta">PowerShell・建立 2026-12-08・更新 2027-01-02</div>
 <div class="tags"><span>#powershell</span><span>#psreadline</span><span>#資安</span><span>#token</span><span>#指令歷史</span></div>
 <div class="summary">在 PowerShell 命令列直接打的指令，整行都會存進 PSReadLine 的歷史檔；內建過濾只認幾個關鍵字，像 <code>Authorization: Bearer …</code> 這種寫法不會被擋，token 就以明文留在檔案裡。</div>
 <div class="body">
@@ -79,6 +79,7 @@
 <li>本機 PowerShell 7.6.10 帶的 PSReadLine 是 <strong>2.4.5</strong>。</li>
 </ul>
 <p><strong>這次的漏洞</strong>：<code>--header "Authorization: Bearer [已遮蔽]"</code> 裡沒有上面任何一個字。<code>Bearer</code>、<code>Authorization</code>、<code>--header</code> 都不在清單上，JWT 本身是一串亂碼，所以整行照樣寫進檔案。</p>
+<p><code>X-Api-Key: …</code> 這種標頭也一樣擋不到，因為 <code>Api-Key</code> 中間有連字號，不等於 <code>apikey</code>（2027-01-02 用假金鑰在 5.1 與 7 實測）。</p>
 <h3>會留在哪些地方</h3>
 <p>一次在命令列打出 token，可能留在：</p>
 <div class="scroll"><table>
@@ -159,9 +160,9 @@
 claude mcp add --scope user --transport http &lt;名稱&gt; &lt;網址&gt; --header "Authorization: Bearer $t"
 Remove-Variable t
 </code></pre>
-<code>-MaskInput</code> 是 PowerShell 7.1 起才有的參數（未查證版本）。</li>
+<code>-MaskInput</code> 是 PowerShell 7.1 起才有的參數（<a href="https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/read-host" rel="noopener">官方文件</a>）。</li>
 <li><strong>自訂過濾規則</strong>：用 <code>Set-PSReadLineOption -AddToHistoryHandler</code> 把含 <code>Bearer</code>、<code>Authorization</code> 的行設成不寫檔。官方範例用的是同一種寫法：判斷 <code>$Line</code> 後回傳 <code>SkipAdding</code> 或 <code>MemoryAndFile</code>。要長期有效得寫進 <code>$PROFILE</code>。</li>
-<li><code>Clear-History</code> 只清 PowerShell 本身的工作階段歷史，<strong>不會</strong>清 PSReadLine 的歷史檔（未查證）。</li>
+<li><code>Clear-History</code> 只清 PowerShell 本身的工作階段歷史，<strong>不會</strong>清 PSReadLine 的歷史檔（<a href="https://learn.microsoft.com/powershell/module/microsoft.powershell.core/clear-history" rel="noopener">官方文件</a>）。</li>
 </ul>
 <h2>心得與注意事項</h2>
 <ul>
@@ -182,6 +183,7 @@ PSReadLine 會嘗試過濾掉敏感資訊。（about_PSReadLine）</p>
 <h2>更新紀錄</h2>
 <ul>
 <li>2026-12-08：建立（來源：Claude 對話（標題未公開）、Microsoft Learn 的 PSReadLine 文件與本機實測）</li>
+<li>2027-01-02：<code>Clear-History</code> 與 <code>-MaskInput</code> 補上官方依據；加入 <code>X-Api-Key</code> 標頭也擋不到的實測</li>
 </ul>
 
 </div>

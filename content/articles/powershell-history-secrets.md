@@ -6,7 +6,7 @@ category: security
 lang: zh
 notes:
   - notes/powershell/PowerShell-指令歷史會留下密鑰-PSReadLine-歷史檔與過濾規則.md
-notes_checked: "6e91cd3"
+notes_checked: "22ce930"
 tags:
   - powershell
   - security

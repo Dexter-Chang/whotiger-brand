@@ -7,7 +7,7 @@ lang: zh
 notes:
   - notes/powershell/PowerShell-編碼陷阱-無-BOM-UTF-8-腳本變亂碼.md
   - notes/powershell/PowerShell-5.1-與-7-的差異陷阱-Include-不過濾與-JSON-日期轉換.md
-notes_checked: "6e91cd3"
+notes_checked: "22ce930"
 tags:
   - powershell
   - windows

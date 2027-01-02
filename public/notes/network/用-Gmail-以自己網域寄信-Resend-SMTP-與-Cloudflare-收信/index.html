@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#network">網路</a></div>
 <h1>用 Gmail 以自己網域寄信：Resend SMTP 與 Cloudflare 收信</h1>
-<div class="meta">網路・建立 2026-12-23</div>
+<div class="meta">網路・建立 2026-12-23・更新 2027-01-02</div>
 <div class="tags"><span>#network</span><span>#dns</span><span>#email</span><span>#smtp</span><span>#resend</span><span>#gmail</span><span>#cloudflare</span></div>
 <div class="summary">沒有付費信箱也能在 Gmail 用 <code>you@example.com</code> 收寄信：收信靠 Cloudflare Email Routing 轉寄，寄信靠 Resend 的 SMTP。</div>
 <div class="body">
@@ -276,9 +276,10 @@
 <p><em>圖說：</em> Gmail 通過 SMTP 驗證，確認連結已寄到 <code>you@example.com</code>。</p>
 <h2>心得與注意事項</h2>
 <ul>
-<li><strong>Gmail 的停用公告不影響這個做法（查證時點 2026-12-23）</strong>：Google 將在 2027 年 1 月停用 Gmailify 與 POP 收取其他帳戶（<a href="https://support.google.com/mail/answer/16604719" rel="noopener">官方頁</a>）；<a href="https://support.google.com/mail/answer/22370" rel="noopener">寄件地址的官方頁</a>仍保留「用其他地址寄信」，沒有停用公告。網路上有「Send mail as 也要停用」的舊文章，社群貼文稱 Google 已改口（非官方，未能讀到內文）。2027 年 1 月前後值得再確認一次。</li>
+<li><strong>Gmail 的停用公告不影響這個做法（查證時點 2026-12-23）</strong>：Google 將在 2027 年 1 月停用 Gmailify 與 POP 收取其他帳戶（<a href="https://support.google.com/mail/answer/16604719" rel="noopener">官方頁</a>）；<a href="https://support.google.com/mail/answer/22370" rel="noopener">寄件地址的官方頁</a>仍保留「用其他地址寄信」，沒有停用公告。網路上有「Send mail as 也要停用」的舊文章，社群貼文稱 Google 已改口（非官方，未能讀到內文）。2027-01-02 再查一次：POP 收取其他帳戶對既有使用者只到 2027 年 1 月，寄件地址頁仍然沒有停用公告。</li>
 <li><strong>Resend Forge</strong> 和 <code>rsend</code> 紀錄是後台畫面看到的，查過的官方網域文件沒有提到。</li>
 <li>API key 可限定單一網域，只有 Sending access 能設；「要先驗證網域才選得到」是實測，官方頁沒寫。</li>
+<li><strong>實際寄信正常：</strong> 使用者照這個設定寄過信，確認正常（2027-01-02 使用者確認；SPF、DKIM、DMARC 的結果沒有另外記錄）。</li>
 </ul>
 <h2>相關筆記</h2>
 <ul>
@@ -288,6 +289,7 @@
 <ul>
 <li>2026-12-23：建立（來源：AI 對話（標題未公開）與官方文件查證）</li>
 <li>2026-12-23：查證「Gmail 自己寄信會顯示代發、驗證對不上」並補上自我驗證方法</li>
+<li>2027-01-02：重新確認 Gmail 停用公告不影響寄件地址；記錄實際寄信正常（來源：Google 官方頁、使用者確認）</li>
 </ul>
 
 </div>

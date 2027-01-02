@@ -6,7 +6,7 @@ category: integration
 lang: zh
 notes:
   - notes/deploy/Streamlit-改成靜態網站-分享預覽標籤-Caddy-與兩階段建置.md
-notes_checked: "6e91cd3"
+notes_checked: "22ce930"
 tags:
   - streamlit
   - static-site

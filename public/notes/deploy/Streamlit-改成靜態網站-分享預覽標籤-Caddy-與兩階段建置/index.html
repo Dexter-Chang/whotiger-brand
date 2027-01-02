@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#deploy">部署</a></div>
 <h1>Streamlit 改成靜態網站：分享預覽標籤、Caddy 與兩階段建置</h1>
-<div class="meta">部署・建立 2026-12-09</div>
+<div class="meta">部署・建立 2026-12-09・更新 2027-01-02</div>
 <div class="tags"><span>#靜態網站</span><span>#streamlit</span><span>#caddy</span><span>#docker</span><span>#open-graph</span><span>#csp</span><span>#railway</span></div>
 <div class="summary">個人網站從 Streamlit 改成「Python 建置腳本產生 HTML、Caddy 送靜態檔」，解決分享預覽只顯示「Streamlit」和開啟先白畫面的問題，改版也更自由。</div>
 <div class="body">
@@ -266,12 +266,13 @@ COPY --from=build /app/dist /srv
 <p><em>圖說：</em> 內容和版面在 Docker 第一階段由建置腳本組成 <code>dist/</code> 與轉址規則，第二階段交給 Caddy，部署到 Railway。</p>
 <h2>心得與注意事項</h2>
 <ul>
-<li><strong>判斷分享預覽有沒有問題，用 <code>curl</code> 看原始碼</strong>，不要看瀏覽器畫面：畫面是 JavaScript 跑完的結果，預覽機器人看不到。</li>
+<li><strong>判斷分享預覽有沒有問題，用 <code>curl</code> 看原始碼</strong>，不要看瀏覽器畫面：畫面是 JavaScript 跑完的結果，預覽機器人看不到。標籤確認後，使用者也實際把連結貼出去看過，預覽正常（2027-01-02 使用者確認）。</li>
 <li><strong>靜態網站不會讓以後改版變難，反而更容易</strong>：版面完全自己控制，流行的設計（捲動動畫、卡片特效、作品篩選）都是 HTML/CSS 加少量 JavaScript。要用 JavaScript 時記得放寬 CSP。</li>
 <li><strong>建置腳本的極限</strong>：目前用 Python 字串拼 HTML，頁面少時夠用。之後要加作品詳細頁、文章分類或分頁時，改用 Astro 這類工具，<code>.md</code> 筆記可以直接搬過去（補充，非來源內容）。</li>
 <li>聯絡表單、留言、後台這類互動功能，靜態網站本身做不到，要另外接服務；這和用不用靜態網站無關，哪種架構都要另外處理。</li>
 <li>本機用 <code>docker run -e PORT=9123 -p 9123:9123</code> 模擬 Railway 指定埠號，轉址與 404 都能在本機測到。</li>
 <li>Docker Desktop 沒開時，<code>docker</code> 指令會出現 <code>failed to connect to the docker API … dockerDesktopLinuxEngine</code>，先啟動 Docker Desktop 即可。</li>
+<li><strong>另一種選擇（未實測）：</strong> Railway 的 <a href="https://docs.railway.com/websites" rel="noopener">Websites</a> 服務可直接放靜態檔，所有方案免費、不休眠，支援 <code>_redirects</code>、<code>_headers</code>；但轉址不能比對查詢參數，這個網站的舊網址 <code>/notes?note=…</code> 就需要比對，所以不能直接換過去（2027-01-02 官方文件）。</li>
 </ul>
 <h2>相關筆記</h2>
 <ul>
@@ -288,6 +289,7 @@ COPY --from=build /app/dist /srv
 <li>2026-12-09：加入 Healthcheck 實測紀錄（第一次 service unavailable、重試後成功）</li>
 <li>2026-12-09：更正健康檢查結果的位置（Deploy Logs 也有）；補上 Caddy 紀錄在 Railway 被標成 error 的原因</li>
 <li>2026-12-09：查證 Railway 紀錄等級的官方規則，補上把 Caddy 紀錄導到 stdout 的修法</li>
+<li>2027-01-02：補上分享預覽已實際確認，以及 Railway Websites 靜態網站選項（來源：使用者確認、Railway 官方文件）</li>
 </ul>
 
 </div>

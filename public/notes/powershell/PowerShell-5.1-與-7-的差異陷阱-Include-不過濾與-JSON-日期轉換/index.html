@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#powershell">PowerShell</a></div>
 <h1>PowerShell 5.1 與 7 的差異陷阱：-Include 不過濾與 JSON 日期轉換</h1>
-<div class="meta">PowerShell・建立 2026-12-01</div>
+<div class="meta">PowerShell・建立 2026-12-01・更新 2027-01-02</div>
 <div class="tags"><span>#powershell</span><span>#Get-ChildItem</span><span>#ConvertFrom-Json</span><span>#版本差異</span><span>#踩坑</span></div>
 <div class="summary">同一支腳本在 Windows PowerShell 5.1 和 PowerShell 7 會有不同結果：5.1 的 <code>Get-ChildItem -LiteralPath … -Recurse -Include …</code> 對較深子資料夾的檔案不過濾；7 的 <code>ConvertFrom-Json</code> 會把 ISO 日期字串自動轉成 <code>DateTime</code>，再轉回字串變成 <code>MM/dd/yyyy</code>。兩種腳本都要跑的話，改用 <code>Where-Object</code> 依檔名過濾、排序前把日期轉回 ISO 文字。</div>
 <div class="body">
@@ -69,7 +69,7 @@ Get-ChildItem -LiteralPath $runDir -Recurse -File |
 } -Descending
 </code></pre>
 <ul>
-<li>另一種做法是直接用 <code>[datetime]</code> 比較；但 5.1 拿到的是字串，要先 <code>[datetime]::Parse</code>，寫法不比上面簡單。pwsh 7 的 <code>ConvertFrom-Json</code> 有 <code>-DateKind String</code> 可以關掉轉換（7.6.10 實測有效；從哪一版開始有未查證），但 5.1 沒有這個參數（實測），兩版都要跑的腳本不能用。</li>
+<li>另一種做法是直接用 <code>[datetime]</code> 比較；但 5.1 拿到的是字串，要先 <code>[datetime]::Parse</code>，寫法不比上面簡單。pwsh 7 的 <code>ConvertFrom-Json</code> 有 <code>-DateKind String</code> 可以關掉轉換（7.6.10 實測有效；官方文件寫從 7.5 開始有），但 5.1 沒有這個參數（實測），兩版都要跑的腳本不能用。</li>
 </ul>
 <h2>給自己的檢查清單</h2>
 <ul>
@@ -81,6 +81,11 @@ Get-ChildItem -LiteralPath $runDir -Recurse -File |
 <ul>
 <li><a href="../../../notes/powershell/PowerShell-%E6%9C%89%E5%BA%8F%E9%9B%9C%E6%B9%8A%E8%A1%A8-%E6%95%B4%E6%95%B8%E9%8D%B5%E8%A2%AB%E7%95%B6%E6%88%90%E4%BD%8D%E7%BD%AE%E7%B4%A2%E5%BC%95/" rel="noopener">PowerShell 有序雜湊表：整數鍵被當成位置索引</a></li>
 <li><a href="../../../notes/powershell/PowerShell-%E7%B7%A8%E7%A2%BC%E9%99%B7%E9%98%B1-%E7%84%A1-BOM-UTF-8-%E8%85%B3%E6%9C%AC%E8%AE%8A%E4%BA%82%E7%A2%BC/" rel="noopener">PowerShell 編碼陷阱：無 BOM UTF-8 腳本變亂碼</a></li>
+</ul>
+<h2>更新紀錄</h2>
+<ul>
+<li>2026-12-01：建立</li>
+<li>2027-01-02：<code>-DateKind</code> 從 7.5 開始有（來源：Microsoft Learn）</li>
 </ul>
 
 </div>

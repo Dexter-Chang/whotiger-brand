@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#deploy">部署</a></div>
 <h1>Railway 部署：GitHub 自動部署、Dockerfile 與自訂網域</h1>
-<div class="meta">部署・建立 2026-12-09・更新 2027-01-01</div>
+<div class="meta">部署・建立 2026-12-09・更新 2027-01-02</div>
 <div class="tags"><span>#railway</span><span>#部署</span><span>#cloudflare</span><span>#dns</span><span>#https</span><span>#ci-cd</span></div>
 <div class="summary">Railway 連上 GitHub repo 後，push 就自動用根目錄的 Dockerfile 建置部署；自訂網域要在 DNS 加 CNAME＋TXT，等 Railway 簽發 Let's Encrypt 憑證（通常一小時內，最長 72 小時）才算完成。</div>
 <div class="body">
@@ -157,6 +157,7 @@
 <ul>
 <li>只有升級到 Hobby 或 Pro 才需要綁卡。</li>
 <li><strong>Free 方案不能用自訂網域</strong>：試用期結束若要繼續用 <code>whotiger.com</code> 子網域，就要升 Hobby。</li>
+<li><strong>純靜態網站另有選擇（2027-01-02 官方文件，未實測）：</strong> Railway 的 <a href="https://docs.railway.com/websites" rel="noopener">Websites</a> 服務所有方案都免費、不休眠，Free 也能用 1 個自訂網域；上面「不能用自訂網域」指的是一般容器服務。</li>
 <li>休眠的判斷是「沒有對外（outbound）流量」，不是單純沒人看。</li>
 </ul>
 <h3>專案（Project）與服務（Service）</h3>
@@ -258,7 +259,7 @@
 <li>TXT：本次後台顯示名稱 <code>_railway-verify.dexter</code>，值以 <code>railway-verify=</code> 開頭（驗證網域所有權；官方文件只寫「照後台顯示」，沒有寫出固定名稱）。</li>
 </ul>
 </li>
-<li>等 Railway 驗證通過、簽發憑證。</li>
+<li>等 Railway 驗證通過、簽發憑證。兩筆都要加：官方文件寫明，只有 CNAME、缺 TXT 時網址會回 404（2027-01-02 查證）。</li>
 </ol>
 <ul>
 <li>Railway 預設網址和自訂網域可以同時存在，指向同一個服務、同一個連接埠（本次實際如此）；預設網址留著，自訂網域出問題時可用來確認服務本身是否正常。</li>
@@ -558,6 +559,9 @@ DNSSEC 啟用中就更換 NameServer，可能讓網域無法連線。（Cloudfla
 <li>
 <p><a href="../../../notes/git/GitHub-%E8%87%AA%E5%8B%95%E5%8C%96%E6%8E%A8%E9%80%81%E8%BA%AB%E5%88%86-%E6%A9%9F%E5%99%A8%E5%B8%B3%E8%99%9F-PAT-%E8%88%87%E9%87%91%E9%91%B0%E5%88%B0%E6%9C%9F/" rel="noopener">GitHub 自動化推送身分：機器帳號、PAT 與金鑰到期</a>：讓機器人 commit 免核准的推送身分怎麼選</p>
 </li>
+<li>
+<p>Cloudflare Web Analytics：免費網站流量統計的設定與限制：網站上線後看流量的做法</p>
+</li>
 </ul>
 <h2>更新紀錄</h2>
 <ul>
@@ -575,6 +579,8 @@ DNSSEC 啟用中就更換 NameServer，可能讓網域無法連線。（Cloudfla
 <li>2026-12-26：加入「機器人 commit 需要人工核准」的症狀與處理（Claude 對話實測）</li>
 <li>2026-12-28：加入「把原本只給本機用的程式放上 Railway」：登入、來源檢查、Volume 與休眠（來源：Railway 官方文件、Claude 對話實作）</li>
 <li>2027-01-01：加入掛 Volume 保存 SQLite 的步驟、核對方式與用量查看（來源：Railway 官方文件、Claude 對話實作與後台畫面）</li>
+<li>2027-01-02：加入相關筆記「Cloudflare Web Analytics：免費網站流量統計的設定與限制」</li>
+<li>2027-01-02：補上缺 TXT 會回 404，以及 Railway Websites 靜態網站服務（來源：Railway 官方文件）</li>
 </ul>
 
 </div>

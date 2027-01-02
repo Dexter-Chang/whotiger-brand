@@ -6,7 +6,7 @@ category: integration
 lang: zh
 notes:
   - notes/network/手機自動上傳失敗排查-Tailscale-在背景被停掉.md
-notes_checked: "6e91cd3"
+notes_checked: "22ce930"
 tags:
   - tailscale
   - android

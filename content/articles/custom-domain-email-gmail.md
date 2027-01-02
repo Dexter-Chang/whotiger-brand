@@ -7,7 +7,7 @@ lang: zh
 notes:
   - notes/network/Cloudflare-Email-Routing-用網域設轉寄信箱.md
   - notes/network/用-Gmail-以自己網域寄信-Resend-SMTP-與-Cloudflare-收信.md
-notes_checked: "6e91cd3"
+notes_checked: "22ce930"
 tags:
   - email
   - cloudflare

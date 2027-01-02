@@ -6,7 +6,7 @@ category: integration
 lang: zh
 notes:
   - notes/deploy/Railway-部署-GitHub-自動部署-Dockerfile-與自訂網域.md
-notes_checked: "6e91cd3"
+notes_checked: "22ce930"
 tags:
   - railway
   - deploy
