@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一開 Tailscale DNS，LINE 就不能用：手機裡有兩個 DNS 設定在打架｜WhoTiger</title>
+<meta name="description" content="手機開了 Tailscale 的 DNS，LINE 就斷線；關掉又打不開自己家裡的網頁。原因是我以前設定的私人 DNS。記錄查詢走了哪條路，以及怎麼兩邊都顧到。">
+<link rel="canonical" href="https://www.whotiger.com/articles/android-private-dns-tailscale/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="一開 Tailscale DNS，LINE 就不能用：手機裡有兩個 DNS 設定在打架｜WhoTiger">
+<meta property="og:description" content="手機開了 Tailscale 的 DNS，LINE 就斷線；關掉又打不開自己家裡的網頁。原因是我以前設定的私人 DNS。記錄查詢走了哪條路，以及怎麼兩邊都顧到。">
+<meta property="og:url" content="https://www.whotiger.com/articles/android-private-dns-tailscale/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>一開 Tailscale DNS，LINE 就不能用：手機裡有兩個 DNS 設定在打架</h1>
+<div class="meta">系統串接・2027-01-02</div>
+<div class="tags"><span>#dns</span><span>#tailscale</span><span>#android</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>開了 Tailscale DNS，LINE 不能用；不開，又找不到家裡電腦的名稱。</li>
+<li><strong>原因：</strong>手機的「私人 DNS」指定了 <code>dns.google</code>。</li>
+<li><strong>修法：</strong>私人 DNS 改成「自動」，加密交給 Tailscale 後台設定。</li>
+<li><strong>判斷方法：</strong>私人 DNS 底下顯示「無法連線」，就是線索。</li>
+</ul>
+</blockquote>
+<p>我在家裡電腦上放了一個自己用的網頁，想用手機打開。手機和電腦用 Tailscale 連成一個私人網路，照理說輸入電腦的名稱就可以了。</p>
+<p>結果手機顯示 <code>DNS_PROBE_FINISHED_NXDOMAIN</code>，意思是查不到這個名稱。</p>
+<p>要查得到，必須打開 Tailscale App 裡的「Use Tailscale DNS」。問題是我以前開過，一開 LINE 就不能用，所以一直關著，平常都用 IP 連。</p>
+<h2>我原本猜錯方向</h2>
+<p>我以為是 Tailscale 把手機所有的流量都帶走了，一般上網才會壞掉。</p>
+<p>其實不是。沒有特別設定「出口節點」的話，只有連到自己那幾台裝置的流量會走 Tailscale，LINE 和 YouTube 還是走原本的網路。</p>
+<p>出問題的是更前面的一步：查名稱。</p>
+<h2>線索就在設定畫面上</h2>
+<p>手機的「更多連線設定」裡，私人 DNS 底下寫著「無法連線」。打開來看，是我以前設定的 <code>dns.google</code>：</p>
+<p><img src="../../assets/Android-%E7%A7%81%E4%BA%BA-DNS-%E8%88%87-Tailscale-DNS-%E7%9A%84%E6%9F%A5%E8%A9%A2%E8%B7%AF%E5%BE%91/02-%E7%A7%81%E4%BA%BADNS-%E4%B8%89%E7%A8%AE%E6%A8%A1%E5%BC%8F.jpg" alt="Android 的私人 DNS 設定，有停用、自動、指定主機名稱三個選項，目前選的是指定主機名稱，填的是 dns.google"></p>
+<p>私人 DNS 的用途，是把「查網址」這個動作加密，讓同一個網路的人看不到你在查什麼。當初設定它是好意，但是第三個選項下面有一行字很重要：</p>
+<blockquote>
+<p>如您設定的 DNS 提供者無法使用，則手機將完全無法連接至網際網路。</p>
+</blockquote>
+<h2>兩個設定為什麼不能一起用</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>私人 DNS 的模式</th>
+<th>手機去問誰</th>
+<th>和 Tailscale DNS 一起用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>停用</td>
+<td>Tailscale 提供的 DNS</td>
+<td>正常</td>
+</tr>
+<tr>
+<td>自動</td>
+<td>先試加密，不行就改用一般方式，問的一樣是 Tailscale</td>
+<td>正常</td>
+</tr>
+<tr>
+<td>指定 <code>dns.google</code></td>
+<td>跳過 Tailscale，直接問 Google，失敗也不會換別條路</td>
+<td>不行</td>
+</tr>
+</tbody>
+</table></div>
+<p>選了第三種，就算一切順利也沒有用。因為 Google 不會知道我家電腦叫什麼名字，那個名稱只有 Tailscale 查得到。</p>
+<p>至於為什麼連 LINE 都一起斷，推測是手機要先查到 <code>dns.google</code> 在哪裡，這一步卻要經過 Tailscale，結果卡住了。這一段是從運作方式推出來的，我沒有逐步驗證。</p>
+<h2>怎麼改</h2>
+<ol>
+<li>到手機的「私人 DNS」，改成「<strong>自動</strong>」。</li>
+<li>打開 Tailscale App 的「Use Tailscale DNS」。</li>
+<li>到 Tailscale 後台的 DNS 頁，在 Global nameservers 加入 Google 或 Cloudflare。</li>
+<li>在同一區打開「Override DNS servers」。</li>
+</ol>
+<p>第 3、4 步是為了補回加密。原本是手機自己加密送給 Google，改成自動之後，這件事就交給 Tailscale。<a href="https://tailscale.com/docs/reference/dns-in-tailscale" rel="noopener">官方文件</a>寫到，用 Google 或 Cloudflare 這類公開的 DNS 時，Tailscale 會自動加密。</p>
+<p>要注意，後台的設定會影響<strong>所有</strong>裝置，電腦和平板也會一起改用。</p>
+<h2>怎麼確認</h2>
+<p>在電腦上執行這行，可以看到目前用的是哪些 DNS：</p>
+<pre><code class="language-powershell">tailscale dns status
+</code></pre>
+<p>再用手機試三件事：LINE 傳訊息、開一般網站、用名稱開家裡的網頁。行動網路和 Wi-Fi 最好都試一次，因為兩邊的環境不一樣。</p>
+<p>我改完之後，LINE 正常，家裡的網頁也打得開了。</p>
+<h2>我學到的事</h2>
+<ul>
+<li><strong>兩個功能單獨看都正常，合在一起才出問題。</strong> 這種時候，先找出它們是不是在管同一件事。</li>
+<li><strong>以前改過的設定，要記得有改過。</strong> 我一直以為是 Tailscale 的問題，結果是自己以前填的那一行。</li>
+<li><strong>不要為了能用，就把加密直接關掉。</strong> 先找找看，能不能換一個地方做。</li>
+</ul>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/network/Android-%E7%A7%81%E4%BA%BA-DNS-%E8%88%87-Tailscale-DNS-%E7%9A%84%E6%9F%A5%E8%A9%A2%E8%B7%AF%E5%BE%91.md">Android 私人 DNS 與 Tailscale DNS 的查詢路徑</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

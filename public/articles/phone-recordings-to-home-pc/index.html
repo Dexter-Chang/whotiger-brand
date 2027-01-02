@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>手機錄音自動傳回家裡電腦｜WhoTiger</title>
+<meta name="description" content="手機錄完音，檔案自己傳回家裡電腦，不經過雲端硬碟。用的是 Tailscale、Windows 共用資料夾和 FolderSync，順便記錄手動正常、排程卻一直失敗的原因。">
+<link rel="canonical" href="https://www.whotiger.com/articles/phone-recordings-to-home-pc/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="手機錄音自動傳回家裡電腦｜WhoTiger">
+<meta property="og:description" content="手機錄完音，檔案自己傳回家裡電腦，不經過雲端硬碟。用的是 Tailscale、Windows 共用資料夾和 FolderSync，順便記錄手動正常、排程卻一直失敗的原因。">
+<meta property="og:url" content="https://www.whotiger.com/articles/phone-recordings-to-home-pc/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>手機錄音自動傳回家裡電腦</h1>
+<div class="meta">系統串接・2027-01-02</div>
+<div class="tags"><span>#tailscale</span><span>#foldersync</span><span>#android</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>目的：</strong>手機錄完音，檔案自己出現在家裡電腦。</li>
+<li><strong>組合：</strong>Tailscale 負責連線，共用資料夾負責收，FolderSync 負責送。</li>
+<li><strong>最容易出錯：</strong>手機省電，把負責連線的 App 停掉。</li>
+<li><strong>要記得：</strong>手動成功，不代表自動也會成功。</li>
+</ul>
+</blockquote>
+<p>我會用手機錄下想法，再讓家裡電腦轉成逐字稿。中間有一段路要解決，就是錄音檔怎麼從手機到電腦。</p>
+<p>我要的是錄完就不用管它，檔案自己會過去。</p>
+<h2>三個部分，各做一件事</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>部分</th>
+<th>負責什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tailscale</td>
+<td>把手機和電腦連成一個私人網路，人在外面也連得到家裡</td>
+</tr>
+<tr>
+<td>Windows 共用資料夾</td>
+<td>在電腦上開一個資料夾，讓手機放檔案進來</td>
+</tr>
+<tr>
+<td>FolderSync</td>
+<td>Android 的同步 App，有新檔案就傳過去</td>
+</tr>
+</tbody>
+</table></div>
+<p>任何一段斷掉，檔案就會停在前一段。分開來看，之後出問題才知道要查哪裡。</p>
+<h2>電腦這邊</h2>
+<p>先建一個專門給共用資料夾用的本機帳號，共用權限只開給它。這樣存在手機裡的，就不會是平常登入電腦的密碼。</p>
+<p>Tailscale 裝好之後會在開機時自動啟動。我還確認了兩件事：電腦平常不會自己睡著，以及 Windows 把 Tailscale 當成「私人」網路，手機才連得進來。</p>
+<p>這裡不需要去路由器開任何連接埠。共用資料夾只給私人網路裡的裝置用，不要直接開放到網際網路上。</p>
+<h2>手機這邊</h2>
+<p>FolderSync 要新增一個 SMB2 帳戶，也就是 Windows 共用資料夾的連線方式。伺服器填電腦在 Tailscale 的 IP，不是電腦名稱。</p>
+<p>用 IP 有個好處，手機的 DNS 設定就算出問題，上傳還是能動。</p>
+<p>接著設定同步的方向：</p>
+<ul>
+<li><strong>只從手機傳到電腦</strong>，不要雙向。</li>
+<li><strong>同步刪除關掉</strong>，電腦把檔案移走，手機的錄音才不會跟著消失。</li>
+<li><strong>即時同步打開，排程也要設。</strong> <a href="https://foldersync.io/docs/help/folderpairsettings/" rel="noopener">官方說明</a>寫得很清楚，沒有設定排程，即時同步不會運作。</li>
+<li><strong>失敗時重試打開</strong>，這個預設是關的。</li>
+</ul>
+<p>最後一步最重要：把 FolderSync 和 Tailscale <strong>兩個</strong> App 的電池都設成「不受限制」，再到 Android 的 VPN 設定，把 Tailscale 設成「永久開啟」。</p>
+<p>我一開始只放寬了 FolderSync。結果它醒著，負責連線的 Tailscale 卻被系統停掉，檔案一樣傳不出去。那次怎麼找到原因，寫在<a href="../../articles/phone-upload-failed-source-ip/" rel="noopener">另一篇</a>。</p>
+<h2>手動會成功，排程卻失敗</h2>
+<p>後來我又多設了一組，反過來把電腦上的筆記傳到手機。設定看起來都一樣，我手動按同步會成功，時間到了自動跑卻一直失敗。</p>
+<p>點開失敗的那一筆，原因寫得很明白：</p>
+<pre><code class="language-text">Sync not started - metered connection not allowed
+</code></pre>
+<p>意思是，不允許在會計算流量的網路上同步。當時手機用的是 5G。</p>
+<p>FolderSync 的連線條件是設在<strong>每個排程</strong>上，手動同步用的則是另一組預設值。所以手動成功，只能證明帳號、路徑和連線沒問題，不能證明排程的條件也對。</p>
+<p>要修的話，到排程的連線設定，打開允許行動網路和計量連線。不想用到行動流量，就把時間排在家裡有 Wi-Fi 的時候。</p>
+<h2>第一次同步前，先設好排除</h2>
+<p>同一組設定還有另一個教訓。第一次同步時我沒有設定排除，結果傳了 5,566 個檔案，花了 27 分鐘。</p>
+<p>其中 5,253 個是 <code>.git</code> 裡的檔案，那是 git 用來記錄版本的資料夾，手機上根本用不到。</p>
+<p>所以傳整個專案資料夾之前，先把 <code>.git</code> 這類資料夾排除掉。</p>
+<h2>怎麼知道它真的有在跑</h2>
+<p>這套東西失敗的時候不會主動通知你，只會在 FolderSync 的紀錄裡留一張紅色卡片。我那次是發現錄音沒有變成逐字稿，才知道它早就斷了。</p>
+<ul>
+<li><strong>偶爾看一下紀錄</strong>，尤其是你沒有在用手機的那段時間。</li>
+<li><strong>紅色卡片要點進去看</strong>，裡面的訊息通常已經講了原因。</li>
+<li><strong>先看檔案停在哪一段</strong>，再決定要查手機還是電腦。</li>
+</ul>
+<p>自動化最麻煩的不是壞掉，是壞掉了還以為它好好的。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/network/FolderSync-%E7%B6%93-Tailscale-%E7%94%A8-SMB-%E8%87%AA%E5%8B%95%E4%B8%8A%E5%82%B3%E5%88%B0%E9%9B%BB%E8%85%A6.md">FolderSync 經 Tailscale 用 SMB 自動上傳到電腦</a>、<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/network/Tailscale-%E8%A8%AD%E5%AE%9A%E7%B8%BD%E8%A6%BD-%E9%9B%BB%E8%85%A6%E8%88%87%E6%89%8B%E6%A9%9F.md">Tailscale 設定總覽：電腦與手機</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>個人網站從 Streamlit 改成靜態網頁｜WhoTiger</title>
+<meta name="description" content="網站打開明明有內容，程式讀到的標題卻只有「Streamlit」。記錄我為什麼把個人網站改成靜態網頁、怎麼讓內容和版面分開，以及上線後一排紅色錯誤其實沒有錯。">
+<link rel="canonical" href="https://www.whotiger.com/articles/streamlit-to-static-site/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="個人網站從 Streamlit 改成靜態網頁｜WhoTiger">
+<meta property="og:description" content="網站打開明明有內容，程式讀到的標題卻只有「Streamlit」。記錄我為什麼把個人網站改成靜態網頁、怎麼讓內容和版面分開，以及上線後一排紅色錯誤其實沒有錯。">
+<meta property="og:url" content="https://www.whotiger.com/articles/streamlit-to-static-site/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>個人網站從 Streamlit 改成靜態網頁</h1>
+<div class="meta">系統串接・2027-01-02</div>
+<div class="tags"><span>#streamlit</span><span>#static-site</span><span>#open-graph</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>分享網站連結時，標題只會是「Streamlit」。</li>
+<li><strong>原因：</strong>內容是打開後才畫出來的，讀原始碼的程式看不到。</li>
+<li><strong>做法：</strong>部署時先用 Python 產生好網頁，再交給小型伺服器送出去。</li>
+<li><strong>取捨：</strong>Streamlit 適合做工具，不適合當網站門面。</li>
+</ul>
+</blockquote>
+<p>我的個人網站原本是用 Streamlit 做的。它是一個 Python 工具，不用寫網頁語法，就能做出有按鈕、有表格的畫面，拿來做示範很快。</p>
+<p>後來討論改版，我原本以為只是換個版面，結果是整個 Streamlit 都拿掉了。</p>
+<h2>看得到內容，不代表別人讀得到</h2>
+<p>把連結貼到 LINE 或 LinkedIn，會跳出一張有標題、有圖的預覽卡片。產生卡片的程式，通常只讀網頁的原始碼，不會像瀏覽器那樣把整個頁面跑起來。</p>
+<p>Streamlit 的內容剛好是打開之後才畫的。用指令看原始碼：</p>
+<pre><code class="language-powershell">curl.exe -s https://你的網站/ | Select-String '&lt;title&gt;|og:title'
+</code></pre>
+<p>結果只有這一行：</p>
+<pre><code class="language-text">&lt;title&gt;Streamlit&lt;/title&gt;
+</code></pre>
+<p>我寫的名字、介紹和作品，全部不在裡面。所以檢查分享預覽，不能看瀏覽器的畫面，要看原始碼。</p>
+<p>另外還有兩個小問題。每次有人打開，伺服器都要先跑程式，畫面會先白一下。想改外觀，也只能硬蓋 Streamlit 的樣式，哪天它改版就可能跑掉。</p>
+<h2>先做好，再送出去</h2>
+<p>靜態網頁的意思是，網頁事先就做好了，有人來看，直接把檔案送給他。</p>
+<p>我的網站現在分成三個部分：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>部分</th>
+<th>負責什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>內容</td>
+<td>首頁文字和文章，只放文字</td>
+</tr>
+<tr>
+<td>版面</td>
+<td>HTML 樣板和 CSS</td>
+</tr>
+<tr>
+<td>建置腳本</td>
+<td>用 Python 把兩邊組成一頁一頁的網頁</td>
+</tr>
+</tbody>
+</table></div>
+<p>改字只動內容，改外觀只動版面。腳本只在部署時跑一次，平常有人來看網站，完全不會用到 Python。</p>
+<p>網頁產生之後，還需要一個程式把檔案送給瀏覽器，我用的是 Caddy。它的設定很短，整份大約 30 行。</p>
+<p>每一頁也都有自己的標題、描述和預覽圖，寫在這幾個標籤裡：</p>
+<pre><code class="language-html">&lt;meta property="og:title" content="這一頁的標題"&gt;
+&lt;meta property="og:description" content="這一頁在講什麼"&gt;
+&lt;meta property="og:image" content="https://你的網站/og-image.png"&gt;
+</code></pre>
+<p>圖片要寫完整網址，只寫 <code>/og-image.png</code> 會抓不到。</p>
+<h2>舊網址要帶著走</h2>
+<p>改版之後，頁面的網址也變了。以前分享出去的連結如果直接失效，對方只會看到找不到頁面。</p>
+<p>所以我讓建置腳本順便產生轉址規則，舊網址會自動跳到新的位置。這種事很容易忘，因為自己測試時都是從首頁點進去，不會走到舊網址。</p>
+<h2>上線後，一排紅色錯誤</h2>
+<p>部署完看紀錄，有 13 行紅色的 error。逐行讀過，10 行是一般訊息，3 行是預期中的提醒，沒有一行是真的錯。</p>
+<p>原因是 Caddy 把自己的紀錄送到「錯誤輸出」這個管道，而我用的主機 Railway 會把那裡的每一行都標成紅色。後來改成送到一般輸出，顏色就正常了。</p>
+<p>所以看紀錄的時候，先讀內容，再看顏色。</p>
+<h2>會不會以後很難改</h2>
+<p>我當時擔心，改成靜態之後，以後想換樣子會不會更麻煩。實際上反而比較自由，因為版面完全是自己的，不用再遷就別人的元件。</p>
+<p>不過有些事它做不到。像是留言、會員、要寫進資料庫的表單，都要另外接服務。</p>
+<p>我也沒有全部換掉。檔案自動化的示範專案要讓人按按鈕、看結果，到現在還是 Streamlit，標題也還是「Streamlit」。</p>
+<h2>要改之前，先想這兩件事</h2>
+<ul>
+<li><strong>別人是來看，還是來操作？</strong> 來看內容的，做成靜態網頁。來操作的，Streamlit 很方便。</li>
+<li><strong>連結會不會被分享？</strong> 會的話，先用上面那行指令看一次原始碼。</li>
+</ul>
+<p>改完之後，我先看線上的原始碼，標籤都在，再實際把連結貼出去，預覽卡片也正常了。各個平台顯示的樣子可能不太一樣，也可能暫時留著舊的，所以最後還是要真的貼一次。</p>
+<p>怎麼推送後自動更新，寫在<a href="../../articles/railway-github-autodeploy/" rel="noopener">另一篇</a>。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/deploy/Streamlit-%E6%94%B9%E6%88%90%E9%9D%9C%E6%85%8B%E7%B6%B2%E7%AB%99-%E5%88%86%E4%BA%AB%E9%A0%90%E8%A6%BD%E6%A8%99%E7%B1%A4-Caddy-%E8%88%87%E5%85%A9%E9%9A%8E%E6%AE%B5%E5%BB%BA%E7%BD%AE.md">Streamlit 改成靜態網站：分享預覽標籤、Caddy 與兩階段建置</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

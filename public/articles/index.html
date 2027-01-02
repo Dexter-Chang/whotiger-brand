@@ -36,29 +36,39 @@
 <section class="last">
 <div class="crumb"><a href="../index.html">首頁</a>・短文</div>
 <h1 class="page-title">短文</h1>
-<p class="lead">共 35 篇，最新的在前。從筆記和實作裡挑出來，重新寫成好讀的版本。</p>
+<p class="lead">共 45 篇，最新的在前。從筆記和實作裡挑出來，重新寫成好讀的版本。</p>
 <div class="filters" role="group" aria-label="依分類切換">
-<button type="button" data-f="" aria-pressed="true">全部（35）</button>
+<button type="button" data-f="" aria-pressed="true">全部（45）</button>
 <button type="button" data-f="ai" aria-pressed="false">AI 自動化（19）</button>
-<button type="button" data-f="integration" aria-pressed="false">系統串接（9）</button>
+<button type="button" data-f="integration" aria-pressed="false">系統串接（16）</button>
 <button type="button" data-f="data" aria-pressed="false">資料處理（2）</button>
-<button type="button" data-f="security" aria-pressed="false">安全把關（4）</button>
-<button type="button" data-f="windows" aria-pressed="false">Windows（1）</button>
+<button type="button" data-f="security" aria-pressed="false">安全把關（5）</button>
+<button type="button" data-f="windows" aria-pressed="false">Windows（3）</button>
 </div>
-<p class="count" id="count" aria-live="polite">顯示全部 35 篇</p>
+<p class="count" id="count" aria-live="polite">顯示全部 45 篇</p>
 <div class="grid" id="list">
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/why-skill-not-showing/">裝好的 skill 為什麼看不到？先看它放在哪裡</a></h3><p>明明裝好了 skill，網頁版卻找不到，或是舊對話用不了。原因多半不是裝壞，而是放的位置決定了誰看得到。整理三種位置的差別、怎麼確認，以及不想用某個 skill 時怎麼關掉它。</p></article>
 <article class="card" data-cat="integration"><div class="m">系統串接・2027-01-02</div><h3><a href="../articles/browser-automation-blocked/">自動化讀網頁被擋下來，我選擇停手</a></h3><p>想讓 AI 幫我看求職網站，第一次成功，接下來四次都被擋。記錄試過的幾種開瀏覽器的方式、為什麼我不去繞過，以及後來發現有時候根本不用開瀏覽器。</p></article>
+<article class="card" data-cat="integration"><div class="m">系統串接・2027-01-02</div><h3><a href="../articles/website-down-check-order/">網站打不開，照順序找斷在哪一段</a></h3><p>網站打不開，可能是名稱查錯、連線不通、憑證不對，也可能是伺服器自己出錯。照連線的順序查，再用 curl 的錯誤代碼對照，就知道斷在哪一段。</p></article>
+<article class="card" data-cat="integration"><div class="m">系統串接・2027-01-02</div><h3><a href="../articles/custom-domain-email-gmail/">用自己的網域收信和寄信，不用另外買信箱</a></h3><p>只有網域和一個 Gmail，也能用自己網域的地址收寄信。收信靠 Cloudflare 轉寄，寄信靠 Resend，兩邊要分開設定，順序也不能反過來。</p></article>
 <article class="card" data-cat="integration"><div class="m">系統串接・2027-01-02</div><h3><a href="../articles/gmail-category-filter/">每天寄給自己的信，為什麼一直沒看到</a></h3><p>我一直以為求職網站沒寄通知信給我，結果它每天都寄，只是被 Gmail 分到「促銷內容」。記錄怎麼找到信在哪裡，以及篩選器漏勾一個選項，害我又多找了一輪。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/share-your-skill-as-plugin/">把自己用的 skill 分享給別人，要改哪些地方</a></h3><p>自己用得很順的 skill，直接傳給朋友多半不能用，還可能把路徑和專案名稱一起送出去。記錄我怎麼把個人的部分抽成設定、替沒設定的情況寫好退路，以及測試時抓到的問題。</p></article>
+<article class="card" data-cat="security"><div class="m">安全把關・2027-01-02</div><h3><a href="../articles/powershell-history-secrets/">打過的金鑰，還留在 PowerShell 的歷史裡</a></h3><p>畫面上的金鑰已經被遮住，我以為沒事了。其實整行指令早就存進一個純文字檔，關機也不會消失。說明怎麼檢查、怎麼刪，以及下次怎麼打才不會留下來。</p></article>
+<article class="card" data-cat="integration"><div class="m">系統串接・2027-01-02</div><h3><a href="../articles/phone-recordings-to-home-pc/">手機錄音自動傳回家裡電腦</a></h3><p>手機錄完音，檔案自己傳回家裡電腦，不經過雲端硬碟。用的是 Tailscale、Windows 共用資料夾和 FolderSync，順便記錄手動正常、排程卻一直失敗的原因。</p></article>
+<article class="card" data-cat="integration"><div class="m">系統串接・2027-01-02</div><h3><a href="../articles/phone-upload-failed-source-ip/">手機檔案沒傳回家：從一個 IP 找到原因</a></h3><p>手機的錄音沒有自動傳回電腦，手動再試卻一切正常。最後是錯誤訊息後半段的一個 IP，說明了連線根本沒有走對路。</p></article>
 <article class="card" data-cat="integration"><div class="m">系統串接・2027-01-02</div><h3><a href="../articles/screenshot-expense-matching/">手機截圖和通知，怎麼變成一筆記帳</a></h3><p>刷一次卡會收到銀行和 LINE 錢包兩種通知，我把它們截圖，讓電腦讀出金額和時間，再合成一筆。最難的不是讀字，是怎麼知道這兩張是同一筆消費，以及猜不準的時候該怎麼辦。</p></article>
 <article class="card" data-cat="integration"><div class="m">系統串接・2027-01-02</div><h3><a href="../articles/js-empty-result-request-sent/">工具回傳空的，請求其實已經送出去了</a></h3><p>我只同意 AI 送一次請求，工具卻回傳一個空的結果。看起來像沒成功，其實請求早就送出去了。記錄原因、怎麼用瀏覽器自己的紀錄確認，以及重試之前要先做什麼。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/skill-across-claude-chatgpt-gemini/">同一份 skill，Claude、ChatGPT、Gemini 都能用嗎？</a></h3><p>三家的 skill 現在長得幾乎一樣，都是一個資料夾加一份 SKILL.md。但是我把同一份放進三個平台實測，會不會自己觸發、碰不碰得到電腦、怎麼交出檔案，全都不一樣。整理我改了哪些地方。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/unattended-ai-schedule/">半夜讓 AI 自己跑排程，卡在沒人按同意</a></h3><p>同一份指示，前一天排程跑得好好的，隔天卻被權限擋下來。查了才發現，AI 這次把三個指令合併成一行。記錄怎麼找到原因、為什麼最後改成一支腳本，還有排程要注意的幾件事。</p></article>
+<article class="card" data-cat="integration"><div class="m">系統串接・2027-01-02</div><h3><a href="../articles/streamlit-to-static-site/">個人網站從 Streamlit 改成靜態網頁</a></h3><p>網站打開明明有內容，程式讀到的標題卻只有「Streamlit」。記錄我為什麼把個人網站改成靜態網頁、怎麼讓內容和版面分開，以及上線後一排紅色錯誤其實沒有錯。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/claude-code-remote-control/">人在外面，用手機操作家裡電腦的 Claude Code</a></h3><p>Remote Control 可以讓手機或筆電接上家裡電腦正在跑的 Claude Code。整理出門前要準備什麼、實測電腦端關掉之後手機會看到什麼，以及怎麼降低被別人連進來的風險。</p></article>
+<article class="card" data-cat="integration"><div class="m">系統串接・2027-01-02</div><h3><a href="../articles/android-private-dns-tailscale/">一開 Tailscale DNS，LINE 就不能用：手機裡有兩個 DNS 設定在打架</a></h3><p>手機開了 Tailscale 的 DNS，LINE 就斷線；關掉又打不開自己家裡的網頁。原因是我以前設定的私人 DNS。記錄查詢走了哪條路，以及怎麼兩邊都顧到。</p></article>
 <article class="card" data-cat="integration"><div class="m">系統串接・2027-01-02</div><h3><a href="../articles/n8n-ai-spend-guard/">n8n 呼叫 AI，怎麼不會一覺醒來帳單爆掉</a></h3><p>自動化流程串上 AI 之後，最怕半夜重試個不停，一直花錢。整理我在一個示範專案裡用的做法：每次呼叫都先過同一個關卡，先扣最壞情況的錢，爆量就自動停機。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/claude-code-hook-exit-code/">hook 回傳 1，為什麼沒有擋下來？</a></h3><p>寫腳本時習慣成功回傳 0、失敗回傳 1，但是在 Claude Code 的 hook 裡，回傳 1 不會擋住任何動作。整理三種結束碼的差別、怎麼改成跳出來問我，以及收工檢查怎麼避免無限迴圈。</p></article>
+<article class="card" data-cat="windows"><div class="m">Windows・2027-01-02</div><h3><a href="../articles/powershell-chinese-garbled/">PowerShell 腳本裡的中文變亂碼，還說我語法錯誤</a></h3><p>同一個腳本，自己跑正常，換個地方執行就變亂碼，還報語法錯誤。原因是 Windows 上有兩個 PowerShell，讀檔的方式不一樣。附上修法，以及另外兩個版本不同造成的坑。</p></article>
+<article class="card" data-cat="windows"><div class="m">Windows・2027-01-02</div><h3><a href="../articles/powershell-silent-traps/">PowerShell 兩個不會提醒你的陷阱</a></h3><p>用數字當鍵，拿到的卻是另一筆資料；換了資料夾，讀檔卻還在舊的地方找。兩個都是 AI 幫我改檔案時踩到的，記錄原因，以及現在改檔案前後會做的檢查。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/mcp-why-web-cannot-reach-my-pc/">MCP 是什麼？網頁版的 Claude 為什麼連不到我的電腦</a></h3><p>我在電腦上放了一個小工具給 AI 用，想說網頁版先連上我的私人網路，應該也能用到。結果行不通，因為連線根本不是從我的手機發出去的。用「誰去連」一次搞懂 MCP。</p></article>
+<article class="card" data-cat="integration"><div class="m">系統串接・2027-01-02</div><h3><a href="../articles/railway-github-autodeploy/">GitHub 一推送，網站就自動更新：用 Railway 部署</a></h3><p>把 GitHub 專案接上 Railway，之後推送程式，網站就會自己更新。真正花時間的是後面：憑證要等三個小時，還有三個「本機正常，上線才壞」的問題。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/claude-chat-or-claude-code/">Claude 網頁版和 Claude Code，我怎麼分工</a></h3><p>Claude Code 看起來什麼都會，為什麼還需要網頁版？差別在能碰到什麼、做錯的代價，還有記憶並不共用。整理三種用法各自適合做什麼，以及中間怎麼交接。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/ai-permission-deny-ask-allow/">AI 自動做事時，怎麼讓它該問的還是會問</a></h3><p>開了自動模式，不代表什麼都放行。Claude Code 會先看禁止、再看詢問，最後才輪到 AI 自己判斷。記錄我怎麼分這三層，還有「平常都要問，某些專案例外」為什麼不能只靠設定。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/claude-gmail-connector-permissions/">AI 能幫我讀信，它還能做什麼？先看過權限再用</a></h3><p>把 Gmail 接上 Claude，本來只是想讓它看職缺通知信。打開工具清單才發現，它還能寄信、轉寄、丟垃圾桶。整理我怎麼把權限收緊，以及哪些限制其實擋不住。</p></article>

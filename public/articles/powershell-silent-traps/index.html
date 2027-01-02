@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PowerShell 兩個不會提醒你的陷阱｜WhoTiger</title>
+<meta name="description" content="用數字當鍵，拿到的卻是另一筆資料；換了資料夾，讀檔卻還在舊的地方找。兩個都是 AI 幫我改檔案時踩到的，記錄原因，以及現在改檔案前後會做的檢查。">
+<link rel="canonical" href="https://www.whotiger.com/articles/powershell-silent-traps/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="PowerShell 兩個不會提醒你的陷阱｜WhoTiger">
+<meta property="og:description" content="用數字當鍵，拿到的卻是另一筆資料；換了資料夾，讀檔卻還在舊的地方找。兩個都是 AI 幫我改檔案時踩到的，記錄原因，以及現在改檔案前後會做的檢查。">
+<meta property="og:url" content="https://www.whotiger.com/articles/powershell-silent-traps/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>PowerShell 兩個不會提醒你的陷阱</h1>
+<div class="meta">Windows・2027-01-02</div>
+<div class="tags"><span>#powershell</span><span>#windows</span><span>#debugging</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>陷阱一：</strong><code>[ordered]</code> 的表格用數字當鍵，<code>$h[3]</code> 拿到的是第 4 筆。</li>
+<li><strong>陷阱二：</strong><code>cd</code> 換了資料夾，<code>[IO.File]</code> 還在舊的地方找檔案。</li>
+<li><strong>共同點：</strong>看起來都寫對了，也可能完全沒有錯誤訊息。</li>
+<li><strong>保險：</strong>改檔案之前先比對原文，提交之前先看改了幾個檔。</li>
+</ul>
+</blockquote>
+<p>這兩個坑，都是 AI 幫我寫 PowerShell 改檔案時踩到的。程式讀起來很合理，結果卻不對。</p>
+<p>下面的例子，我在內建的 5.1 和另外安裝的 7 版都重新跑過，結果相同。</p>
+<h2>陷阱一：用 3 去拿，拿到的是 2049</h2>
+<p>當時要改一份文件裡的 6 行，AI 用行號當鍵，把每一行的內容記在表格裡：</p>
+<pre><code class="language-powershell">$h = [ordered]@{ 3 = '第 3 行'; 4 = '第 4 行'; 6 = '第 6 行'; 2049 = '第 2049 行' }
+$h[3]
+</code></pre>
+<p>看起來應該拿到「第 3 行」，實際上是「第 2049 行」。</p>
+<p>因為加了 <code>[ordered]</code> 的表格，會記住每一筆的順序，也就多了一種拿法：用位置拿。中括號裡放數字，PowerShell 會當成位置，而且從 0 開始算。所以 <code>3</code> 是第 4 筆，剛好就是 2049。</p>
+<p>更麻煩的是這個：</p>
+<pre><code class="language-powershell">$h[2049]
+</code></pre>
+<p>表格裡明明有 2049，拿到的卻是空的，也沒有錯誤訊息。因為它去找第 2050 筆，找不到，就給你空值。</p>
+<p><strong>怎麼避開：</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>情況</th>
+<th>寫法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>不在乎順序</td>
+<td>用一般的 <code>@{ 3 = '…' }</code>，<code>$h[3]</code> 就是對的</td>
+</tr>
+<tr>
+<td>要保留順序</td>
+<td>鍵改成文字，用 <code>'3'</code> 存，也用 <code>$h['3']</code> 拿</td>
+</tr>
+</tbody>
+</table></div>
+<h2>陷阱二：人換了資料夾，它沒有跟著換</h2>
+<p>另一次是要改別的專案裡的檔案。程式先 <code>cd</code> 過去，再讀檔：</p>
+<pre><code class="language-powershell">cd C:\work\project-b
+Get-Content progress.md
+[IO.File]::ReadAllText('progress.md')
+</code></pre>
+<p>第二行正常，第三行說找不到檔案，而且它找的是<strong>原本</strong>那個資料夾。</p>
+<p>原因是 PowerShell 裡有兩個「目前的資料夾」。<code>cd</code> 改的是 PowerShell 自己的，<code>Get-Content</code> 和 <code>git</code> 都會跟著走。但是 <code>[IO.File]</code> 這種寫法，用的是底層 .NET 的功能，它看的是程式啟動時的那個資料夾，<code>cd</code> 不會改到它。</p>
+<p>這次算運氣好，舊資料夾裡沒有同名的檔案，所以有報錯。如果剛好有，就會安靜地改到別的專案去。</p>
+<p><strong>怎麼避開：</strong>直接寫完整路徑，或是先轉換：</p>
+<pre><code class="language-powershell">$p = Convert-Path progress.md
+[IO.File]::ReadAllText($p)
+</code></pre>
+<h2>前面失敗了，後面還是照做</h2>
+<p>第二個坑還有後續。讀檔失敗之後，PowerShell 沒有停下來，接著執行了 <code>git add</code> 和 <code>git commit</code>。</p>
+<p>結果那次提交只有一個檔案，說明卻寫了兩件事。紀錄看起來很完整，內容其實少了一半，後來又補了一次才對。</p>
+<p>PowerShell 預設遇到這種錯誤，只會停掉那一行，下一行照常執行。要它整段停下來，最前面加這行：</p>
+<pre><code class="language-powershell">$ErrorActionPreference = 'Stop'
+</code></pre>
+<p>不過它管不到 <code>git</code> 這類外部程式。<code>git</code> 失敗要另外檢查，或是在 7 版用 <code>&amp;&amp;</code> 串起來，前一個成功才做下一個。</p>
+<h2>沒有出事，是因為多做了一步</h2>
+<p>第一個坑沒有造成損失，因為腳本在替換之前，會先比對「這一行的原文是不是我以為的那一行」。第一圈就對不上，立刻停住，檔案完全沒有動到。</p>
+<p>如果省掉這一步，它會把別行的內容寫進去，而且看起來一切正常。</p>
+<p>所以讓 AI 改檔案，我會希望它做到這三件事：</p>
+<ul>
+<li><strong>改之前先比對原文。</strong> 不一樣就停，不要猜。</li>
+<li><strong>不要直接覆蓋原本的檔案。</strong> 先寫成新檔，讀回來確認過再換。</li>
+<li><strong>提交之前看一下 <code>git status</code>。</strong> 檔案數量和預期的一樣，再提交。</li>
+</ul>
+<p>這兩個陷阱我不一定每次都記得住，但是有這三個檢查，忘了也還有機會發現。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/powershell/PowerShell-%E6%9C%89%E5%BA%8F%E9%9B%9C%E6%B9%8A%E8%A1%A8-%E6%95%B4%E6%95%B8%E9%8D%B5%E8%A2%AB%E7%95%B6%E6%88%90%E4%BD%8D%E7%BD%AE%E7%B4%A2%E5%BC%95.md">PowerShell 有序雜湊表：整數鍵被當成位置索引</a>、<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/powershell/PowerShell-%E7%9B%B8%E5%B0%8D%E8%B7%AF%E5%BE%91%E9%99%B7%E9%98%B1-NET-%E6%96%B9%E6%B3%95%E4%B8%8D%E8%B7%9F%E8%91%97-Set-Location.md">PowerShell 相對路徑陷阱：.NET 方法不跟著 Set-Location</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>
