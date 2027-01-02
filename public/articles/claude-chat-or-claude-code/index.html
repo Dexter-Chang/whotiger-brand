@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude 網頁版和 Claude Code，我怎麼分工｜WhoTiger</title>
+<meta name="description" content="Claude Code 看起來什麼都會，為什麼還需要網頁版？差別在能碰到什麼、做錯的代價，還有記憶並不共用。整理三種用法各自適合做什麼，以及中間怎麼交接。">
+<link rel="canonical" href="https://www.whotiger.com/articles/claude-chat-or-claude-code/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="Claude 網頁版和 Claude Code，我怎麼分工｜WhoTiger">
+<meta property="og:description" content="Claude Code 看起來什麼都會，為什麼還需要網頁版？差別在能碰到什麼、做錯的代價，還有記憶並不共用。整理三種用法各自適合做什麼，以及中間怎麼交接。">
+<meta property="og:url" content="https://www.whotiger.com/articles/claude-chat-or-claude-code/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>Claude 網頁版和 Claude Code，我怎麼分工</h1>
+<div class="meta">AI 自動化・2027-01-02</div>
+<div class="tags"><span>#claude</span><span>#claude-code</span><span>#workflow</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>網頁版：</strong>想事情、查資料、討論決定。</li>
+<li><strong>Projects：</strong>同一個主題會聊很多次，先把背景放好。</li>
+<li><strong>Claude Code：</strong>要真的改檔案、執行指令的時候。</li>
+<li><strong>提醒：</strong>兩邊的記憶不共用，這邊講過的，那邊不一定知道。</li>
+</ul>
+</blockquote>
+<p>Claude Code 可以聊天，也可以改檔案、跑程式。網頁版能做的它好像都能做，那為什麼不全部用它就好？</p>
+<p>我自己也問過這個問題。答案不是誰比較強，而是它們能碰到的東西不一樣。</p>
+<h2>一張表先分清楚</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>網頁版、手機</th>
+<th>Projects</th>
+<th>Claude Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>適合</td>
+<td>隨時問問題、討論</td>
+<td>同一主題的長期工作</td>
+<td>改檔案、跑程式</td>
+</tr>
+<tr>
+<td>背景從哪來</td>
+<td>對話內容</td>
+<td>先放好的說明和檔案</td>
+<td>專案裡現在的檔案</td>
+</tr>
+<tr>
+<td>碰得到我的電腦嗎</td>
+<td>一般不行</td>
+<td>一般不行</td>
+<td>可以</td>
+</tr>
+<tr>
+<td>做錯的代價</td>
+<td>多半是答案不好</td>
+<td>多半是答案不好</td>
+<td>可能改壞或刪掉檔案</td>
+</tr>
+</tbody>
+</table></div>
+<p>這裡的 Projects 是指網頁版原本的專案功能。另外有一個還在測試階段的新版，可以讓雲端的 Claude Code 分頭做事，情況又不太一樣。</p>
+<h2>為什麼不全部用 Claude Code</h2>
+<p><strong>第一，能做的事越多，要小心的就越多。</strong> 只是想問一個問題，不需要讓它同時拿著刪檔案的能力。</p>
+<p><strong>第二，它每次都帶著一大包背景。</strong> 我的 Claude Code 每次開新對話，都會讀進我的規則和筆記目錄。做專案時很有用，只是問一句話就有點浪費。</p>
+<p><strong>第三，手機隨時可以問。</strong> 在外面想到什麼，打開 App 就能聊。</p>
+<h2>Projects 和 Claude Code 差在哪裡</h2>
+<p>兩個都叫「專案」，很容易混在一起。我是這樣分的：</p>
+<ul>
+<li><strong>Projects 解決的是「每次都要重新交代背景」。</strong> 把說明和參考資料先放進去，同一個 Project 裡的新對話都看得到。</li>
+<li><strong>Claude Code 解決的是「要 AI 真的動手」。</strong> 它直接讀專案裡的檔案，改完還可以自己測試。</li>
+</ul>
+<p>有一個地方要注意。上傳到 Projects 的檔案是當時的版本，電腦上的原檔後來改了，它不會跟著變，要記得重新上傳。Claude Code 直接讀檔案，就沒有這個問題。</p>
+<h2>記憶不共用，這點最容易忘</h2>
+<p>網頁版記得的事，存在我的 Claude 帳號裡。Claude Code 記得的事，是電腦上的檔案。兩邊是分開的。</p>
+<p>我遇過的情況是，它看到一個 GitHub 帳號名稱，就猜那是我的舊帳號，其實那才是主要帳號。因為那個對話裡沒有這筆資料，它就從線索去猜。</p>
+<p>所以長期不變、每次都該知道的事，我會寫進 <code>CLAUDE.md</code>，這是 Claude Code 每次開始都會讀的說明檔。只在網頁版講過一次，是不夠的。</p>
+<h2>不是看用哪個 App 打開</h2>
+<p>我還做過一個測試：同一個桌面 App，一般對話可以用到我電腦上自己寫的工具，但是打開新版的 Project，它就找不到那個工具。</p>
+<p>因為新版 Project 的對話是在雲端執行的，就算從桌面 App 打開也一樣。</p>
+<p>所以要判斷它碰不碰得到電腦，我現在不看是從哪個畫面打開，而是看它實際在哪裡執行。</p>
+<h2>我平常怎麼做</h2>
+<ol>
+<li>還在想要不要做、怎麼做：用網頁版討論。</li>
+<li>同一個主題會一直回來聊：開一個 Project，把背景放進去。</li>
+<li>決定好了，要動手：把結論整理成一段文字，交給 Claude Code。</li>
+</ol>
+<p>第三步的文字要能單獨看懂。因為 Claude Code 看不到前面聊了什麼，只寫「照剛剛說的做」，它真的不知道剛剛說了什麼哈哈。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Projects-%E8%88%87-Claude-Code-%E5%B0%88%E6%A1%88%E9%96%8B%E7%99%BC%E7%9A%84%E5%B7%AE%E5%88%A5.md">Claude Projects 與 Claude Code 專案開發的差別：共用背景的工作區 vs 能動手的開發環境</a>、<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-%E5%B0%8D%E8%A9%B1%E8%88%87-Code-%E7%9A%84%E5%88%86%E5%B7%A5-%E8%A8%98%E6%86%B6%E8%88%87%E6%AC%8A%E9%99%90%E4%B8%8D%E5%85%B1%E7%94%A8.md">Claude 對話與 Code 的分工：記憶與權限為什麼不共用</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

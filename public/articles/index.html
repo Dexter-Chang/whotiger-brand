@@ -36,22 +36,34 @@
 <section class="last">
 <div class="crumb"><a href="../index.html">首頁</a>・短文</div>
 <h1 class="page-title">短文</h1>
-<p class="lead">共 16 篇，最新的在前。從筆記和實作裡挑出來，重新寫成好讀的版本。</p>
+<p class="lead">共 27 篇，最新的在前。從筆記和實作裡挑出來，重新寫成好讀的版本。</p>
 <div class="filters" role="group" aria-label="依分類切換">
-<button type="button" data-f="" aria-pressed="true">全部（16）</button>
-<button type="button" data-f="ai" aria-pressed="false">AI 自動化（8）</button>
+<button type="button" data-f="" aria-pressed="true">全部（27）</button>
+<button type="button" data-f="ai" aria-pressed="false">AI 自動化（17）</button>
 <button type="button" data-f="integration" aria-pressed="false">系統串接（3）</button>
 <button type="button" data-f="data" aria-pressed="false">資料處理（2）</button>
-<button type="button" data-f="security" aria-pressed="false">安全把關（3）</button>
+<button type="button" data-f="security" aria-pressed="false">安全把關（4）</button>
+<button type="button" data-f="windows" aria-pressed="false">Windows（1）</button>
 </div>
-<p class="count" id="count" aria-live="polite">顯示全部 16 篇</p>
+<p class="count" id="count" aria-live="polite">顯示全部 27 篇</p>
 <div class="grid" id="list">
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/why-skill-not-showing/">裝好的 skill 為什麼看不到？先看它放在哪裡</a></h3><p>明明裝好了 skill，網頁版卻找不到，或是舊對話用不了。原因多半不是裝壞，而是放的位置決定了誰看得到。整理三種位置的差別、怎麼確認，以及不想用某個 skill 時怎麼關掉它。</p></article>
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/share-your-skill-as-plugin/">把自己用的 skill 分享給別人，要改哪些地方</a></h3><p>自己用得很順的 skill，直接傳給朋友多半不能用，還可能把路徑和專案名稱一起送出去。記錄我怎麼把個人的部分抽成設定、替沒設定的情況寫好退路，以及測試時抓到的問題。</p></article>
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/skill-across-claude-chatgpt-gemini/">同一份 skill，Claude、ChatGPT、Gemini 都能用嗎？</a></h3><p>三家的 skill 現在長得幾乎一樣，都是一個資料夾加一份 SKILL.md。但是我把同一份放進三個平台實測，會不會自己觸發、碰不碰得到電腦、怎麼交出檔案，全都不一樣。整理我改了哪些地方。</p></article>
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/unattended-ai-schedule/">半夜讓 AI 自己跑排程，卡在沒人按同意</a></h3><p>同一份指示，前一天排程跑得好好的，隔天卻被權限擋下來。查了才發現，AI 這次把三個指令合併成一行。記錄怎麼找到原因、為什麼最後改成一支腳本，還有排程要注意的幾件事。</p></article>
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/claude-code-remote-control/">人在外面，用手機操作家裡電腦的 Claude Code</a></h3><p>Remote Control 可以讓手機或筆電接上家裡電腦正在跑的 Claude Code。整理出門前要準備什麼、實測電腦端關掉之後手機會看到什麼，以及怎麼降低被別人連進來的風險。</p></article>
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/claude-code-hook-exit-code/">hook 回傳 1，為什麼沒有擋下來？</a></h3><p>寫腳本時習慣成功回傳 0、失敗回傳 1，但是在 Claude Code 的 hook 裡，回傳 1 不會擋住任何動作。整理三種結束碼的差別、怎麼改成跳出來問我，以及收工檢查怎麼避免無限迴圈。</p></article>
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/claude-chat-or-claude-code/">Claude 網頁版和 Claude Code，我怎麼分工</a></h3><p>Claude Code 看起來什麼都會，為什麼還需要網頁版？差別在能碰到什麼、做錯的代價，還有記憶並不共用。整理三種用法各自適合做什麼，以及中間怎麼交接。</p></article>
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/ai-permission-deny-ask-allow/">AI 自動做事時，怎麼讓它該問的還是會問</a></h3><p>開了自動模式，不代表什麼都放行。Claude Code 會先看禁止、再看詢問，最後才輪到 AI 自己判斷。記錄我怎麼分這三層，還有「平常都要問，某些專案例外」為什麼不能只靠設定。</p></article>
+<article class="card" data-cat="windows"><div class="m">Windows・2027-01-01</div><h3><a href="../articles/windows-task-black-window/">電腦每隔一陣子閃一下黑視窗：不是中毒，是我自己建的排程</a></h3><p>黑色視窗一閃就消失，很容易懷疑中毒。查到最後是我自己建的排程，而且設了隱藏視窗還是會閃。記錄我怎麼找到它、怎麼讓它不再跳出來，以及改完後多出來的一個副作用。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-01</div><h3><a href="../articles/claude-codex-readonly-sandbox/">讓 Claude 指揮 Codex 做事：設了唯讀，檔案還是被刪掉</a></h3><p>我用一支腳本讓 Claude 啟動 Codex 幫忙查證，不用自己在兩邊複製貼上。權限設成唯讀，以為它動不了檔案，實測才發現寫不進去、卻刪得掉。記錄怎麼測出來、換哪個設定擋住，以及唯讀管不到的事。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-01</div><h3><a href="../articles/ai-rules-what-to-load/">讓 AI 記得我的規則：哪些要每次都讀，哪些用到再讀</a></h3><p>每次開新對話都要重新交代背景，很煩；但是把所有規則都塞進去，也不是好辦法。整理我怎麼把規則分成三層、用 @ 匯入拆成幾個檔案，以及怎麼確認 AI 真的讀到了。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-01</div><h3><a href="../articles/ai-reviewer-bias/">請另一個 AI 來審查，怎麼避免它偏心？</a></h3><p>讓 AI 檢查 AI 寫的東西，會遇到兩種不同的問題：一種是偏袒自家，一種是大家都漏看。整理盲評和交叉審查各自擋的是什麼、開新對話為什麼不等於乾淨的環境，以及我怎麼依成本取捨。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-01</div><h3><a href="../articles/ai-task-handoff/">換一個 AI 接手，要交代哪些事？我改用四個欄位的交接單</a></h3><p>同一件工作換到另一個 AI，只貼最後一段內容，它會很熱心地把已經決定好的事重做一遍。我拿同一個任務試了兩種交接方式，整理出交接單要寫的四件事，還有實際貼的時候踩到的坑。</p></article>
+<article class="card" data-cat="security"><div class="m">安全把關・2027-01-01</div><h3><a href="../articles/security-scan-tools/">掃描工具說我的程式裡有金鑰，真的外洩了嗎？</a></h3><p>我裝了四個免費的安全掃描工具，分別檢查程式碼、金鑰、套件和設定。但是工具說「有問題」不等於真的有問題。整理四個工具怎麼分工、找到疑似金鑰時我怎麼判斷，以及中文 Windows 會遇到的坑。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-01</div><h3><a href="../articles/chatgpt-export-with-images/">把 ChatGPT 對話連圖片一起存下來：改一個設定就好</a></h3><p>匯出 ChatGPT 對話時，文字都在，圖片卻像是不見了。原因是圖片預設被轉成一長串文字塞在檔案裡。改成另存獨立檔案，就能拿到真正的圖檔，以後回來看筆記也有圖文對照。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-01</div><h3><a href="../articles/ai-note-taking-skill/">我怎麼讓 AI 幫我整理筆記：說一句話，剩下的它來做</a></h3><p>常常在跟 AI 討論時學到東西，卻沒有記下來，要用時只剩模糊的印象。我把整理筆記的步驟寫成 skill，說一句話就會分類、存檔、留版本。記錄我定了哪些規則，以及它為什麼還是會漏記。</p></article>
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-01</div><h3><a href="../articles/claude-plugin-hook-skill/">Plugin、Hook、Skill 到底差在哪？看「誰決定要不要做」就懂了</a></h3><p>Claude Code 的 plugin、hook、skill、connector 很容易搞混。用一個問題就能分清楚：這件事是誰決定要不要做的？附上我自己在用的例子，以及想加功能時怎麼選。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2026-12-13</div><h3><a href="../articles/gas-gemini-form-classify/">表單一送出就自動分類、寄確認信：用 Google Apps Script 串 Gemini</a></h3><p>不用架伺服器，用 Google 表單、試算表加一小段 Apps Script，讓報名資料自動請 AI 分類、寫回同一列、寄確認信。附實測結果，以及 AI 出錯時流程怎麼不卡住。</p></article>
 <article class="card" data-cat="security"><div class="m">安全把關・2026-12-13</div><h3><a href="../articles/localhost-server-host-check/">本機服務只綁 127.0.0.1，網頁還是打得進來</a></h3><p>自己寫的本機小工具沒有帳號密碼，只綁本機就安全了嗎？你打開的任何網頁，都能叫瀏覽器對它送請求。記錄我怎麼確認這個缺口、用兩個檢查補起來，以及上線時的坑。</p></article>
 <article class="card" data-cat="security"><div class="m">安全把關・2026-12-13</div><h3><a href="../articles/deidentify-notes-before-publishing/">把私人筆記公開之前：我怎麼做去識別化</a></h3><p>我把自己的學習筆記做成公開版放上 GitHub，但原本的筆記裡有路徑、裝置名稱、家裡網路的設定。記錄我怎麼用「單向匯出」做出公開版：預設不公開、替換加掃描兩道關，以及第一輪漏掉的東西。</p></article>

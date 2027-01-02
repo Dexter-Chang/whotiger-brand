@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>人在外面，用手機操作家裡電腦的 Claude Code｜WhoTiger</title>
+<meta name="description" content="Remote Control 可以讓手機或筆電接上家裡電腦正在跑的 Claude Code。整理出門前要準備什麼、實測電腦端關掉之後手機會看到什麼，以及怎麼降低被別人連進來的風險。">
+<link rel="canonical" href="https://www.whotiger.com/articles/claude-code-remote-control/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="人在外面，用手機操作家裡電腦的 Claude Code｜WhoTiger">
+<meta property="og:description" content="Remote Control 可以讓手機或筆電接上家裡電腦正在跑的 Claude Code。整理出門前要準備什麼、實測電腦端關掉之後手機會看到什麼，以及怎麼降低被別人連進來的風險。">
+<meta property="og:url" content="https://www.whotiger.com/articles/claude-code-remote-control/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>人在外面，用手機操作家裡電腦的 Claude Code</h1>
+<div class="meta">AI 自動化・2027-01-02</div>
+<div class="tags"><span>#claude-code</span><span>#remote-control</span><span>#security</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>它是什麼：</strong>手機只是一扇窗，工作還是在家裡電腦上做。</li>
+<li><strong>條件：</strong>電腦要醒著，Claude 也要開著。</li>
+<li><strong>實測：</strong>手機一直在轉圈，不代表電腦有在工作。</li>
+<li><strong>安全：</strong>守好帳號，不用的時候關掉。</li>
+</ul>
+</blockquote>
+<p>人在外面想請 Claude Code 做事，但是檔案和工具都在家裡的電腦上，雲端又碰不到那台電腦。這時候用的是 Remote Control（遠端控制）。</p>
+<h2>它怎麼運作</h2>
+<p>Claude Code 一樣在家裡的電腦上執行，手機或瀏覽器只是連過去看畫面、送訊息。所以外面的筆電打開瀏覽器就可以，家裡的網路也不用開放連接埠，因為是電腦主動連出去的。</p>
+<p><a href="https://code.claude.com/docs/en/remote-control" rel="noopener">官方說明</a>寫的條件是要有付費方案，而且用 Claude 帳號登入，不能用 API 金鑰。</p>
+<h2>出門前，在電腦上打開</h2>
+<p><strong>接續正在做的對話：</strong>在那個對話裡輸入：</p>
+<pre><code class="language-text">/remote-control
+</code></pre>
+<p><strong>想在外面開新的對話：</strong>桌面 App 可以在設定的 Claude Code 那一頁，選擇要不要讓其他裝置開新的工作。用終端機的話，就到專案資料夾執行：</p>
+<pre><code class="language-powershell">claude remote-control
+</code></pre>
+<p>這個視窗要一直開著。電腦也不能睡眠，一睡著就連不上了，要等它醒來才會恢復。</p>
+<h2>到了外面，怎麼接上</h2>
+<ul>
+<li><strong>手機：</strong>打開 Claude App 的 Code，從清單選那個對話，或是選家裡的電腦開新的。</li>
+<li><strong>筆電：</strong>瀏覽器打開 <code>claude.ai/code</code>，左上角的方框圖示可以展開對話清單。要開新的，就在「選擇環境」裡選 Remote Control。</li>
+</ul>
+<p><img src="../../assets/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6/01-%E7%B6%B2%E9%A0%81%E7%89%88-%E9%81%B8%E6%93%87%E7%92%B0%E5%A2%83.png" alt="claude.ai/code 的新增工作階段頁面，「選擇環境」選單展開後有本機、雲端、Remote Control 和新增環境四個選項"></p>
+<p><em>2026 年 10 月的畫面。「雲端」是在 Anthropic 的機器上執行，要用家裡的電腦，選的是 Remote Control。</em></p>
+<p>選單裡的「本機」很容易誤會。它指的是「現在正在用的這一台」，不是家裡那台。</p>
+<h2>手機在轉圈，電腦真的有在做事嗎？</h2>
+<p>我做過一個測試：把家裡電腦的 Claude 桌面 App 完全關掉，再從手機傳訊息過去。</p>
+<p>手機沒有顯示錯誤，只是一直出現「正在思考」的動畫，轉了大約 4 分鐘。裝置清單上，家裡的電腦還亮著綠燈。我把手機 App 強制關掉再打開，還是沒有回覆。</p>
+<p>後來打開電腦上的 Claude，切到那個對話，回覆就出現了，手機上也同步看得到。</p>
+<p>所以我學到兩件事：</p>
+<ul>
+<li><strong>訊息沒有不見</strong>，只是要等電腦端開了才會處理。</li>
+<li><strong>動畫和綠燈都不能當作證據。</strong> 等很久沒有回覆，先懷疑電腦端沒有在執行。</li>
+</ul>
+<h2>別人連得進來嗎？</h2>
+<p>對話只會出現在我自己的帳號裡，所以真正要擔心的是帳號被盜，或是手機掉了。要注意這幾件事：</p>
+<ol>
+<li><strong>登入用的 Google 帳號，要開兩步驟驗證。</strong> 別人拿到這個帳號，就等於拿到遙控器。</li>
+<li><strong>打開「要求使用受信任的裝置」。</strong> 這個設定預設是關的。打開之後，沒有登記過的裝置不能操作；登入超過 18 小時，也要再用指紋或臉部辨識確認一次。</li>
+<li><strong>關掉自動連線。</strong> 需要時再手動打開就好。我關掉之後，舊的對話還是顯示連線中，因為這個設定只影響新的對話，舊的要一個一個關。</li>
+<li><strong>不要把整個系統資料夾開放出去。</strong> 只開放要用的專案就夠了。</li>
+</ol>
+<p>手機如果掉了，就用電腦登入 Claude，把所有裝置登出，再到受信任的裝置裡移除那支手機，最後也從 Google 帳號把它登出。</p>
+<p>借來或公用的電腦，盡量不要登入，直接用手機操作比較安全。</p>
+<h2>出門前看這四項</h2>
+<ul>
+<li>電腦接著電源，不會自動睡眠。</li>
+<li>要用的對話，已經在手機上看得到。</li>
+<li>手機登記過，也有設螢幕鎖。</li>
+<li>先從手機傳一句話，確定真的有回覆。</li>
+</ul>
+<p>最後一項最重要，因為到了外面才發現沒接上，就只能等回家了。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Code-Remote-Control-%E5%BE%9E%E5%A4%96%E9%9D%A2%E7%94%A8%E5%AE%B6%E8%A3%A1%E9%9B%BB%E8%85%A6.md">Claude Code Remote Control：從外面用家裡電腦</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

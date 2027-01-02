@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugin、Hook、Skill 到底差在哪？看「誰決定要不要做」就懂了｜WhoTiger</title>
+<meta name="description" content="Claude Code 的 plugin、hook、skill、connector 很容易搞混。用一個問題就能分清楚：這件事是誰決定要不要做的？附上我自己在用的例子，以及想加功能時怎麼選。">
+<link rel="canonical" href="https://www.whotiger.com/articles/claude-plugin-hook-skill/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="Plugin、Hook、Skill 到底差在哪？看「誰決定要不要做」就懂了｜WhoTiger">
+<meta property="og:description" content="Claude Code 的 plugin、hook、skill、connector 很容易搞混。用一個問題就能分清楚：這件事是誰決定要不要做的？附上我自己在用的例子，以及想加功能時怎麼選。">
+<meta property="og:url" content="https://www.whotiger.com/articles/claude-plugin-hook-skill/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>Plugin、Hook、Skill 到底差在哪？看「誰決定要不要做」就懂了</h1>
+<div class="meta">AI 自動化・2027-01-01</div>
+<div class="tags"><span>#claude-code</span><span>#plugin</span><span>#skill</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>Hook：</strong>時間點一到，程式就會跑，AI 不能選擇不跑。</li>
+<li><strong>Skill：</strong>一份說明書，AI 覺得用得到才會讀。</li>
+<li><strong>Connector：</strong>讓 AI 連到外部的服務。</li>
+<li><strong>Plugin：</strong>把上面這些打包在一起的盒子，本身不做事。</li>
+</ul>
+</blockquote>
+<p>我的 Claude Code 每次寫程式，都會附上一段「★ 說明」，解釋這段程式在做什麼。因為它每次都出現，我就問了 AI：這是 plugin 自己判斷要做的嗎？</p>
+<p>查了之後才知道，plugin 不會自己判斷任何事。真正讓說明每次都出現的，是裝在裡面的 hook。</p>
+<h2>先分清楚 hook 和 skill</h2>
+<p>這兩個最容易搞混，因為看起來都是「讓 AI 照我的方式做事」。差別在於誰決定要不要做。</p>
+<p><strong>Hook 由程式決定。</strong> 我設定在「開新對話」的時候執行，它就一定會執行，AI 沒有選擇權。</p>
+<p><strong>Skill 由 AI 決定。</strong> AI 平常只看得到 skill 的名稱和使用時機，判斷這次用得到，才會把整份說明讀進去。判斷用不到，就什麼都不會發生。</p>
+<p>所以同一件事，做成 hook 是「每次都會做」，做成 skill 是「需要時才做」。</p>
+<h2>我的兩個例子</h2>
+<p><strong>「★ 說明」是 hook。</strong> 它的做法很簡單：每次開新對話，就先塞一段「請邊做邊解釋」的指示給 AI。沒有另外跑一個 AI，只是讓同一個 AI 一開始就讀到這段話。如果改成 skill，AI 可能會覺得「這次不用」，說明就不見了。</p>
+<p><strong>整理筆記是 skill。</strong> 我說「整理成筆記」時，AI 才去讀那份說明書，照裡面的步驟分類、存檔。平常聊天用不到，也就不用每次都讀。</p>
+<h2>那 connector 和 plugin 呢</h2>
+<p><strong>Connector</strong> 解決的是另一個問題：AI 碰不到外面的東西。接上之後，它才能使用信箱、行事曆這類服務。它給的是「能力」，不是「規矩」。</p>
+<p><strong>Plugin</strong> 則是包裝。我把 hook 放進 plugin，好處是可以整組開關，也方便搬到別台電腦或分享給別人。不包也可以，hook 直接寫在設定檔裡一樣會動。</p>
+<h2>想加功能時怎麼選</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>想要的效果</th>
+<th>用什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>每次都要做，或一定要擋下來</td>
+<td>Hook</td>
+</tr>
+<tr>
+<td>遇到某一類工作時，照固定步驟做</td>
+<td>Skill</td>
+</tr>
+<tr>
+<td>讓 AI 使用外部的服務</td>
+<td>Connector</td>
+</tr>
+<tr>
+<td>把做好的東西分享出去，或整組開關</td>
+<td>Plugin</td>
+</tr>
+</tbody>
+</table></div>
+<h2>兩個要注意的地方</h2>
+<ul>
+<li><strong>改完 hook 要開新對話。</strong> 像我這種在對話開頭載入的指示，改了之後，正在進行的對話不會跟著變。</li>
+<li><strong>很重要的規定，不要只寫成 skill。</strong> 例如「推送程式之前一定要先問我」，AI 沒讀到就等於沒有這條規定，所以我用 hook 來擋。</li>
+</ul>
+<p>現在看到 AI 每次都固定做某件事，我會先猜是 hook 或規則檔，再到設定資料夾裡搜尋那段文字，通常就找得到是誰加的。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Plugin-Hook-Skill-%E8%88%87-Connector-%E7%9A%84%E5%B7%AE%E5%88%A5.md">Plugin、Hook、Skill 與 Connector 的差別</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

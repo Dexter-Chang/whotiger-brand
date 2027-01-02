@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>裝好的 skill 為什麼看不到？先看它放在哪裡｜WhoTiger</title>
+<meta name="description" content="明明裝好了 skill，網頁版卻找不到，或是舊對話用不了。原因多半不是裝壞，而是放的位置決定了誰看得到。整理三種位置的差別、怎麼確認，以及不想用某個 skill 時怎麼關掉它。">
+<link rel="canonical" href="https://www.whotiger.com/articles/why-skill-not-showing/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="裝好的 skill 為什麼看不到？先看它放在哪裡｜WhoTiger">
+<meta property="og:description" content="明明裝好了 skill，網頁版卻找不到，或是舊對話用不了。原因多半不是裝壞，而是放的位置決定了誰看得到。整理三種位置的差別、怎麼確認，以及不想用某個 skill 時怎麼關掉它。">
+<meta property="og:url" content="https://www.whotiger.com/articles/why-skill-not-showing/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>裝好的 skill 為什麼看不到？先看它放在哪裡</h1>
+<div class="meta">AI 自動化・2027-01-02</div>
+<div class="tags"><span>#claude</span><span>#claude-code</span><span>#skill</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>skill 裝好了，換個地方卻找不到。</li>
+<li><strong>原因：</strong>放在電腦上的，網頁版和手機看不到。</li>
+<li><strong>做法：</strong>想到處都能用，就上傳到 claude.ai 帳號。</li>
+<li><strong>提醒：</strong>看得到，不代表在那裡跑得動。</li>
+</ul>
+</blockquote>
+<p>skill 是一個資料夾，裡面有一份寫給 AI 看的步驟說明。同一個 skill，有的對話看得到，有的看不到。這時候第一個要問的不是「有沒有裝好」，而是「裝在哪裡」。</p>
+<h2>三種位置，看得到的範圍不同</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>放在哪裡</th>
+<th>誰看得到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>claude.ai 帳號（上傳 zip）</td>
+<td>網頁版、手機、電腦都可以</td>
+</tr>
+<tr>
+<td>電腦的 <code>~/.claude/skills/</code></td>
+<td>只有這台電腦上的 Claude Code</td>
+</tr>
+<tr>
+<td>專案裡的 <code>.claude/skills/</code></td>
+<td>只有在那個專案裡開的對話</td>
+</tr>
+</tbody>
+</table></div>
+<p>所以如果是在 Claude Code 裡裝的，網頁版當然找不到，因為網頁版不會來讀我的電腦。</p>
+<p>想要到處都能用，我的做法是只上傳到帳號，不在電腦上另外放一份。因為同名的放兩份，改了一邊很容易忘記另一邊。</p>
+<h2>位置對了還是看不到</h2>
+<p>照這個順序看：</p>
+<ol>
+<li><strong>在對話框輸入 <code>/</code></strong>，看清單裡有沒有它。也可以直接問：「你現在有哪些 skill 可以用？」</li>
+<li><strong>放在電腦上的</strong>，<a href="https://code.claude.com/docs/en/skills" rel="noopener">官方說明</a>寫同一個對話就會更新。沒出現的話，在終端機版輸入 <code>/reload-skills</code>。</li>
+<li><strong>上傳到帳號的</strong>，開一個新對話再看，已經開著的對話不一定會更新。</li>
+<li><strong>電腦上還是舊版</strong>，把桌面 App 完全結束再打開。我遇過上傳新版 20 分鐘後，電腦上還是舊的，重開 App 之後 2 分鐘內就更新了。</li>
+</ol>
+<p>第 4 點要注意，只關視窗不算，要從右下角的系統匣選「結束」。</p>
+<h2>看得到，不代表跑得動</h2>
+<p>帳號裡的 skill 在每個地方都看得到，但是執行的地方不同。網頁版和手機是在雲端執行，碰不到我的電腦；Claude Code 才是在我的電腦上執行。</p>
+<p>例如我有一個下載影片的 skill，會用到電腦上的程式。在網頁版看得到它，卻沒辦法照原本的方式下載。所以這類 skill 最好寫清楚，碰不到電腦時要怎麼跟使用者說明。</p>
+<h2>反過來：不想讓它出現</h2>
+<p>有些 skill 我不想刪，只是不希望 AI 自己拿來用。可以分成兩種：</p>
+<p><strong>只准我手動叫用。</strong> 在 <code>SKILL.md</code> 開頭加上這一行，AI 就不會自己選它，要我輸入 <code>/名稱</code> 才會執行：</p>
+<pre><code class="language-yaml">disable-model-invocation: true
+</code></pre>
+<p><strong>整個關掉。</strong> 在設定檔裡寫上名稱，不用改 skill 本身：</p>
+<pre><code class="language-json">{
+  "skillOverrides": {
+    "my-skill": "off"
+  }
+}
+</code></pre>
+<p>官方文件沒有寫清楚，從帳號同步下來的 skill 能不能也這樣關。所以我另外開一個空的專案測試（2026 年 11 月，Claude Code 2.1.309），結果有效：清單裡看不到，叫 AI 硬用也會被擋下來。</p>
+<p>測試時有一組名稱寫錯了，設定就完全沒有作用，也沒有提醒。所以改完之後，最好真的叫它用一次，確認有被擋住。</p>
+<p>如果 skill 是包在 plugin 裡的，這個設定管不到，要到 <code>/plugin</code> 裡管理。</p>
+<h2>臨時要用，又不想重開對話</h2>
+<p>直接把 <code>SKILL.md</code> 的路徑給 AI，請它照著做：</p>
+<pre><code class="language-text">請讀 C:\路徑\my-skill\SKILL.md，照裡面的步驟幫我做。
+</code></pre>
+<p>效果很接近，只是它不會自己判斷什麼時候要用，每次都要講。對話很長時，也可能要再提醒一次。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D.md">Claude Skill 載入與可見範圍</a>、<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Code-skill-%E5%81%9C%E7%94%A8%E8%88%87%E9%9A%B1%E8%97%8F-skillOverrides-%E8%88%87-disable-model-invocation.md">Claude Code skill 停用與隱藏：skillOverrides 與 disable-model-invocation</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

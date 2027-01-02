@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>把自己用的 skill 分享給別人，要改哪些地方｜WhoTiger</title>
+<meta name="description" content="自己用得很順的 skill，直接傳給朋友多半不能用，還可能把路徑和專案名稱一起送出去。記錄我怎麼把個人的部分抽成設定、替沒設定的情況寫好退路，以及測試時抓到的問題。">
+<link rel="canonical" href="https://www.whotiger.com/articles/share-your-skill-as-plugin/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="把自己用的 skill 分享給別人，要改哪些地方｜WhoTiger">
+<meta property="og:description" content="自己用得很順的 skill，直接傳給朋友多半不能用，還可能把路徑和專案名稱一起送出去。記錄我怎麼把個人的部分抽成設定、替沒設定的情況寫好退路，以及測試時抓到的問題。">
+<meta property="og:url" content="https://www.whotiger.com/articles/share-your-skill-as-plugin/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>把自己用的 skill 分享給別人，要改哪些地方</h1>
+<div class="meta">AI 自動化・2027-01-02</div>
+<div class="tags"><span>#claude-code</span><span>#skill</span><span>#plugin</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>自己的 skill 裡寫死了路徑、專案名稱和習慣。</li>
+<li><strong>做法：</strong>把個人的部分抽成設定，安裝時再問對方。</li>
+<li><strong>踩到的坑：</strong>沒填的設定不會自動變成預設值。</li>
+<li><strong>測試：</strong>在空的暫存資料夾裡，從頭跑一遍。</li>
+</ul>
+</blockquote>
+<p>我有一份整理筆記的 skill，自己用得很順，就想做一份可以給朋友用的版本。打開來一看才發現，裡面到處都是我自己的東西：筆記資料夾的位置、專案名稱、拿來當範例的真實筆記。</p>
+<p>直接給出去，對方的電腦沒有那些資料夾，根本跑不起來，而且我的專案名稱也跟著出去了。</p>
+<h2>先另外開一份，不改自己的</h2>
+<p>我沒有動原本的 skill，而是另外建一個資料夾來改。因為自己每天要用，改壞了很麻煩。</p>
+<p>接著把內容分成三種：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>原本的內容</th>
+<th>怎麼處理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>路徑、語言這類每個人不同的</td>
+<td>改成設定，安裝時填</td>
+</tr>
+<tr>
+<td>真實的專案和範例</td>
+<td>換成虛構的例子</td>
+</tr>
+<tr>
+<td>只適用我的作業系統的說明</td>
+<td>改成「依目前的系統判斷」</td>
+</tr>
+</tbody>
+</table></div>
+<p>改完再全文搜尋一次自己的名字、路徑和專案名稱，確認沒有漏。</p>
+<h2>用 plugin 來問設定</h2>
+<p>Claude Code 的 plugin 是一種包裝，可以把 skill 和設定放在一起。在設定檔裡寫好要問的問題，對方填的答案就會被放進 skill：</p>
+<pre><code class="language-text">筆記資料夾：${user_config.kb_root}
+</code></pre>
+<p>這裡有兩件事，是實際測了才知道的（2026 年 11 月，Claude Code 2.1.309）：</p>
+<ul>
+<li><strong>只有 <code>SKILL.md</code> 裡的變數會被換掉。</strong> 放在參考文件裡的不會換，會照原樣留著。所以路徑我只寫在 <code>SKILL.md</code> 一個地方，其他檔案都寫「見 SKILL.md」。</li>
+<li><strong>對方沒填時，留下來的是 <code>${user_config.kb_root}</code> 這串字</strong>，不是預設值。所以要自己補一句：看到這種字樣，就當作沒有設定。</li>
+</ul>
+<h2>三種情況，要分開處理</h2>
+<ol>
+<li><strong>碰不到對方的電腦</strong>，例如在網頁版：不要檢查路徑，直接把筆記做成檔案交給對方。</li>
+<li><strong>碰得到，但是沒有設定</strong>：不要猜，先問要放在哪裡。</li>
+<li><strong>有設定，但是資料夾不存在</strong>：也先問。可能是路徑打錯，或是外接硬碟沒有接上，自己建一個新的反而會弄亂。</li>
+</ol>
+<p>順序很重要。我一開始把第一種寫在最後，結果它會先去檢查一個不存在的路徑。</p>
+<h2>怎麼測</h2>
+<p>測試時不需要真的安裝，可以從資料夾直接載入，再搭配一份臨時的設定檔：</p>
+<pre><code class="language-bash">claude -p "把這段內容整理成筆記：……" --plugin-dir . --settings 臨時設定檔.json
+</code></pre>
+<p>我測了四種情況：碰不到檔案、正常路徑、路徑不存在、換成英文。後面三種都通過，第一種只算過一半，因為測試時把寫檔工具全關了，只能確認它沒有去檢查路徑，看不出能不能真的交出檔案。</p>
+<p>還有兩個干擾，很容易誤判：</p>
+<ul>
+<li><strong>自己的全域規則也會一起載入。</strong> 有一次的輸出，其實是我自己的規則造成的，不是新 skill 的行為。</li>
+<li><strong>同名的舊版可能還在。</strong> 帳號裡有舊版的話，它會和新版一起出現，搶著觸發。</li>
+</ul>
+<h2>給出去之前，再看一次</h2>
+<ul>
+<li>附上說明文件，寫清楚要填什麼、會動到哪些檔案。</li>
+<li>附上授權，別人才知道能不能改、能不能再分享。我選的是 MIT，條件很寬鬆，只要求保留版權聲明。</li>
+<li>沒測過的要直接說。我還沒有測 Mac 和 Linux，也還沒有走過正式安裝的設定畫面。</li>
+</ul>
+<p>這個過程還有一個好處：會看清楚自己的 skill 裡，哪些是真正的流程，哪些只是自己的習慣。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/%E6%8A%8A%E5%80%8B%E4%BA%BA-skill-%E5%81%9A%E6%88%90%E5%8F%AF%E5%88%86%E4%BA%AB%E7%9A%84-plugin-%E5%81%9A%E6%B3%95%E8%88%87%E6%B8%AC%E8%A9%A6.md">把個人 skill 做成可分享的 plugin：做法與測試</a>、<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Code-plugin-%E7%9A%84-userConfig-%E8%A8%AD%E5%AE%9A%E5%80%BC%E8%88%87%E4%BB%A3%E6%8F%9B%E8%A6%8F%E5%89%87.md">Claude Code plugin 的 userConfig：設定值與代換規則</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

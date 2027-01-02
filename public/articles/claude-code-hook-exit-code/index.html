@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hook 回傳 1，為什麼沒有擋下來？｜WhoTiger</title>
+<meta name="description" content="寫腳本時習慣成功回傳 0、失敗回傳 1，但是在 Claude Code 的 hook 裡，回傳 1 不會擋住任何動作。整理三種結束碼的差別、怎麼改成跳出來問我，以及收工檢查怎麼避免無限迴圈。">
+<link rel="canonical" href="https://www.whotiger.com/articles/claude-code-hook-exit-code/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="hook 回傳 1，為什麼沒有擋下來？｜WhoTiger">
+<meta property="og:description" content="寫腳本時習慣成功回傳 0、失敗回傳 1，但是在 Claude Code 的 hook 裡，回傳 1 不會擋住任何動作。整理三種結束碼的差別、怎麼改成跳出來問我，以及收工檢查怎麼避免無限迴圈。">
+<meta property="og:url" content="https://www.whotiger.com/articles/claude-code-hook-exit-code/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>hook 回傳 1，為什麼沒有擋下來？</h1>
+<div class="meta">AI 自動化・2027-01-02</div>
+<div class="tags"><span>#claude-code</span><span>#hook</span><span>#automation</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>檢查有跑、也回報失敗了，動作卻照常執行。</li>
+<li><strong>原因：</strong>在 hook 裡，回傳 1 只代表「這支腳本出錯了」。</li>
+<li><strong>修法：</strong>要擋就回傳 2，要問就回傳 0 再附上 JSON。</li>
+<li><strong>確認：</strong>真的觸發一次，不要只看設定有沒有寫。</li>
+</ul>
+</blockquote>
+<p>hook 是時間點一到就會自動執行的腳本，例如 AI 準備執行指令之前、準備收工的時候。我用它來守住一些不想靠 AI 自己記得的規則。</p>
+<p>寫的時候很容易掉進一個坑。一般腳本的習慣是成功回傳 0、失敗回傳 1，所以很自然會想：檢查沒過，就回傳 1。結果動作照樣執行。</p>
+<h2>三種結束碼</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>回傳</th>
+<th>Claude Code 怎麼做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>放行；如果有附上指定格式的 JSON，就照 JSON 做</td>
+</tr>
+<tr>
+<td>2</td>
+<td>擋下來，並把錯誤訊息交給 AI 看</td>
+</tr>
+<tr>
+<td>1 或其他數字</td>
+<td>當作 hook 自己出錯，動作照常進行</td>
+</tr>
+</tbody>
+</table></div>
+<p>想一下其實合理。回傳 1 很可能只是腳本少裝了套件，如果這樣就把所有動作擋住，會變成什麼都做不了。所以「我要擋」需要一個明確的訊號，就是 2。</p>
+<p>（<a href="https://code.claude.com/docs/en/hooks" rel="noopener">官方文件</a>也有例外，例如另外設定了 hook 失敗就要擋。這裡講的是預設情況。）</p>
+<h2>要擋、要問，寫法不同</h2>
+<p>下面是一個簡單的示範，在 AI 執行指令之前檢查：</p>
+<pre><code class="language-python">import json
+import sys
+
+sys.stdout.reconfigure(encoding="utf-8")
+sys.stderr.reconfigure(encoding="utf-8")
+data = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+command = data.get("tool_input", {}).get("command", "")
+
+if "--force" in command:
+    print("不允許強制推送", file=sys.stderr)
+    sys.exit(2)  # 直接擋下
+
+if "git push" in command:
+    print(json.dumps({
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "ask",
+            "permissionDecisionReason": "推送前請先確認",
+        }
+    }, ensure_ascii=False))
+
+sys.exit(0)  # 沒有附 JSON 就是不介入
+</code></pre>
+<p>直接擋的時候，原因要寫到 <code>stderr</code>，AI 才知道為什麼不行、接下來該怎麼做。</p>
+<p>這只是比對文字，換一種寫法就可能漏掉，所以我把它當成多一道防線，不當成絕對的保證。</p>
+<h2>收工時檢查，要小心無限迴圈</h2>
+<p>有一種 hook 叫 Stop，在 AI 準備結束這一輪時執行。這時候回傳 2 的意思是「還不能收工」，AI 會繼續做。</p>
+<p>我拿它來檢查筆記，像是連結壞掉、忘記更新目錄，就請 AI 先修好再結束。</p>
+<p>問題是，如果那個錯誤 AI 修不好，就會一直被退回。Claude Code 會在輸入資料裡給一個 <code>stop_hook_active</code>，值是 <code>true</code> 就代表「已經被退回過了」。我的做法是看到 <code>true</code> 就放行，剩下的交給我自己看。</p>
+<p>Claude Code 本身也有保險，連續退回 8 次之後就會強制結束。不過中間只要有用到工具，次數就會重新計算，所以還是自己處理比較保險。</p>
+<p>另外，我也在退回的訊息裡寫明：如果不是這次造成的錯誤，就不要動手修，告訴我就好。不然它可能會去改別的工作留下的檔案。</p>
+<h2>怎麼確認真的有效</h2>
+<p>設定檔寫好，不代表真的有在跑。最可靠的方法是故意做一個會被擋的狀況。</p>
+<p>我請 AI 放了一份有壞連結的測試筆記，第一次竟然沒有被擋。查了才發現，檢查程式只看 git 已經記錄的檔案，新檔案還沒加進去，它根本沒看到。加進去之後，才順利被退回。測完也記得把測試檔清掉，再跑一次，確認會正常放行。</p>
+<h2>我學到的事</h2>
+<ul>
+<li><strong>會不會擋，要看 hook 的規則，不是看腳本的習慣。</strong> 同一支檢查程式，平常執行和登記成 hook，需要的回傳值不同。</li>
+<li><strong>沒有被擋，有兩種可能。</strong> 一種是沒問題，另一種是根本沒檢查到。</li>
+<li><strong>一般的腳本 hook 本身不花額度。</strong> 它在自己的電腦上執行，真正會多花的是被退回之後，AI 多做的那一輪。</li>
+</ul>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Code-hook-%E7%B5%90%E6%9D%9F%E7%A2%BC%E8%88%87-Stop-hook-%E5%AF%A6%E6%B8%AC.md">Claude Code hook 結束碼與 Stop hook 實測</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

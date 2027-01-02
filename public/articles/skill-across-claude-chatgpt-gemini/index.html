@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>同一份 skill，Claude、ChatGPT、Gemini 都能用嗎？｜WhoTiger</title>
+<meta name="description" content="三家的 skill 現在長得幾乎一樣，都是一個資料夾加一份 SKILL.md。但是我把同一份放進三個平台實測，會不會自己觸發、碰不碰得到電腦、怎麼交出檔案，全都不一樣。整理我改了哪些地方。">
+<link rel="canonical" href="https://www.whotiger.com/articles/skill-across-claude-chatgpt-gemini/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="同一份 skill，Claude、ChatGPT、Gemini 都能用嗎？｜WhoTiger">
+<meta property="og:description" content="三家的 skill 現在長得幾乎一樣，都是一個資料夾加一份 SKILL.md。但是我把同一份放進三個平台實測，會不會自己觸發、碰不碰得到電腦、怎麼交出檔案，全都不一樣。整理我改了哪些地方。">
+<meta property="og:url" content="https://www.whotiger.com/articles/skill-across-claude-chatgpt-gemini/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>同一份 skill，Claude、ChatGPT、Gemini 都能用嗎？</h1>
+<div class="meta">AI 自動化・2027-01-02</div>
+<div class="tags"><span>#skill</span><span>#chatgpt</span><span>#gemini</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>格式：</strong>一樣，都是資料夾加上 <code>SKILL.md</code>。</li>
+<li><strong>行為：</strong>不一樣，觸發方式和能做的事差很多。</li>
+<li><strong>做法：</strong>只寫一份，在真的有差的步驟寫退路。</li>
+<li><strong>提醒：</strong>上傳成功不代表會照做，每個平台都要測。</li>
+</ul>
+</blockquote>
+<p>skill 是寫給 AI 看的流程說明書，告訴它某一類工作要照哪些步驟做。我有一份整理筆記的 skill，本來只給 Claude Code 用。後來想在 ChatGPT 和 Gemini 也用同一套流程，第一個問題就是：要重寫兩份嗎？</p>
+<p>答案是不用重寫，但也不是直接丟上去就好。</p>
+<h2>一樣的部分</h2>
+<p>三家都用同一種開放格式：一個資料夾，裡面有 <code>SKILL.md</code>，開頭寫名稱和「什麼時候要用」，下面寫步驟。ChatGPT 和 Gemini 都可以上傳 zip 檔。</p>
+<p>順帶一提，Gemini 以前的自訂助理叫 Gem。個人帳號的 Gem 已經在 2026 年 12 月 17 日移除，改成技能了，所以現在不用再研究怎麼做 Gem。</p>
+<h2>不一樣的部分</h2>
+<p>這是我在 2026 年 12 月實測的結果，之後可能會變：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Claude Code</th>
+<th>ChatGPT</th>
+<th>Gemini 網頁版</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>會不會自己觸發</td>
+<td>會</td>
+<td>沒有，要用 <code>@</code> 指定</td>
+<td>調整寫法後會</td>
+</tr>
+<tr>
+<td>碰得到我的電腦嗎</td>
+<td>可以</td>
+<td>不行</td>
+<td>不行</td>
+</tr>
+<tr>
+<td>怎麼交出筆記</td>
+<td>直接存檔</td>
+<td>附下載檔，也給可複製的內容</td>
+<td>放進一個區塊讓我複製</td>
+</tr>
+</tbody>
+</table></div>
+<h2>我改了哪三個地方</h2>
+<p><strong>第一，先判斷碰不碰得到電腦。</strong> 我的流程第一步本來是檢查筆記資料夾在不在。到了雲端，那個路徑當然不存在，它就可能反過來問我要不要建立資料夾。所以現在第零步先問：「我碰得到使用者的電腦嗎？」碰不到，就直接把成品交給使用者，不談路徑。</p>
+<p>判斷的時候還有一個陷阱：不能只看「能不能執行指令」，因為雲端環境也能執行指令。要找一個只有自己電腦才有的東西來確認。</p>
+<p><strong>第二，最重要的規則放在最前面。</strong> Gemini 第一次有載入這份 skill，卻只給了很普通的整理。我把重點移到正文最前面之後，它才照流程走。</p>
+<p><strong>第三，規則要寫到不能誤會。</strong> 我貼一段內容給 ChatGPT，它把那段話當成自己的對話，還編了一個對話名稱。後來寫明「貼上的內容一律要問來源，不能自己取名」，才改善。</p>
+<h2>Gemini 還有一個小坑</h2>
+<p>我希望它把整份筆記放在一個程式碼區塊裡，方便一次複製。結果筆記裡只要有流程圖，區塊就會在那裡被切斷。</p>
+<p>試了幾種寫法都不行，最後的做法是：整份筆記裡不放任何區塊，流程圖另外給。</p>
+<h2>同一台電腦上的工具，也要注意放哪裡</h2>
+<p>Claude Code 去 <code>.claude/skills/</code> 找 skill，Codex 去 <code>.agents/skills/</code> 找。格式相同，放錯位置一樣看不到。</p>
+<p>我的做法是正本只放一份，另一邊用資料夾連結指過去，就不用改兩次。</p>
+<h2>如果你也想這樣做</h2>
+<ul>
+<li><strong>不用寫兩套。</strong> 大部分步驟都能共用，只有「拿資料」和「交成品」這種步驟需要分開寫。</li>
+<li><strong>最後一條路一定要寫「做不到時怎麼說」。</strong> 不然 AI 可能會硬做，或是假裝做完了。</li>
+<li><strong>換新版之後要再看一次狀態。</strong> 我在 Gemini 換上新版之後，技能變成停用，要重新安裝才會生效。</li>
+<li><strong>每個平台用同一段內容測。</strong> 這樣才看得出差別是平台造成的，還是題目不同。</li>
+</ul>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/Skill-%E8%B7%A8-Harness-%E5%8F%AF%E6%94%9C%E8%88%87%E8%A9%95%E6%B8%AC-%E8%BC%89%E5%85%A5%E4%BD%8D%E7%BD%AE%E8%88%87%E5%9B%BA%E5%AE%9A%E9%A9%97%E6%94%B6.md">Skill 跨 Harness 可攜與評測：載入位置與固定驗收</a>、<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/ChatGPT-Skills-%E4%B8%8A%E5%82%B3%E6%A0%BC%E5%BC%8F-%E5%BE%9E-Claude-skill-%E8%BD%89%E6%8F%9B.md">ChatGPT Skills 上傳格式：從 Claude skill 轉換</a>、<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/ai/Gemini-%E6%8A%80%E8%83%BD-Gem-%E8%BD%89%E6%8F%9B%E8%88%87%E5%BE%9E-Claude-skill-%E4%B8%8A%E5%82%B3.md">Gemini 網頁版技能：Gem 轉技能與從 Claude skill 上傳</a>、<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95.md">跨平台通用的 Skill 寫法</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

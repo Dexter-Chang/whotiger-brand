@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 自動做事時，怎麼讓它該問的還是會問｜WhoTiger</title>
+<meta name="description" content="開了自動模式，不代表什麼都放行。Claude Code 會先看禁止、再看詢問，最後才輪到 AI 自己判斷。記錄我怎麼分這三層，還有「平常都要問，某些專案例外」為什麼不能只靠設定。">
+<link rel="canonical" href="https://www.whotiger.com/articles/ai-permission-deny-ask-allow/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="AI 自動做事時，怎麼讓它該問的還是會問｜WhoTiger">
+<meta property="og:description" content="開了自動模式，不代表什麼都放行。Claude Code 會先看禁止、再看詢問，最後才輪到 AI 自己判斷。記錄我怎麼分這三層，還有「平常都要問，某些專案例外」為什麼不能只靠設定。">
+<meta property="og:url" content="https://www.whotiger.com/articles/ai-permission-deny-ask-allow/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>AI 自動做事時，怎麼讓它該問的還是會問</h1>
+<div class="meta">AI 自動化・2027-01-02</div>
+<div class="tags"><span>#claude-code</span><span>#security</span><span>#automation</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>順序：</strong>先看禁止，再看詢問，最後才看允許。</li>
+<li><strong>自動模式：</strong>禁止和詢問的規則一樣有效。</li>
+<li><strong>踩到的坑：</strong>全域設成「要問」，專案裡打不開例外。</li>
+<li><strong>提醒：</strong>規則比對的是指令文字，不是百分之百的保證。</li>
+</ul>
+</blockquote>
+<p>讓 AI 自動做事，最理想的是小事不要一直問，但是刪檔案、合併分支這種事，一定要先問過我。</p>
+<p>這兩件事看起來很衝突，其實 <a href="https://code.claude.com/docs/en/permissions" rel="noopener">Claude Code 可以分開設定</a>。</p>
+<h2>三種規則，順序是固定的</h2>
+<p>Claude Code 的權限規則寫在 <code>settings.json</code> 裡，分成三種：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>規則</th>
+<th>效果</th>
+<th>適合放什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>deny</code></td>
+<td>直接擋下，我在對話裡說可以也沒用</td>
+<td>讀密碼檔、強制推送</td>
+</tr>
+<tr>
+<td><code>ask</code></td>
+<td>一定會跳出來問我</td>
+<td>合併分支、開 PR、刪除檔案</td>
+</tr>
+<tr>
+<td><code>allow</code></td>
+<td>直接放行</td>
+<td>查看狀態這類不會改東西的指令</td>
+</tr>
+</tbody>
+</table></div>
+<p>檢查順序永遠是 <code>deny</code> → <code>ask</code> → <code>allow</code>，先符合的就算數。寫得比較仔細的規則，也不會因此優先。</p>
+<p>所謂的自動模式，是在這些規則都沒有決定的時候，才由另一個 AI 判斷這個動作安不安全。所以開了自動模式，該擋的還是會擋，該問的還是會問。</p>
+<p>設定大概長這樣：</p>
+<pre><code class="language-json">{
+  "permissions": {
+    "deny": ["Read(.env)", "Bash(git push --force*)"],
+    "ask": ["Bash(git merge *)", "Bash(rm *)"]
+  }
+}
+</code></pre>
+<p>如果在 Windows 上用，<code>PowerShell(...)</code> 的規則也要另外寫，因為它和 <code>Bash(...)</code> 是分開的。</p>
+<h2>我踩到的坑：例外打不開</h2>
+<p>我本來的想法是：推送預設都要問，只有幾個自己的專案可以直接推。</p>
+<p>最直覺的做法，是在全域設定寫「推送要問」，再到專案裡寫「推送可以」。但是這樣行不通，照樣會問。因為所有設定檔的規則會合在一起看，只要有一條 <code>ask</code> 符合，下面寫再多 <code>allow</code> 都沒有用。</p>
+<p>最後的做法是把推送從 <code>ask</code> 拿掉，改用 hook 判斷。hook 是 AI 執行動作之前會先跑的小腳本：</p>
+<ul>
+<li>在清單上的專案，推送目前的分支：不介入。</li>
+<li>不在清單上，或是看不懂的寫法：跳出來問我。</li>
+<li>強制推送：直接擋下。</li>
+</ul>
+<p>原則就是「不確定就問」。</p>
+<h2>清單要放在 AI 不能隨便改的地方</h2>
+<p>這份清單我放在自己的使用者資料夾，不放在專案裡。因為如果專案裡放一個檔案就能開權限，那從網路上下載別人的專案，它也能替自己開。</p>
+<p>清單本身也要保護，所以修改清單同樣要先問我。不然 AI 自己加一行，前面的設計就白費了。</p>
+<h2>這些規則擋不住什麼</h2>
+<p>規則是拿文字比對的，所以換個寫法就可能漏掉。例如 <code>git push --force*</code> 擋得住參數寫在前面的，<code>git push origin main --force</code> 就對不上。</p>
+<p>檔案規則也一樣。禁止 AI 讀某個檔案，它用內建工具讀會被擋，但是如果寫一支 Python 程式去開那個檔案，這條規則管不到。</p>
+<p>所以很重要的東西，我不會只靠一條規則，會再加 hook。更嚴格的做法是用沙箱，從作業系統那一層限制。</p>
+<h2>如果你也想設定</h2>
+<p>可以從這四步開始：</p>
+<ol>
+<li>先寫 <code>deny</code>：不管什麼情況都不能做的，例如讀密碼檔。</li>
+<li>再寫 <code>ask</code>：做錯很難救回來的，例如刪除、合併、對外發布。</li>
+<li>其他的先交給自動模式，用一陣子，再看哪些問得太多或太少。</li>
+<li>說明檔也一起改。如果 <code>CLAUDE.md</code> 還寫著「推送前先問」，設定放寬了，它照樣會問。</li>
+</ol>
+<p>反過來也要注意：只寫在 <code>CLAUDE.md</code> 裡的規則，是請 AI 遵守，不是機制保證。真的不能發生的事，還是寫進設定比較安心。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/claude/Claude-Code-%E6%AC%8A%E9%99%90%E8%A6%8F%E5%89%87-deny-ask-%E8%88%87%E8%87%AA%E5%8B%95%E6%A8%A1%E5%BC%8F.md">Claude Code 權限規則：deny、ask 與自動模式</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>
