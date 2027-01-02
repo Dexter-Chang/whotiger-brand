@@ -23,13 +23,16 @@ WhoTiger 品牌頁（www.whotiger.com）。雜誌編輯風格，純 HTML/CSS 靜
 | `tools/diagrams/` | 把 Mermaid 流程圖轉成 SVG 的小工具（Node.js），由 `build.py` 呼叫 |
 | `public/` | 產生出來的網站（Railway 部署這個資料夾） |
 | `tests/` | 測試：`.venv/Scripts/python -m unittest discover tests` |
+| `.github/workflows/check.yml` | push 到 `main` 時自動跑測試 |
 | `requirements.txt` | Python 套件（固定版本） |
 | `Caddyfile` | 伺服器設定與安全標頭（CSP），取代 Railpack 的預設檔 |
 | `railpack.json`、`Staticfile` | 告訴 Railway 這是靜態網站、要放 `public/` |
 
 ## 怎麼更新網站
 
-沒有排程，也沒有 CI。網站只在有人於自己電腦產生 `public/`、commit 並 push 到 `main` 之後更新，Railway 偵測到新的 commit 就自動部署。
+沒有排程。網站只在有人於自己電腦產生 `public/`、commit 並 push 到 `main` 之後更新，GitHub 會先自動跑測試，Railway 再部署（服務設定要開 Wait for CI）。
+
+push 到 `main` 後要看檢查結果（`gh run list --limit 1`，或 GitHub 的 Actions 分頁），通過才算上線。沒通過時 Railway 不會部署，要把原因告訴 repo 擁有者，不能只回報「已 push」。檢查內容寫在 `tests/`，設定在 `.github/workflows/check.yml`。
 
 以下任何一項有改動，都要重新產生並把 `public/` 一起 commit：
 
@@ -92,7 +95,7 @@ npm ci --ignore-scripts --prefix tools/diagrams
 
 ## 流量統計與 CSP
 
-- 每頁都由 `build.py` 的 `ANALYTICS` 帶入 Cloudflare Web Analytics，新頁面不用另外設定；舊網址的轉址頁不放，避免重複計算。`"spa": false` 也是為了這個：列表頁的分類按鈕會改網址，不關掉會多算一次瀏覽。代號本來就公開在網頁上，不是密碼。
+- 每頁都由 `build.py` 的 `ANALYTICS` 帶入 Cloudflare Web Analytics，新頁面不用另外設定；舊網址的轉址頁不放，避免重複計算。`"spa": false` 也是為了這個：列表頁的分類按鈕會改網址，不關掉會多算一次瀏覽。代號本來就公開在網頁上，不是密碼。換代號或設定時，`tests/test_public_site.py` 的 `SETTINGS` 要一起改。
 - `Caddyfile` 的 CSP 只放行自己網站的檔案、Google Fonts 和那一支統計 script。要用新的外部 script、圖片或嵌入內容時，得先改 CSP，否則瀏覽器會擋掉而且畫面上不會有錯誤訊息。
 - 不要在頁面裡直接寫 `<script>` 內容，會被 CSP 擋掉；放成 `static/` 的檔案再引用。
 
