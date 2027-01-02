@@ -176,17 +176,9 @@
 <article class="card" data-cat="mcp"><div class="m">MCP・2026-10-25</div><h3><a href="../notes/mcp/local-mcp-toolbox-%E6%9C%AC%E6%A9%9F-MCP-%E5%B7%A5%E5%85%B7%E7%AE%B1%E5%AF%A6%E4%BD%9C%E7%B4%80%E9%8C%84/">local-mcp-toolbox：本機 MCP 工具箱實作紀錄</a></h3><p>在 C:\Projects\&lt;project&gt; 做了一個常駐在 127.0.0.1:&lt;toolbox-port&gt; 的個人 MCP 工具箱，第一個工具是背景下載 YouTube（下載完自動驗證檔案），另有檢查既有影音檔的 verifymedia；登入 Windows 時自動啟動、當掉自動重啟，已註冊到 Claude Code；桌面 App 的 Chat 分頁透過自己寫的轉接程式 toolbox/bridge.py 接上。</p></article>
 </div>
 </section>
-<script>
-{
-const bs=[...document.querySelectorAll('.filters button')],cs=[...document.querySelectorAll('#list .card')],out=document.getElementById('count');
-function show(f){let n=0;for(const c of cs){const on=!f||c.dataset.cat===f;c.hidden=!on;if(on)n++}
-for(const b of bs)b.setAttribute('aria-pressed',String(b.dataset.f===f));
-out.textContent=f?'顯示 '+n+' 篇':'顯示全部 '+n+' 篇'}
-for(const b of bs)b.addEventListener('click',()=>{show(b.dataset.f);history.replaceState(null,'',b.dataset.f?'#'+b.dataset.f:location.pathname)});
-const h=decodeURIComponent(location.hash.slice(1));if(bs.some(b=>b.dataset.f===h))show(h);
-}
-</script>
+<script src="../filter.js"></script>
 </main>
 <footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85"}'></script>
 </body>
 </html>

@@ -94,17 +94,9 @@
 <article class="card" data-cat="integration"><div class="m">系統串接・2026-03-30</div><h3><a href="../articles/api-integration-checklist/">做 API 串接之前，我會先確認的五件事</a></h3><p>demo 跑得動只是開始。這是我動手寫程式前會先問清楚的五件事，每一件都附上我在串接綠界測試環境的 demo 裡實際怎麼做、還缺什麼。</p></article>
 </div>
 </section>
-<script>
-{
-const bs=[...document.querySelectorAll('.filters button')],cs=[...document.querySelectorAll('#list .card')],out=document.getElementById('count');
-function show(f){let n=0;for(const c of cs){const on=!f||c.dataset.cat===f;c.hidden=!on;if(on)n++}
-for(const b of bs)b.setAttribute('aria-pressed',String(b.dataset.f===f));
-out.textContent=f?'顯示 '+n+' 篇':'顯示全部 '+n+' 篇'}
-for(const b of bs)b.addEventListener('click',()=>{show(b.dataset.f);history.replaceState(null,'',b.dataset.f?'#'+b.dataset.f:location.pathname)});
-const h=decodeURIComponent(location.hash.slice(1));if(bs.some(b=>b.dataset.f===h))show(h);
-}
-</script>
+<script src="../filter.js"></script>
 </main>
 <footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85"}'></script>
 </body>
 </html>
