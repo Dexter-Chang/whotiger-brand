@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>資料丟給 AI 之前，先分三級｜WhoTiger</title>
+<meta name="description" content="把資料貼給 AI 只要一秒，貼出去就很難收回來。整理一個簡單的分法：綠燈直接用，黃燈先處理過，紅燈不送。也查了 ChatGPT、Claude、Gemini 的訓練設定在哪裡，還有分享連結刪掉之後會怎樣。">
+<link rel="canonical" href="https://www.whotiger.com/articles/before-giving-data-to-ai/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="資料丟給 AI 之前，先分三級｜WhoTiger">
+<meta property="og:description" content="把資料貼給 AI 只要一秒，貼出去就很難收回來。整理一個簡單的分法：綠燈直接用，黃燈先處理過，紅燈不送。也查了 ChatGPT、Claude、Gemini 的訓練設定在哪裡，還有分享連結刪掉之後會怎樣。">
+<meta property="og:url" content="https://www.whotiger.com/articles/before-giving-data-to-ai/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>資料丟給 AI 之前，先分三級</h1>
+<div class="meta">安全把關・2027-01-03</div>
+<div class="tags"><span>#ai</span><span>#privacy</span><span>#security</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>綠燈：</strong>本來就公開的，直接用。</li>
+<li><strong>黃燈：</strong>內部或客戶資料，有授權、處理過才用。</li>
+<li><strong>紅燈：</strong>證件、金鑰、病歷、帳單，不送。</li>
+<li><strong>不確定：</strong>就當成紅燈。</li>
+</ul>
+</blockquote>
+<p>把一份檔案丟給 AI，請它整理重點，只要幾秒鐘。但是丟之前，很少人會停下來想：這份可以給嗎？</p>
+<p>2026 年 11 月，我看了兩堂 AI 課程的說明會和體驗課，裡面有一個分法很簡單，像紅綠燈一樣，我覺得很實用。</p>
+<h2>三種燈</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>等級</th>
+<th>例子</th>
+<th>怎麼做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>綠燈</td>
+<td>已經公開的網頁、產品介紹</td>
+<td>直接用</td>
+</tr>
+<tr>
+<td>黃燈</td>
+<td>公司內部資料、客戶資料</td>
+<td>確認可以用，先去識別化</td>
+</tr>
+<tr>
+<td>紅燈</td>
+<td>身分證號、信用卡帳單、病歷、金鑰</td>
+<td>不送</td>
+</tr>
+</tbody>
+</table></div>
+<p>最有用的是最後那條規則：<strong>不確定是哪一級，就當紅燈。</strong> 這樣就不用每次都猶豫很久。</p>
+<p>信用卡帳單為什麼是紅燈？因為它不只有金額。從消費紀錄可以看出常去哪裡、習慣買什麼，付過補習費，就知道家裡可能有小孩。</p>
+<h2>黃燈：名字拿掉，還不夠</h2>
+<p>去識別化，就是把認得出是誰的部分換掉：</p>
+<ul>
+<li>客戶名稱換成代號，例如「A 公司」。</li>
+<li>金額換成範圍，例如 125 萬寫成「100～150 萬」。</li>
+</ul>
+<p>但是要注意，其他線索拼起來，可能還是認得出來。例如寫「北部某家做某種零件、去年剛換老闆的公司」，沒有名字，同行一看就知道是誰。</p>
+<p>所以換完之後，可以從一個認識對方的人的角度再讀一次：猜得到嗎？猜得到，就再拿掉一些。</p>
+<p>截圖也一樣。想問的是中間那個錯誤訊息，旁邊的帳號、檔名、其他分頁，也會一起送出去。</p>
+<h2>資料會從哪裡流出去</h2>
+<p>課程裡提到四個地方：</p>
+<ol>
+<li><strong>個人帳號的訓練設定</strong>，沒有關掉。</li>
+<li><strong>分享連結</strong>，隨手就轉出去。</li>
+<li><strong>自己做的小工具</strong>，金鑰直接寫在程式裡。</li>
+<li><strong>雲端硬碟</strong>，設成「知道連結的人都能看」。</li>
+</ol>
+<p>前兩個和 AI 服務有關，寫這篇的時候重新查了官方說明。</p>
+<h2>訓練設定在哪裡</h2>
+<p>個人帳號的對話，可能會被拿去改善模型，可以自己關掉（2027 年 1 月查詢）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>服務</th>
+<th>設定位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ChatGPT</td>
+<td>設定 →「資料控管」→ 改善模型那一項，<a href="https://help.openai.com/en/articles/7730893-data-controls-faq" rel="noopener">個人方案預設是開的</a></td>
+</tr>
+<tr>
+<td>Claude</td>
+<td>隱私設定 →「<a href="https://privacy.claude.com/en/articles/12109829-how-do-i-change-my-model-improvement-privacy-settings" rel="noopener">Help Improve our AI models</a>」</td>
+</tr>
+<tr>
+<td>Gemini</td>
+<td>「<a href="https://support.google.com/gemini/answer/13594961?hl=zh-Hant" rel="noopener">Gemini 記錄</a>」的設定</td>
+</tr>
+</tbody>
+</table></div>
+<p>選單的名稱可能會改，找不到的話，看一下官方說明。</p>
+<p>關掉之後，也不代表對方完全不留：</p>
+<ul>
+<li>Claude 的說明寫，已經用在訓練裡的不會收回來，被安全機制標記的對話也有例外。</li>
+<li>Google 的說明寫，關掉 Gemini 記錄，之後的對話還是會保留一段時間，過程中可能有人工審查。它也直接提醒，不想讓審查人員看到的機密資訊，就不要輸入。</li>
+</ul>
+<p>所以關設定是減少風險，不是讓紅燈變成綠燈。</p>
+<p>公司提供的帳號通常有另外的條款，要看公司買的是哪一種，不能只因為是「公司帳號」就放心。</p>
+<h2>分享連結刪掉了，還是可能有副本</h2>
+<p>把對話做成連結傳給別人，很方便。但是拿到連結的人，也可以再傳給下一個人。</p>
+<p><a href="https://help.openai.com/en/articles/7925741-data-controls-faq" rel="noopener">OpenAI 的說明</a>寫得很清楚：刪掉連結，之後就打不開了，但是別人如果已經存了一份，那份不會消失。</p>
+<p>所以分享之前，要把整串對話從頭看過，不是只看最後那個回答。前面貼過什麼，對方也看得到。</p>
+<h2>我自己固定做的</h2>
+<ul>
+<li><strong>金鑰和密碼，不寫進任何檔案，也不貼進對話。</strong> 這條寫在我給 AI 的規則裡，需要提到的時候，就寫「已遮蔽」。</li>
+<li><strong>給 AI 用的記憶檔，不放敏感的個資。</strong> 因為這些檔案會換到不同的 AI 上用，等於會給好幾家看。</li>
+</ul>
+<p>如果你還沒有自己的規則，可以考慮從一句話開始：貼上之前先停一下，想想這份東西，願不願意讓一個不認識的人看到。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/security/%E6%8A%8A%E8%B3%87%E6%96%99%E4%BA%A4%E7%B5%A6-AI-%E5%89%8D-%E8%B3%87%E6%96%99%E5%88%86%E7%B4%9A%E8%88%87%E5%A4%96%E6%B5%81%E5%9B%9B%E6%A2%9D%E8%B7%AF.md">把資料交給 AI 前：資料分級與外流四條路</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85", "spa": false}'></script>
+</body>
+</html>

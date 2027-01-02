@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>舊版 TLS 關了沒？連不上不代表修好了｜WhoTiger</title>
+<meta name="description" content="想確認網站還有沒有開著舊版的 TLS，用 Windows 內建的 curl 就能測。但是連不上有兩種可能：網站關了，或是自己的電腦不支援。記錄怎麼測、怎麼用對照組分辨，還有工具評分的陷阱。">
+<link rel="canonical" href="https://www.whotiger.com/articles/check-old-tls-disabled/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="舊版 TLS 關了沒？連不上不代表修好了｜WhoTiger">
+<meta property="og:description" content="想確認網站還有沒有開著舊版的 TLS，用 Windows 內建的 curl 就能測。但是連不上有兩種可能：網站關了，或是自己的電腦不支援。記錄怎麼測、怎麼用對照組分辨，還有工具評分的陷阱。">
+<meta property="og:url" content="https://www.whotiger.com/articles/check-old-tls-disabled/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>舊版 TLS 關了沒？連不上不代表修好了</h1>
+<div class="meta">安全把關・2027-01-03</div>
+<div class="tags"><span>#security</span><span>#tls</span><span>#windows</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>連得上：</strong>證明網站還接受那個版本。</li>
+<li><strong>連不上：</strong>可能是網站關了，也可能是自己的電腦不支援。</li>
+<li><strong>分辨方法：</strong>先連一個確定有開的網站，當對照組。</li>
+<li><strong>還要看：</strong>加密的方式，不是只看版本。</li>
+</ul>
+</blockquote>
+<p>網址開頭的 <code>https</code>，背後負責加密的是 TLS。它有好幾個版本，1.0 和 1.1 太舊，2021 年就已經<a href="https://www.rfc-editor.org/rfc/rfc8996" rel="noopener">正式淘汰</a>，現在應該只開 1.2 和 1.3。</p>
+<p>那要怎麼知道一個網站，舊的到底關了沒？</p>
+<p><em>下面的測試，只對自己的網站，或有得到授權的對象做。</em></p>
+<h2>用內建的 curl 一版一版試</h2>
+<p>Windows 10 和 11 都有內建 <code>curl.exe</code>，不用另外裝。在 PowerShell 貼上這段，把網址換成自己的：</p>
+<pre><code class="language-powershell">$target = 'www.example.com'
+
+foreach ($v in '1.0', '1.1', '1.2', '1.3') {
+    curl.exe -q -sS -o NUL --connect-timeout 5 --max-time 15 "--tlsv$v" --tls-max $v "https://$target/"
+    "TLS $v : 代碼 $LASTEXITCODE"
+}
+</code></pre>
+<p>代碼 0 就是連上了，其他數字是失敗。</p>
+<p>拿我自己的網站試，1.0 和 1.1 是 35，1.2 和 1.3 是 0，看起來舊版是關的。</p>
+<p>這裡有一個小陷阱。<code>--tlsv1.0</code> 的意思不是「只用 1.0」，是「1.0 <strong>以上</strong>」。<a href="https://curl.se/docs/manpage.html" rel="noopener">curl 的說明</a>也有特別寫。如果沒有加 <code>--tls-max</code>，它可能自己用 1.2 連上，就會誤以為 1.0 還開著。</p>
+<h2>連不上，是誰的問題</h2>
+<p>前面說「看起來」是關的，是因為還不能確定。</p>
+<p>連線是兩邊的事。Windows 內建的 curl，用的是 Windows 自己的加密元件。如果這台電腦本身就停用了 TLS 1.0，那不管連到哪裡都會失敗，和網站有沒有關沒有關係。</p>
+<p>微軟也<a href="https://learn.microsoft.com/en-us/windows/win32/secauthn/protocols-in-tls-ssl--schannel-ssp-" rel="noopener">說明過</a>，新版的 Windows 會把 1.0 和 1.1 預設關掉。所以以後這種情況只會更多。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>結果</th>
+<th>可以說什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>連得上</td>
+<td>網站還接受這個版本</td>
+</tr>
+<tr>
+<td>連不上</td>
+<td>還不知道，要再確認</td>
+</tr>
+</tbody>
+</table></div>
+<p>如果有人說「已經修好了」，你測了一下，真的連不上，就寫「確認修復」，這樣是不夠的。</p>
+<h2>找一個對照組</h2>
+<p>比較簡單的方法，是先連一個<strong>確定有開舊版</strong>的網站。<a href="https://badssl.com/" rel="noopener">badssl.com</a> 就是專門給人測試用的：</p>
+<pre><code class="language-powershell">curl.exe -q -sS -o NUL --tlsv1.0 --tls-max 1.0 https://tls-v1-0.badssl.com:1010/
+$LASTEXITCODE
+</code></pre>
+<ul>
+<li><strong>這個連得上，你的網站連不上：</strong>電腦沒有問題，比較能相信是網站關了。</li>
+<li><strong>這個也連不上：</strong>這台電腦可能測不了 TLS 1.0，要換工具。也可能是測試站暫時有狀況，或公司網路擋住了。</li>
+</ul>
+<p>寫這篇的時候試了一次，測試站連得上，自己的網站連不上，這樣就比較有把握了。</p>
+<p>只是比較有把握，還不是正式的證據。兩邊支援的加密方式可能不一樣，要留作紀錄，最好再用另一種工具。</p>
+<h2>換一個不靠 Windows 的工具</h2>
+<p><a href="https://nmap.org/download.html" rel="noopener">Nmap</a> 有一個檢查 TLS 的功能，用的是自己帶的加密元件，不受 Windows 的設定影響：</p>
+<pre><code class="language-powershell">nmap -Pn -sT -p 443 --script ssl-enum-ciphers www.example.com
+</code></pre>
+<p>它會列出網站接受的每一個版本，還有每個版本可以用哪些加密方式。</p>
+<p>這個檢查會連線很多次，官方把它歸在比較有侵入性的那一類，所以更要確定自己有權限。</p>
+<p>安裝的時候，會問要不要調整 Windows 的網路設定來加快掃描，那是大量掃描才需要的，只檢查一個網站，不用勾。</p>
+<h2>看到 A，不要太高興</h2>
+<p>Nmap 會幫每一種加密方式打分數，從 A 到 F。</p>
+<p>為了寫這篇，在自己的電腦上開了一個測試用的網站，故意打開 TLS 1.0。掃出來，1.0 底下有好幾個 A。</p>
+<p>這不代表 TLS 1.0 是安全的。<a href="https://nmap.org/nsedoc/scripts/ssl-enum-ciphers.html" rel="noopener">官方說明</a>寫了，分數只看加密的強度，<strong>不看 TLS 的版本</strong>。</p>
+<p>反過來也一樣，只關掉 1.0 和 1.1 也不夠。TLS 1.2 底下，還是可能留著很弱的加密方式，要一起看。</p>
+<h2>還會看錯的兩個地方</h2>
+<ul>
+<li><strong><code>HTTP/1.1</code> 不是 TLS 1.1。</strong> 那是網頁溝通方式的版本，兩個剛好都叫 1.1 而已。</li>
+<li><strong>一個網站可能有好幾台主機。</strong> 測到的只是其中一台。如果有用 CDN 或分流，每個入口都要測。</li>
+</ul>
+<h2>要留下紀錄的話</h2>
+<p>記下測試的時間、網址和 IP、工具的版本、完整的指令和輸出，修正之前和之後各留一份。這樣別人才能用同樣的方式再測一次。</p>
+<p>「沒有成功」和「確認沒有」，是兩件不一樣的事。工具說連不上的時候，要先想想，是對方真的關了，還是我這邊根本測不到。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/security/TLS-%E7%89%88%E6%9C%AC%E6%AA%A2%E6%B8%AC-Windows-%E4%B8%8A%E7%94%A8-curl-%E8%88%87-Nmap.md">TLS 版本檢測：Windows 上用 curl 與 Nmap 確認網站仍啟用舊版 TLS</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85", "spa": false}'></script>
+</body>
+</html>

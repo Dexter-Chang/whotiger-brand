@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一個人開發，為什麼還要對自己開 PR｜WhoTiger</title>
+<meta name="description" content="PR 是請別人看過再合併，但是專案只有我一個人，要請誰看？和 AI 一起做的時候，它剛好是一個停下來看的地方：改了什麼，一次看完，再決定要不要放進去。也整理了擋不住的地方，還有免費帳號的限制。">
+<link rel="canonical" href="https://www.whotiger.com/articles/pull-request-for-myself/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="一個人開發，為什麼還要對自己開 PR｜WhoTiger">
+<meta property="og:description" content="PR 是請別人看過再合併，但是專案只有我一個人，要請誰看？和 AI 一起做的時候，它剛好是一個停下來看的地方：改了什麼，一次看完，再決定要不要放進去。也整理了擋不住的地方，還有免費帳號的限制。">
+<meta property="og:url" content="https://www.whotiger.com/articles/pull-request-for-myself/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>一個人開發，為什麼還要對自己開 PR</h1>
+<div class="meta">AI 自動化・2027-01-03</div>
+<div class="tags"><span>#git</span><span>#github</span><span>#claude-code</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>PR 是什麼：</strong>提議把一份修改，合併到正式的版本。</li>
+<li><strong>一個人也有用：</strong>合併之前，有一個停下來看的地方。</li>
+<li><strong>和 AI 一起做更需要：</strong>它改、我看，同意了才放進去。</li>
+<li><strong>要知道：</strong>本機的攔截只是防手滑，擋不住故意的。</li>
+</ul>
+</blockquote>
+<p>PR（Pull Request）原本是給團隊用的：我改好了，請你看過，沒問題再合併。</p>
+<p>那專案只有我一個人，要請誰看？聽起來有點多餘。</p>
+<h2>因為改東西的不只有我</h2>
+<p>我有五個公開的示範專案，想把說明文件改成中英文兩個版本。這件事是 AI 做的，它在每個專案各開了一個 PR。</p>
+<p>這樣正式的版本都還沒有動。我同意之後，再確認沒有衝突、內容和剛才看的是同一版，才合併進去。</p>
+<p>如果它直接改在正式版本上，我就要事後才去找到底改了哪裡。</p>
+<p>所以對我來說，PR 不是請別人看，是給自己一個停下來的地方。之後想知道「當初為什麼這樣改」，也可以回去翻。</p>
+<p>還沒做完的，可以先開成草稿（Draft）。草稿不能合併，就不怕按錯。</p>
+<h2>只看這次改了什麼</h2>
+<p>不一定要到網頁上看，在自己電腦也可以：</p>
+<pre><code class="language-bash">git diff main...分支名稱
+</code></pre>
+<p>中間是三個點。意思是從分支分出去的那一刻開始算，只看分支自己改的內容。</p>
+<p>寫成兩個點就不一樣了。如果分支開著的時候，正式版本也有新的修改，兩個點會把那些也一起列出來，看起來就像分支把東西刪掉了。</p>
+<p>為了寫這篇，用一個測試專案試過：分支只新增了一個檔案，三個點就只列出那一個；兩個點多列了一個「被刪掉」的檔案，其實根本沒有人刪它。</p>
+<h2>合併的時候，壓成一筆</h2>
+<p>做到一半的紀錄，常常是「修一下」「再修一下」。Squash merge 會把整個 PR 壓成一筆，正式版本的歷史就乾淨很多。</p>
+<p>要注意的是，合併完就換一個新的分支。<a href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/about-pull-request-merges" rel="noopener">GitHub 的文件</a>有提醒，壓成一筆之後繼續用同一個分支，可能會把合併過的內容又帶進來，一直衝突。</p>
+<p>還有一個很容易忘的：網頁上合併完，自己電腦的還是舊的，記得先 <code>git pull</code>。</p>
+<h2>免費帳號，私人專案沒有保護</h2>
+<p>GitHub 可以設定「不准直接推到正式分支」，一定要走 PR。但是<a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches" rel="noopener">免費帳號只有公開的專案能用</a>，私人專案要付費方案才有。</p>
+<p>沒有的話，可以在自己電腦放一個 pre-push hook，就是推送之前會自動跑的小程式，發現是要推到正式分支就擋下來：</p>
+<pre><code class="language-sh">#!/bin/sh
+while read local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "不要直接推到 main，請開 PR" &gt;&amp;2
+    exit 1
+  fi
+done
+exit 0
+</code></pre>
+<p>存成專案裡的 <code>.git/hooks/pre-push</code>。Mac 和 Linux 還要用 <code>chmod +x</code> 讓它可以執行。</p>
+<p>我另一個規定完全不上傳的專案也有放，那個更簡單，不管推到哪裡都擋。</p>
+<h2>它只能防手滑</h2>
+<p>這種攔截有三個洞，要先知道：</p>
+<ul>
+<li>指令加上 <code>--no-verify</code> 就會跳過，攔截的程式根本不會跑。</li>
+<li>它只在這台電腦有效，換一台重新下載專案，就沒有了。</li>
+<li>它擋的是推送，不會幫你看內容對不對。</li>
+</ul>
+<p>實際試過，同一個推送，第一次被擋下來，加上 <code>--no-verify</code> 就過了。</p>
+<p>所以它適合拿來提醒自己。如果要防的是 AI 自己加上那個參數，就要在 AI 工具的<a href="../../articles/ai-permission-deny-ask-allow/" rel="noopener">權限規則</a>那邊擋。</p>
+<h2>不是每次都要開</h2>
+<p>小地方的修改，我還是會直接放進正式版本，不會每次都開 PR。</p>
+<p>要不要開，可以這樣分：改很多檔案、AI 一次做完的、改錯會很麻煩的，就開一個。錯字這種，就不用了。</p>
+<p>重點不是流程有沒有走完，是合併之前，到底有沒有看過。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/git/GitHub-PR-%E6%B5%81%E7%A8%8B-%E6%A8%A1%E6%9D%BF-squash-%E8%88%87-pre-push-hook.md">GitHub PR 流程：模板、squash 與 pre-push hook</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85", "spa": false}'></script>
+</body>
+</html>

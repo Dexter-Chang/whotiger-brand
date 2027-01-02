@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>把 AI 對話紀錄交給別人之前｜WhoTiger</title>
+<meta name="description" content="想讓別人看我怎麼和 AI 一起做事，直接交出對話紀錄好像最快。請 AI 檢查了一份 Claude Code 的紀錄檔，才知道自己打的字只佔一小部分，其他都是它順手帶進來的。整理裡面有什麼，還有怎麼做一份乾淨的。">
+<link rel="canonical" href="https://www.whotiger.com/articles/before-sharing-ai-chat-log/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="把 AI 對話紀錄交給別人之前｜WhoTiger">
+<meta property="og:description" content="想讓別人看我怎麼和 AI 一起做事，直接交出對話紀錄好像最快。請 AI 檢查了一份 Claude Code 的紀錄檔，才知道自己打的字只佔一小部分，其他都是它順手帶進來的。整理裡面有什麼，還有怎麼做一份乾淨的。">
+<meta property="og:url" content="https://www.whotiger.com/articles/before-sharing-ai-chat-log/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>把 AI 對話紀錄交給別人之前</h1>
+<div class="meta">安全把關・2027-01-03</div>
+<div class="tags"><span>#claude-code</span><span>#privacy</span><span>#ai</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>紀錄裡不只有對話，還有它讀過的檔案。</li>
+<li><strong>最容易忘的：</strong>個人規則、信箱、資料夾路徑。</li>
+<li><strong>比較好的做法：</strong>一開始就用乾淨的環境重做一次。</li>
+<li><strong>不要做的：</strong>把失敗的過程刪掉，假裝一次就成功。</li>
+</ul>
+</blockquote>
+<p>有時候別人想看的不是成品，是過程：你怎麼和 AI 一起做出來的，卡住的時候怎麼辦。</p>
+<p>最直接的方式，就是把對話紀錄交出去。但是交出去之前，我先請 AI 檢查了一份平常工作的紀錄，看看裡面到底有什麼。</p>
+<h2>自己打的字，只佔一小部分</h2>
+<p>Claude Code 會把每次的對話存在電腦裡，預設放在使用者資料夾的 <code>.claude/projects</code> 底下，是沒有加密的文字檔。檢查的那一份有 2.7 MB。</p>
+<p>裡面除了我和 AI 說的話，還有：</p>
+<ul>
+<li><strong>自動載入的規則。</strong> 我寫給 AI 看的個人說明，每次開始都會讀進去。</li>
+<li><strong>它讀過的東西。</strong> 打開過的檔案、網頁的內容、指令的結果，全部都在。</li>
+<li><strong>帳號資訊。</strong> 登入用的信箱，還有含有使用者名稱的資料夾路徑。</li>
+<li><strong>思考的過程。</strong> 這一份裡有 36 段，大約 1.8 萬字。</li>
+</ul>
+<p>最大宗的是前兩種。好消息是，那一份沒有掃到金鑰。</p>
+<p>比較要小心的是網頁。如果請 AI 看過一個已經登入的網站，頁面上的名字、瀏覽紀錄，也會跟著存進去。</p>
+<p><a href="https://code.claude.com/docs/en/claude-directory" rel="noopener">官方文件</a>現在也寫得很明白：只要經過工具的內容，都會寫進紀錄檔，包括檔案內容、指令輸出和貼上的文字。</p>
+<h2>用 App 匯出，也一樣</h2>
+<p>桌面版 App 可以把對話匯出成 ZIP。實際打開來看，思考過程、指令輸出也都在裡面，不會自動幫你拿掉。</p>
+<p>命令列裡的 <code>/export</code> 會存成一般的文字檔，讀起來比較清楚。但是有沒有包含思考過程，官方沒有寫，我也還沒有測過。</p>
+<p>不管用哪一種，交出去之前都要自己打開看。</p>
+<h2>事後遮，不如一開始就乾淨</h2>
+<p>2.7 MB 的紀錄，要一個一個找出來遮，很容易漏掉。所以比較好的方式，是用一個乾淨的環境，重新做一個小題目。</p>
+<p>在 PowerShell 裡，先設定這幾個，再啟動 Claude Code：</p>
+<pre><code class="language-powershell">$env:CLAUDE_CONFIG_DIR = 'C:\demo\claude-clean'
+$env:CLAUDE_CODE_DISABLE_CLAUDE_MDS = '1'
+$env:CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1'
+$env:CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS = '1'
+claude
+</code></pre>
+<p>第一行是換一個全新的設定資料夾，所以要重新登入。後面三行分別是不讀個人說明、不用自動記憶、不帶入 git 的狀態。這些設定只在這個視窗有效，關掉就恢復了。</p>
+<p>另外還有幾件事：</p>
+<ul>
+<li>專案放在看不出名字的路徑，例如 <code>C:\demo\test</code>，不要放在使用者資料夾底下。</li>
+<li>git 的作者信箱，改成 GitHub 提供的<a href="../../articles/before-making-repo-public/" rel="noopener">不公開信箱</a>。</li>
+<li>題目用假資料，也不要請它打開已經登入的網站。</li>
+</ul>
+<h2>先試一小段，再正式開始</h2>
+<p>設定完不要馬上做正式的題目。先隨便問一兩句，結束之後打開紀錄檔，搜尋自己的名字、信箱、使用者名稱。</p>
+<p>都沒有，才正式開始。有的話，就要先找出是從哪裡帶進來的。</p>
+<p>這一步不能省，因為有些地方我也還不確定，例如登入的信箱會不會還是跟著進去。完整的流程我還沒有從頭到尾走過一次，所以這裡寫的是準備好的做法，不是保證乾淨。</p>
+<h2>遮的時候，不要把失敗也刪掉</h2>
+<p>最後還是要再掃一次，把剩下的換成一樣的代稱，例如 <code>[姓名]</code>、<code>[路徑]</code>，並且留一份清單，記下換了什麼。交出去的時候，也告訴對方有做過遮蔽。</p>
+<p>但是不要順手把失敗、重試的那幾段拿掉。別人想看的，可能就是那裡。如果整份都是一次就成功，反而不像真的。</p>
+<h2>給檔案，還是給連結</h2>
+<p>我會選給檔案。檔案可以先遮好再交出去，給誰也比較清楚。分享連結雖然方便，但是內容不好遮，連結也可能再被轉出去。</p>
+<p>要提醒自己的是，檔案交出去之後，一樣收不回來。</p>
+<p>所以如果只是想讓別人了解過程，不一定要交整份紀錄。自己整理一份「做了什麼、卡在哪裡、怎麼解決」，可能更好讀，風險也小很多。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/security/%E6%8A%95%E9%81%9E%E7%94%A8%E4%B9%BE%E6%B7%A8-AI-%E5%B0%8D%E8%A9%B1%E7%B4%80%E9%8C%84-Claude-Code-%E4%B9%BE%E6%B7%A8%E7%92%B0%E5%A2%83%E8%88%87%E5%8E%BB%E8%AD%98%E5%88%A5%E5%8C%96.md">投遞用乾淨 AI 對話紀錄：Claude Code 乾淨環境與去識別化</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85", "spa": false}'></script>
+</body>
+</html>

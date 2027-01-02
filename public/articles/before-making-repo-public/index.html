@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>repo 公開之前，我會先檢查什麼｜WhoTiger</title>
+<meta name="description" content="檔案都掃過了，沒有密碼，也沒有信箱。結果信箱藏在每一次的存檔紀錄裡。整理我把專案公開之前會看的幾個地方，還有已經公開了才發現的話，怎麼補救。">
+<link rel="canonical" href="https://www.whotiger.com/articles/before-making-repo-public/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="repo 公開之前，我會先檢查什麼｜WhoTiger">
+<meta property="og:description" content="檔案都掃過了，沒有密碼，也沒有信箱。結果信箱藏在每一次的存檔紀錄裡。整理我把專案公開之前會看的幾個地方，還有已經公開了才發現的話，怎麼補救。">
+<meta property="og:url" content="https://www.whotiger.com/articles/before-making-repo-public/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>repo 公開之前，我會先檢查什麼</h1>
+<div class="meta">安全把關・2027-01-03</div>
+<div class="tags"><span>#git</span><span>#github</span><span>#privacy</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>容易漏的：</strong>信箱不在檔案裡，在每一筆 commit 裡。</li>
+<li><strong>設定檔：</strong>大家都要遵守的才上傳，自己的和機密不傳。</li>
+<li><strong>已經上傳過的：</strong>之後再忽略，舊的內容還在歷史裡。</li>
+<li><strong>最好的時機：</strong>第一次推上去之前。</li>
+</ul>
+</blockquote>
+<p>有一個專案準備公開，檔案都掃過一遍，沒有密碼，也沒有我的信箱。</p>
+<p>後來檢查 commit，才發現前兩筆的作者，寫的是我自己的 Gmail。</p>
+<h2>信箱藏在存檔紀錄裡</h2>
+<p>git 每存一次檔（commit），就會記下是誰做的，包含名字和信箱。這些不在任何檔案裡，所以搜尋檔案內容找不到。但是專案公開之後，任何人都看得到。</p>
+<p>用這一行，可以列出整個歷史用過的信箱：</p>
+<pre><code class="language-bash">git log --all --format='%ae%n%ce' | sort -u
+</code></pre>
+<p>這是 Git Bash 的寫法。在 PowerShell 裡，把最後的 <code>sort -u</code> 換成 <code>Sort-Object -Unique</code>。</p>
+<p>如果出現不想公開的，先到 GitHub 的 Emails 設定，打開「Keep my email addresses private」，就會看到一個不收信的信箱，長得像 <code>ID+帳號@users.noreply.github.com</code>。把專案改成用它：</p>
+<pre><code class="language-bash">git config user.email "ID+帳號@users.noreply.github.com"
+</code></pre>
+<p>這只影響之後的 commit。前面的，要改寫歷史才會變。</p>
+<h2>改寫歷史，要看推出去了沒有</h2>
+<p>改寫之後，從那一筆開始，每一筆的編號都會變。</p>
+<p><strong>還沒推出去</strong>，就只是改自己電腦裡的紀錄，影響不大。我那個專案只有 4 筆，改完再建立 GitHub 專案，別人看到的就是乾淨的。</p>
+<p><strong>已經公開了</strong>，就比較麻煩。別人手上可能有舊的版本，要強制推送才能蓋過去。我後來有五個公開的專案也是這樣處理。強制推送會蓋掉遠端的歷史，所以 AI 只準備指令，推送由我自己執行。</p>
+<p>不管哪一種，都先備份，改完再比對檔案內容有沒有變：</p>
+<pre><code class="language-bash">git bundle create ../backup.bundle --all
+</code></pre>
+<p>這會把整個專案的歷史包成一個檔案，出錯還能救回來。</p>
+<p>也要知道它的極限：已經被別人下載，或網路上留下的副本，是收不回來的。</p>
+<h2>從網頁改的，也會漏</h2>
+<p>那五個專案裡的舊信箱，都是在 GitHub 網頁上直接編輯留下來的。很容易以為只有自己電腦的設定要改，其實網頁也有份，打開剛剛那個設定才會換掉。</p>
+<p>同一個頁面還有一個「Block command line pushes that expose my email」，打開之後，推送的內容帶有私人信箱就會被擋。</p>
+<p>不過<a href="https://docs.github.com/en/account-and-profile/how-tos/email-preferences/blocking-command-line-pushes-that-expose-your-personal-email-address" rel="noopener">官方文件</a>寫的是檢查<strong>最新的那一筆</strong>。如果舊信箱在比較前面，它不一定會發現。所以公開之前，還是要自己跑一次上面那行。</p>
+<h2>設定檔，哪些該傳</h2>
+<p>另一個常常猶豫的，是一堆開頭有個點的檔案。我用一個問題來分：這是大家都要照做的，還是只有我自己要用？</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>檔案</th>
+<th>要不要上傳</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.gitignore</code>、<code>.gitattributes</code></td>
+<td>要，大家共用的規則</td>
+</tr>
+<tr>
+<td><code>AGENTS.md</code>、<code>CLAUDE.md</code></td>
+<td>通常要，給 AI 看的專案說明</td>
+</tr>
+<tr>
+<td><code>CLAUDE.local.md</code>、<code>.claude/settings.local.json</code></td>
+<td>不要，個人的設定</td>
+</tr>
+<tr>
+<td><code>.env</code>、金鑰、密碼</td>
+<td>絕對不要</td>
+</tr>
+</tbody>
+</table></div>
+<p>給 AI 看的說明檔，公開之後大家也都看得到。裡面如果寫了自己電腦的路徑、還沒公開的計畫，要先拿掉。</p>
+<h2>加進 .gitignore，不等於清掉</h2>
+<p><code>.gitignore</code> 是「不要追蹤這些檔案」的清單。但是它只管還沒加進去的，<a href="https://git-scm.com/docs/gitignore" rel="noopener">已經在追蹤的不受影響</a>，要另外執行：</p>
+<pre><code class="language-bash">git rm --cached 檔案名稱
+</code></pre>
+<p>為了寫這篇試了一次：停止追蹤之後，從舊的 commit 裡，還是可以把整個檔案內容叫出來。</p>
+<p>所以如果傳上去的是金鑰，刪檔案沒有用，要先到那個服務的後台作廢，換一把新的。怎麼判斷是不是真的外洩，寫在<a href="../../articles/security-scan-tools/" rel="noopener">另一篇</a>。</p>
+<h2>公開之前，照這個順序看一次</h2>
+<ol>
+<li>用掃描工具找金鑰，連歷史一起掃。</li>
+<li>列出所有 commit 的信箱。</li>
+<li>看一遍檔案清單，有沒有個人設定混進去。</li>
+<li>打開 <code>README</code> 和 AI 說明檔，從陌生人的角度讀一次。</li>
+<li>都沒問題，才按下公開。</li>
+</ol>
+<p>前面三項可以用工具，第四項只能自己讀。如果要公開的只是一部分內容，我會直接做一份新的，不拿原本的專案來改，做法寫在<a href="../../articles/deidentify-notes-before-publishing/" rel="noopener">這一篇</a>。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/git/%E5%85%AC%E9%96%8B-repo-%E5%89%8D%E6%B8%85%E6%8E%89-commit-%E8%A3%A1%E7%9A%84%E5%80%8B%E4%BA%BA%E4%BF%A1%E7%AE%B1.md">公開 repo 前清掉 commit 裡的個人信箱</a>、<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/git/%E5%93%AA%E4%BA%9B%E8%A8%AD%E5%AE%9A%E6%AA%94%E8%A9%B2%E6%8E%A8%E4%B8%8A-GitHub-gitignore-gitattributes-%E8%88%87-AI-%E8%AA%AA%E6%98%8E%E6%AA%94.md">哪些設定檔該推上 GitHub：.gitignore、.gitattributes 與 AI 說明檔</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85", "spa": false}'></script>
+</body>
+</html>

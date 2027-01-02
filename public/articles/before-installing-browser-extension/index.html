@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>裝瀏覽器擴充功能之前，我會看哪裡｜WhoTiger</title>
+<meta name="description" content="想用一個小工具匯出 ChatGPT 對話，但是它看得到我所有的對話內容。安裝之前請 AI 把程式碼看過一遍，沒有找到惡意行為，卻發現真正要注意的是另外幾件事：自動更新、權限範圍，還有給 AI 用的連線功能。">
+<link rel="canonical" href="https://www.whotiger.com/articles/before-installing-browser-extension/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="裝瀏覽器擴充功能之前，我會看哪裡｜WhoTiger">
+<meta property="og:description" content="想用一個小工具匯出 ChatGPT 對話，但是它看得到我所有的對話內容。安裝之前請 AI 把程式碼看過一遍，沒有找到惡意行為，卻發現真正要注意的是另外幾件事：自動更新、權限範圍，還有給 AI 用的連線功能。">
+<meta property="og:url" content="https://www.whotiger.com/articles/before-installing-browser-extension/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>裝瀏覽器擴充功能之前，我會看哪裡</h1>
+<div class="meta">安全把關・2027-01-03</div>
+<div class="tags"><span>#browser</span><span>#security</span><span>#privacy</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>先看權限：</strong>它能讀哪些網站？</li>
+<li><strong>再看更新：</strong>今天檢查過的，明天可能就換了。</li>
+<li><strong>能縮小就縮小：</strong>只開放需要的那一個網站。</li>
+<li><strong>新的功能也要看：</strong>能讓 AI 連進來的，要特別小心。</li>
+</ul>
+</blockquote>
+<p>我想把 ChatGPT 的對話<a href="../../articles/chatgpt-export-with-images/" rel="noopener">連圖片一起存下來</a>，找到一個瀏覽器腳本可以做到。</p>
+<p>要用它，得裝兩樣東西。一個是腳本管理器 Violentmonkey，這是擴充功能；另一個是跑在裡面的腳本 ChatGPT Exporter。</p>
+<p>問題是，它要能匯出我的對話，就代表它看得到我的對話。所以安裝之前，先請 AI 把兩邊的程式碼都看過一遍，只讀，不執行。</p>
+<h2>結果：沒有惡意，但是有條件</h2>
+<p>兩個都沒有找到惡意程式，也沒有看到把資料偷偷傳出去。匯出的部分，只有讀取，不會改到對話。</p>
+<p>但是結論不是「可以放心裝」，是「有條件通過」。條件比程式碼本身更值得看。</p>
+<h2>一、它能讀哪些網站</h2>
+<p>腳本管理器為了什麼網站都能用，預設會要求「讀取及變更所有網站的資料」。也就是說，網路銀行、信箱的頁面，它也碰得到。</p>
+<p>這不代表它會亂來，只是沒有必要開這麼大。Chrome 可以縮小：</p>
+<ol>
+<li>打開擴充功能的管理頁面，選「詳細資料」。</li>
+<li>找到網站存取權，改成「特定網站」。</li>
+<li>只加入需要的那一個，例如 <code>https://chatgpt.com/*</code>。</li>
+</ol>
+<p><a href="https://support.google.com/chrome_webstore/answer/2664769?hl=zh-Hant" rel="noopener">Google 的說明</a>裡也有寫，另一個選項是「選取時」，點了它才能讀目前的頁面。不常用的擴充功能，用這個更好。</p>
+<h2>二、檢查過的，明天可能就不一樣了</h2>
+<p>這是我覺得最重要的一點。</p>
+<p>那個腳本的安裝連結，指向的是「最新版」，而且會自動更新。今天看過沒問題，明天作者的帳號如果被盜，或是他用的工具被動了手腳，新的版本就會自己裝進來，不會再問一次。</p>
+<p>它執行的時候，還會另外去網路上載入兩個別人寫的套件。就算腳本沒有變，那兩個也是要信任的對象。</p>
+<p>所以最後裝的不是網路上那個，是一份固定的版本：把檢查過的套件直接放進同一個檔案，再關掉自動更新。</p>
+<pre><code class="language-js">// @downloadURL none
+// @updateURL none
+</code></pre>
+<p>代價是，之後有修正也不會自動拿到，要自己記得回來看。要方便還是要固定，可以看它碰得到的資料有多重要。</p>
+<h2>三、用原始碼看，還是用裝的那份看</h2>
+<p>GitHub 上看到的原始碼，和真正裝進瀏覽器的，常常不是同一份，中間經過工具打包。</p>
+<p>這次就遇到兩個例子：</p>
+<ul>
+<li>原始碼看起來沒問題，打包工具自己多塞了一段程式進去，那一段少了保護。後來的版本修掉了。</li>
+<li>標籤寫著 2.40.1 的地方，裡面放的成品卻還是 2.40.0。</li>
+</ul>
+<p>所以要看的是<strong>真的會裝的那一個檔案</strong>。如果有公布雜湊值（檔案的指紋），也要比對一下。</p>
+<h2>四、能讓 AI 連進來的功能</h2>
+<p>現在有些擴充功能會加上給 AI 用的連線，讓 AI 幫忙操作瀏覽器。</p>
+<p>審查的那個版本，畫面上可以勾選「允許 AI 看哪些分頁」。看起來限制得很好，但是去看程式，勾選只管到讀取分頁的部分。新增、修改、刪除腳本，都不受這個限制。</p>
+<p>也就是說，只要同意連線，AI 就有機會寫一支在所有網站上執行的腳本。如果它又剛好讀到網頁裡藏的惡意指令，就很麻煩。</p>
+<p>這是當時那個版本的情況，之後可能會改。但是原則差不多：<strong>畫面上寫的限制，不一定就是程式真正檢查的範圍。</strong> 用不到，就不要打開。</p>
+<h2>掃出一堆漏洞，先看是哪一種</h2>
+<p>用<a href="../../articles/security-scan-tools/" rel="noopener">掃描工具</a>檢查相關套件，跑出好幾十個漏洞，看起來很嚇人。仔細分，那些都是開發和測試時用的，沒有包進我要裝的檔案。</p>
+<p>反過來說，如果為了檢查，把整個專案抓下來安裝、執行，就會把那些套件裝進自己的電腦。所以檢查的時候只讀，不跑。</p>
+<h2>不會看程式碼，可以先做這幾件</h2>
+<p>上面有些要請 AI 或懂的人幫忙，但是這幾件自己就能做：</p>
+<ol>
+<li>想一下，少了它會不會怎樣。不裝，就不用擔心。</li>
+<li>看它要求的權限，和它做的事合不合理。</li>
+<li>安裝之後，把網站範圍縮小。</li>
+<li>過一陣子回來看一次，沒在用的就移除。</li>
+</ol>
+<p>還有一個很容易忽略的：那個匯出工具的批次視窗，匯出按鈕旁邊就是紅色的刪除。程式沒有問題，但是手滑一下，對話就不見了。安全不只看會不會被偷，也要看會不會按錯。</p>
+<p>最後，只讀程式碼，看不到它實際跑起來的樣子。沒有找到問題，不等於保證沒有問題。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/security/UserScript-%E8%88%87%E6%93%B4%E5%85%85%E5%8A%9F%E8%83%BD%E9%9D%9C%E6%85%8B%E5%AF%A9%E6%9F%A5-MV3-%E6%B3%A8%E5%85%A5%E4%B8%96%E7%95%8C-%E4%BE%9B%E6%87%89%E9%8F%88%E8%88%87%E6%AC%8A%E9%99%90%E9%82%8A%E7%95%8C.md">UserScript 與擴充功能靜態審查：MV3 注入世界、供應鏈與權限邊界</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85", "spa": false}'></script>
+</body>
+</html>

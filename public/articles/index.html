@@ -36,26 +36,35 @@
 <section class="last">
 <div class="crumb"><a href="../index.html">首頁</a>・短文</div>
 <h1 class="page-title">短文</h1>
-<p class="lead">共 55 篇，最新的在前。從筆記和實作裡挑出來，重新寫成好讀的版本。</p>
+<p class="lead">共 64 篇，最新的在前。從筆記和實作裡挑出來，重新寫成好讀的版本。</p>
 <div class="filters" role="group" aria-label="依分類切換">
-<button type="button" data-f="" aria-pressed="true">全部（55）</button>
-<button type="button" data-f="ai" aria-pressed="false">AI 自動化（21）</button>
-<button type="button" data-f="integration" aria-pressed="false">系統串接（17）</button>
+<button type="button" data-f="" aria-pressed="true">全部（64）</button>
+<button type="button" data-f="ai" aria-pressed="false">AI 自動化（23）</button>
+<button type="button" data-f="integration" aria-pressed="false">系統串接（18）</button>
 <button type="button" data-f="data" aria-pressed="false">資料處理（3）</button>
-<button type="button" data-f="security" aria-pressed="false">安全把關（5）</button>
+<button type="button" data-f="security" aria-pressed="false">安全把關（11）</button>
 <button type="button" data-f="windows" aria-pressed="false">Windows（9）</button>
 </div>
-<p class="count" id="count" aria-live="polite">顯示全部 55 篇</p>
+<p class="count" id="count" aria-live="polite">顯示全部 64 篇</p>
 <div class="grid" id="list">
+<article class="card" data-cat="security"><div class="m">安全把關・2027-01-03</div><h3><a href="../articles/before-giving-data-to-ai/">資料丟給 AI 之前，先分三級</a></h3><p>把資料貼給 AI 只要一秒，貼出去就很難收回來。整理一個簡單的分法：綠燈直接用，黃燈先處理過，紅燈不送。也查了 ChatGPT、Claude、Gemini 的訓練設定在哪裡，還有分享連結刪掉之後會怎樣。</p></article>
+<article class="card" data-cat="security"><div class="m">安全把關・2027-01-03</div><h3><a href="../articles/before-installing-browser-extension/">裝瀏覽器擴充功能之前，我會看哪裡</a></h3><p>想用一個小工具匯出 ChatGPT 對話，但是它看得到我所有的對話內容。安裝之前請 AI 把程式碼看過一遍，沒有找到惡意行為，卻發現真正要注意的是另外幾件事：自動更新、權限範圍，還有給 AI 用的連線功能。</p></article>
+<article class="card" data-cat="security"><div class="m">安全把關・2027-01-03</div><h3><a href="../articles/check-old-tls-disabled/">舊版 TLS 關了沒？連不上不代表修好了</a></h3><p>想確認網站還有沒有開著舊版的 TLS，用 Windows 內建的 curl 就能測。但是連不上有兩種可能：網站關了，或是自己的電腦不支援。記錄怎麼測、怎麼用對照組分辨，還有工具評分的陷阱。</p></article>
 <article class="card" data-cat="windows"><div class="m">Windows・2027-01-03</div><h3><a href="../articles/windows-installed-software-list/">自己裝過什麼軟體，怎麼記得住</a></h3><p>電腦裡有好幾種安裝工具，久了就忘記裝過什麼、為什麼裝。我改成留一份清單，只記電腦查不到的用途，再定期和電腦對帳。附盤點與查不認得軟體的指令。</p></article>
 <article class="card" data-cat="data"><div class="m">資料處理・2027-01-03</div><h3><a href="../articles/test-rule-on-old-data/">改規則之前，先拿舊資料試算一次</a></h3><p>漏抓了一筆資料，直覺是多加一個關鍵字。拿過去收集的資料試算才發現，那個字會多抓到上百筆不相關的。記錄改比對規則的順序，以及怎麼用數字決定門檻。</p></article>
 <article class="card" data-cat="windows"><div class="m">Windows・2027-01-03</div><h3><a href="../articles/move-project-folder/">搬專案資料夾，不是剪下貼上就好</a></h3><p>專案越積越多，想把舊的收進封存資料夾，才發現裡面常常記著原本的路徑，搬走就壞。記錄我搬 15 個資料夾之前查什麼、哪些東西會壞、怎麼確定內容沒少。</p></article>
+<article class="card" data-cat="security"><div class="m">安全把關・2027-01-03</div><h3><a href="../articles/before-sharing-ai-chat-log/">把 AI 對話紀錄交給別人之前</a></h3><p>想讓別人看我怎麼和 AI 一起做事，直接交出對話紀錄好像最快。請 AI 檢查了一份 Claude Code 的紀錄檔，才知道自己打的字只佔一小部分，其他都是它順手帶進來的。整理裡面有什麼，還有怎麼做一份乾淨的。</p></article>
+<article class="card" data-cat="integration"><div class="m">系統串接・2027-01-03</div><h3><a href="../articles/offline-sync-deleted-data/">手機離線也能記：刪掉的資料怎麼不會復活</a></h3><p>我的記帳頁在手機上，資料存在家裡電腦，出門常常連不到。難的不是把資料傳回去，是兩邊都改過的時候聽誰的。整理刪掉的資料為什麼會復活，還有一個畫面顯示「已同步」、其實沒有同步的問題。</p></article>
+<article class="card" data-cat="security"><div class="m">安全把關・2027-01-03</div><h3><a href="../articles/borrowed-computer-git-logout/">在借來的電腦上寫程式，下課前要清掉什麼</a></h3><p>在教室的電腦寫程式，想帶回家繼續做，用 GitHub 很方便，但是登入之後會留在那台電腦裡。整理從第一次上傳到離開前的順序，還有為什麼登出之後要再檢查一次。</p></article>
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-03</div><h3><a href="../articles/progress-written-in-three-places/">同一個進度寫在三個地方，一定會對不起來</a></h3><p>我有一個學習用的專案，兩份文件寫的下一堂課不一樣，紀錄檔開頭還寫著「目前沒有紀錄」。不是誰忘了改，是同一件事寫在太多地方。整理怎麼讓每件事只留一個出處，還有怎麼叫腳本幫忙檢查。</p></article>
 <article class="card" data-cat="windows"><div class="m">Windows・2027-01-03</div><h3><a href="../articles/same-command-two-versions/">同一個指令裝了兩份，到底跑哪一份</a></h3><p>我在終端機看到的是新版，AI 幫我跑的卻是舊版，明明打的是同一個指令。原因是電腦裡裝了好幾份，而每個環境找的順序不一樣。記錄怎麼查、怎麼只留一份。</p></article>
 <article class="card" data-cat="integration"><div class="m">系統串接・2027-01-03</div><h3><a href="../articles/asyncio-cancel-cleanup/">取消兩次，清理就斷在半路</a></h3><p>按了取消又馬上換頁，程式收到兩次取消，第二次剛好打斷了收尾的工作。用一段可以直接跑的 Python 說明原因，以及為什麼只加 shield 還不夠。</p></article>
 <article class="card" data-cat="windows"><div class="m">Windows・2027-01-03</div><h3><a href="../articles/windows-nul-file/">刪不掉的 nul 檔案：明明看得到，系統卻說不存在</a></h3><p>資料夾裡多了一個叫 nul 的檔案，刪除時卻說找不到。原因是 Windows 把這個名字留給裝置用。記錄怎麼刪、它可能怎麼跑出來的，以及內建的舊版 PowerShell 會假裝刪掉。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-03</div><h3><a href="../articles/merge-two-repos/">兩個專案很像，該不該合併</a></h3><p>兩個專案都和 Claude、Codex 一起工作有關，我問 AI 能不能乾脆放在一起。問下來才知道，主題像不像不是重點，要看誰看得到、能推到哪裡、搬了會不會失效。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-03</div><h3><a href="../articles/one-end-to-end-path/">先做一條能走到底的路</a></h3><p>我的一個專案前五天進展很快，接下來十週幾乎都在討論文件。後來改成每一層只做最薄的一份，先串成一條能用的路，核准後一個對話就做出來了。</p></article>
 <article class="card" data-cat="windows"><div class="m">Windows・2027-01-03</div><h3><a href="../articles/nas-incremental-backup/">備份到 NAS，不用每次整包複製</a></h3><p>我的資料每天只多一兩個檔，卻一直沒有備份。後來改成只複製有變的檔案，舊版另外留著，NAS 連不到就停下來。附一份可以直接改的 PowerShell 腳本。</p></article>
+<article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-03</div><h3><a href="../articles/pull-request-for-myself/">一個人開發，為什麼還要對自己開 PR</a></h3><p>PR 是請別人看過再合併，但是專案只有我一個人，要請誰看？和 AI 一起做的時候，它剛好是一個停下來看的地方：改了什麼，一次看完，再決定要不要放進去。也整理了擋不住的地方，還有免費帳號的限制。</p></article>
+<article class="card" data-cat="security"><div class="m">安全把關・2027-01-03</div><h3><a href="../articles/before-making-repo-public/">repo 公開之前，我會先檢查什麼</a></h3><p>檔案都掃過了，沒有密碼，也沒有信箱。結果信箱藏在每一次的存檔紀錄裡。整理我把專案公開之前會看的幾個地方，還有已經公開了才發現的話，怎麼補救。</p></article>
 <article class="card" data-cat="windows"><div class="m">Windows・2027-01-03</div><h3><a href="../articles/python-windows-timezone-path/">Python 程式在 Windows 會遇到的兩個坑：時區和路徑</a></h3><p>同一份 Python 程式，換到 Windows 可能找不到台灣時區，也可能把好好的檔案說成多餘的。兩個都不是程式邏輯寫錯，記錄原因和比較穩的寫法。</p></article>
 <article class="card" data-cat="ai"><div class="m">AI 自動化・2027-01-02</div><h3><a href="../articles/why-skill-not-showing/">裝好的 skill 為什麼看不到？先看它放在哪裡</a></h3><p>明明裝好了 skill，網頁版卻找不到，或是舊對話用不了。原因多半不是裝壞，而是放的位置決定了誰看得到。整理三種位置的差別、怎麼確認，以及不想用某個 skill 時怎麼關掉它。</p></article>
 <article class="card" data-cat="integration"><div class="m">系統串接・2027-01-02</div><h3><a href="../articles/browser-automation-blocked/">自動化讀網頁被擋下來，我選擇停手</a></h3><p>想讓 AI 幫我看求職網站，第一次成功，接下來四次都被擋。記錄試過的幾種開瀏覽器的方式、為什麼我不去繞過，以及後來發現有時候根本不用開瀏覽器。</p></article>
