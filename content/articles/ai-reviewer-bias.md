@@ -6,7 +6,7 @@ category: ai
 lang: zh
 notes:
   - notes/ai/AI-評審的隔離與防偏誤-無痕對話VM與盲評.md
-notes_checked: "c81c29c"
+notes_checked: "139e459"
 tags:
   - ai
   - review

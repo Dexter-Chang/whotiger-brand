@@ -6,7 +6,7 @@ category: ai
 lang: zh
 notes:
   - notes/engineering/垂直切片-先打通一條能用的路.md
-notes_checked: "22ce930"
+notes_checked: "139e459"
 tags:
   - workflow
   - claude-code

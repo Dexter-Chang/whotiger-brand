@@ -7,7 +7,7 @@ lang: zh
 notes:
   - notes/claude/Claude-Projects-與-Claude-Code-專案開發的差別.md
   - notes/claude/Claude-對話與-Code-的分工-記憶與權限不共用.md
-notes_checked: "b877ce2"
+notes_checked: "139e459"
 tags:
   - claude
   - claude-code

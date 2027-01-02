@@ -6,7 +6,7 @@ category: ai
 lang: zh
 notes:
   - notes/ai/Claude-指揮-Codex-用-codex-exec-做唯讀派工.md
-notes_checked: "6e91cd3"
+notes_checked: "139e459"
 tags:
   - codex
   - claude-code

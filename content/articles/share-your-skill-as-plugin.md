@@ -7,7 +7,7 @@ lang: zh
 notes:
   - notes/claude/把個人-skill-做成可分享的-plugin-做法與測試.md
   - notes/claude/Claude-Code-plugin-的-userConfig-設定值與代換規則.md
-notes_checked: "b877ce2"
+notes_checked: "139e459"
 tags:
   - claude-code
   - skill

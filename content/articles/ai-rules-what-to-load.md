@@ -7,7 +7,7 @@ lang: zh
 notes:
   - notes/ai/讓-AI-懂你的記憶系統-三層記憶-六種記憶與說明書.md
   - notes/claude/CLAUDE-md-的-path-匯入-載入機制與限制.md
-notes_checked: "c81c29c"
+notes_checked: "139e459"
 tags:
   - claude-code
   - memory
