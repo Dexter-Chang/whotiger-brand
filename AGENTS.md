@@ -17,12 +17,14 @@ WhoTiger 品牌頁（www.whotiger.com）。雜誌編輯風格，純 HTML/CSS 靜
 | `site.yaml` | 手動內容：刊頭、首頁開頭（主張、自我介紹、實測對照）、本期主題與精選短文（填代號）、社群帳號、分類名稱 |
 | `content/articles/*.md` | 短文原稿，檔名就是代號 |
 | `static/style.css` | 版面樣式 |
+| `static/filter.js` | 列表頁的分類按鈕 |
 | `static/avatar.webp` | 首頁開頭的頭像（和 YouTube 頻道相同） |
 | `build.py` | 產生器：讀筆記 Markdown，和短文，產生首頁、列表和每篇文章頁 |
 | `tools/diagrams/` | 把 Mermaid 流程圖轉成 SVG 的小工具（Node.js），由 `build.py` 呼叫 |
 | `public/` | 產生出來的網站（Railway 部署這個資料夾） |
 | `tests/` | 測試：`.venv/Scripts/python -m unittest discover tests` |
 | `requirements.txt` | Python 套件（固定版本） |
+| `Caddyfile` | 伺服器設定與安全標頭（CSP），取代 Railpack 的預設檔 |
 | `railpack.json`、`Staticfile` | 告訴 Railway 這是靜態網站、要放 `public/` |
 
 ## 怎麼更新網站
@@ -87,6 +89,12 @@ npm ci --ignore-scripts --prefix tools/diagrams
 ```
 
 在 Windows 要先設環境變數 `PYTHONUTF8=1`，訊息才不會亂碼。只想預覽、不動 `public/` 時，改用 `--out _preview --explicit-index`（`_preview/` 與 `.venv/` 不進 git）。
+
+## 流量統計與 CSP
+
+- 每頁都由 `build.py` 的 `ANALYTICS` 帶入 Cloudflare Web Analytics，新頁面不用另外設定；舊網址的轉址頁不放，避免重複計算。代號本來就公開在網頁上，不是密碼。
+- `Caddyfile` 的 CSP 只放行自己網站的檔案、Google Fonts 和那一支統計 script。要用新的外部 script、圖片或嵌入內容時，得先改 CSP，否則瀏覽器會擋掉而且畫面上不會有錯誤訊息。
+- 不要在頁面裡直接寫 `<script>` 內容，會被 CSP 擋掉；放成 `static/` 的檔案再引用。
 
 ## 修改時注意
 

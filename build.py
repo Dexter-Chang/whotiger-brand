@@ -358,6 +358,7 @@ class Site:
 {main}
 </main>
 <footer>{esc(s['footer'])}</footer>
+{ANALYTICS}
 </body>
 </html>
 """
@@ -472,7 +473,7 @@ class Site:
 {cards}
 </div>
 </section>
-{FILTER_SCRIPT}"""
+<script src="{esc(self.href(url, 'filter.js'))}"></script>"""
         self.write(url, self.page(url, f"短文｜{s['name']}", f"{s['name']} 的短文：實作與除錯的過程。", main, "articles", share=True))
 
     def build_article(self, a):
@@ -510,7 +511,7 @@ class Site:
 {cards}
 </div>
 </section>
-{FILTER_SCRIPT}"""
+<script src="{esc(self.href(url, 'filter.js'))}"></script>"""
         s = self.cfg["site"]
         self.write(url, self.page(url, f"全部筆記｜{s['name']}", f"{s['name']} 的全部學習筆記，可按分類切換。", main, "notes"))
 
@@ -590,7 +591,7 @@ class Site:
         if os.path.isdir(self.out):
             shutil.rmtree(self.out)
         os.makedirs(self.out)
-        for name in ("style.css", "avatar.webp"):
+        for name in ("style.css", "filter.js", "avatar.webp"):
             shutil.copyfile(os.path.join(HERE, "static", name), os.path.join(self.out, name))
         if self.show_notes:
             for n in self.notes:
@@ -610,17 +611,10 @@ class Site:
 
 DIAGRAM_MARK = "@@whotiger-diagram-"
 
-# 列表頁的分類切換
-FILTER_SCRIPT = """<script>
-{
-const bs=[...document.querySelectorAll('.filters button')],cs=[...document.querySelectorAll('#list .card')],out=document.getElementById('count');
-function show(f){let n=0;for(const c of cs){const on=!f||c.dataset.cat===f;c.hidden=!on;if(on)n++}
-for(const b of bs)b.setAttribute('aria-pressed',String(b.dataset.f===f));
-out.textContent=f?'顯示 '+n+' 篇':'顯示全部 '+n+' 篇'}
-for(const b of bs)b.addEventListener('click',()=>{show(b.dataset.f);history.replaceState(null,'',b.dataset.f?'#'+b.dataset.f:location.pathname)});
-const h=decodeURIComponent(location.hash.slice(1));if(bs.some(b=>b.dataset.f===h))show(h);
-}
-</script>"""
+# Cloudflare Web Analytics：代號會公開在網頁原始碼裡，不是密碼；兩個網站（www、dexter）共用
+# Caddyfile 的 CSP 只放行這支 script，換網址時兩邊要一起改
+ANALYTICS = ('<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" '
+             """data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85"}'></script>""")
 
 
 def is_mermaid(tok):
