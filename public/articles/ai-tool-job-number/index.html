@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 工具要跑很久時，先給編號再慢慢做｜WhoTiger</title>
+<meta name="description" content="下載影片要等好幾分鐘，AI 等不到回應就以為失敗，再送一次就變成重複下載。我的做法是像餐廳一樣先給號碼牌，之後再拿號碼來問。也整理現在哪些用戶端已經會自己處理。">
+<link rel="canonical" href="https://www.whotiger.com/articles/ai-tool-job-number/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="AI 工具要跑很久時，先給編號再慢慢做｜WhoTiger">
+<meta property="og:description" content="下載影片要等好幾分鐘，AI 等不到回應就以為失敗，再送一次就變成重複下載。我的做法是像餐廳一樣先給號碼牌，之後再拿號碼來問。也整理現在哪些用戶端已經會自己處理。">
+<meta property="og:url" content="https://www.whotiger.com/articles/ai-tool-job-number/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>AI 工具要跑很久時，先給編號再慢慢做</h1>
+<div class="meta">系統串接・2027-01-02</div>
+<div class="tags"><span>#mcp</span><span>#automation</span><span>#design</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>工具跑太久，AI 以為失敗，可能再送一次。</li>
+<li><strong>做法：</strong>收到工作先回一個編號，在背景慢慢做。</li>
+<li><strong>查結果：</strong>另外做一個查詢工具，拿編號來問進度。</li>
+<li><strong>分工：</strong>怎麼做寫在程式裡，什麼時候做寫在說明書裡。</li>
+</ul>
+</blockquote>
+<p>我的電腦上有一個自己用的工具箱，裡面放了幾個給 AI 用的工具，第一個就是下載影片。它用的是 MCP，一套讓 AI 使用外部工具的標準。</p>
+<p>下載影片有快有慢，短的幾秒，長的要好幾分鐘。這時候就會遇到一個問題：AI 要等多久？</p>
+<h2>等不到，不等於沒在做</h2>
+<p>AI 呼叫工具時，通常有等待的上限，超過就當作失敗。</p>
+<p>麻煩的是，AI 不等了，工具那邊可能還在下載。如果 AI 以為失敗又送一次，就會變成同一支影片下載兩次，甚至兩個工作搶著寫同一個檔案。</p>
+<p>所以重點不是把等待時間拉長，而是不要讓它乾等。</p>
+<h2>改成先給號碼牌</h2>
+<p>就像去餐廳點餐，櫃台先給號碼牌，你可以先去找位子，不用站在櫃台前面等。</p>
+<pre><code class="language-text">AI：下載這支影片
+工具：編號 job-42，請在約 15 秒後用 check_job 查詢
+AI：check_job("job-42")
+工具：進度 60%，建議約 15 秒後再查
+AI：check_job("job-42")
+工具：完成，檔案在這裡
+</code></pre>
+<p><code>check_job</code> 是另外做的一個普通工具，只負責查進度。這樣設計有幾個好處：</p>
+<ul>
+<li>AI 馬上拿到編號，不會誤以為失敗。</li>
+<li>編號和狀態存在檔案型的資料庫裡，工具重新啟動也不會忘記。</li>
+<li>換一個對話，拿著編號一樣查得到。</li>
+</ul>
+<h2>下一步要寫在回覆裡</h2>
+<p>只做出查詢工具還不夠，AI 可能忘了查，或是一直查個不停。</p>
+<p>所以我請 AI 在工具的每次回覆裡，都加上下一步：多久之後、用哪個工具、帶哪個編號。前面還有人在排隊的話，也會寫出來，並且建議隔久一點再查。</p>
+<p>這段話寫在工具的回覆裡，不管哪個對話都看得到，不用另外交代。</p>
+<h2>哪些寫成工具，哪些寫成說明書</h2>
+<p>下載完，我還想確認檔案有沒有壞。這件事可以寫成 skill（給 AI 看的說明書），叫 AI 自己下指令檢查，也可以直接寫進程式。</p>
+<p>後來選擇寫進程式，因為它有明確的對錯：有沒有影像、有沒有聲音、長度對不對、從頭到尾能不能正常讀完。程式每次的標準都一樣，AI 自己判斷的話，可能這次嚴格，下次就放過了。</p>
+<p>我現在是這樣分的：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>事情</th>
+<th>放在哪裡</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>怎麼做、怎樣算對</td>
+<td>工具（程式）</td>
+</tr>
+<tr>
+<td>什麼時候該做</td>
+<td>Skill（說明書）</td>
+</tr>
+</tbody>
+</table></div>
+<p>不過程式的判斷也可能錯。有一次，一支好好的影片被判定壞掉，查了才發現，是檢查用的程式在換算時間時自己產生的警告，檔案沒有問題。所以判定失敗時，要先看訊息是誰印出來的。</p>
+<h2>現在還需要自己做嗎</h2>
+<p>這個工具箱是我 2026 年 10 月請 AI 一起做的，現在有些地方已經不一樣了。</p>
+<p>照<a href="https://code.claude.com/docs/en/mcp" rel="noopener">官方文件</a>的說明，Claude Code 主對話裡的工具跑超過兩分鐘，會自動移到背景，做完再把結果交給 Claude。MCP 也有了專門處理長時間工作的擴充功能，叫做 Tasks，想法和號碼牌一樣，Claude Code 2.1.304 版之後支援。</p>
+<p>但是用戶端支援的程度不一樣，像 Claude Code 的自動移到背景，就不包含子代理（主對話派出去的另一個 AI）發出的呼叫。如果工具只給 Claude Code 用，可以先試內建的做法；想讓不同的 App 都能用，自己做一個查詢工具還是比較保險。</p>
+<h2>我學到的事</h2>
+<ul>
+<li><strong>逾時只代表「不等了」，不代表「停了」。</strong> 重送之前，先查有沒有正在做的。</li>
+<li><strong>會搶資源的工作要排隊。</strong> 我的工具箱一次只下載一支影片，其他的先拿編號等。</li>
+<li><strong>取消也要做完整。</strong> 下載程式會再叫起另一個程式，只關掉外面那個，裡面的還會繼續跑。</li>
+</ul>
+<p>說穿了就是餐廳的號碼牌，但是少了它，AI 就會站在櫃台前面一直重複點餐。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/mcp/MCP-%E9%95%B7%E6%99%82%E9%96%93%E5%B7%A5%E4%BD%9C%E8%A8%AD%E8%A8%88-%E8%83%8C%E6%99%AF%E5%B7%A5%E4%BD%9C%E8%88%87-check_job.md">MCP 長時間工作設計：背景工作與 check_job</a>、<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/mcp/local-mcp-toolbox-%E6%9C%AC%E6%A9%9F-MCP-%E5%B7%A5%E5%85%B7%E7%AE%B1%E5%AF%A6%E4%BD%9C%E7%B4%80%E9%8C%84.md">local-mcp-toolbox：本機 MCP 工具箱實作紀錄</a>、<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/mcp/Tool-%E8%88%87-Skill-%E7%9A%84%E5%88%86%E5%B7%A5.md">Tool 與 Skill 的分工</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

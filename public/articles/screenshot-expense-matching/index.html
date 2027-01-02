@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>手機截圖和通知，怎麼變成一筆記帳｜WhoTiger</title>
+<meta name="description" content="刷一次卡會收到銀行和 LINE 錢包兩種通知，我把它們截圖，讓電腦讀出金額和時間，再合成一筆。最難的不是讀字，是怎麼知道這兩張是同一筆消費，以及猜不準的時候該怎麼辦。">
+<link rel="canonical" href="https://www.whotiger.com/articles/screenshot-expense-matching/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="手機截圖和通知，怎麼變成一筆記帳｜WhoTiger">
+<meta property="og:description" content="刷一次卡會收到銀行和 LINE 錢包兩種通知，我把它們截圖，讓電腦讀出金額和時間，再合成一筆。最難的不是讀字，是怎麼知道這兩張是同一筆消費，以及猜不準的時候該怎麼辦。">
+<meta property="og:url" content="https://www.whotiger.com/articles/screenshot-expense-matching/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>手機截圖和通知，怎麼變成一筆記帳</h1>
+<div class="meta">系統串接・2027-01-02</div>
+<div class="tags"><span>#python</span><span>#ocr</span><span>#automation</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>目標：</strong>截圖傳到電腦，自動變成一筆記帳。</li>
+<li><strong>讀字：</strong>在自己電腦上辨識，圖片不用傳到外面。</li>
+<li><strong>配對：</strong>來源不同、金額一樣、時間接近，才合成一筆。</li>
+<li><strong>猜不準：</strong>不硬合，提示我自己決定。</li>
+</ul>
+</blockquote>
+<p>我想記帳，但是每一筆都手動輸入，很容易漏掉。</p>
+<p>剛好刷卡之後，手機會收到兩種通知：銀行的訊息有卡號末四碼，LINE 錢包的訊息常常有比較清楚的店名。兩張合起來，資料才完整。</p>
+<p>所以做法是：我把通知截圖，傳到家裡電腦的固定資料夾，程式讀出內容，再變成一筆記帳。程式是 AI 寫的，規則是我們一起討論出來的。</p>
+<h2>第一關：把圖片變成資料</h2>
+<p>讀圖用的是 RapidOCR，一個免費的文字辨識工具，在自己的電腦上就能跑。</p>
+<p>它給的不是一段通順的文字，而是一堆「文字框」，每個框有位置和內容。同一行的「交易時間」和後面的日期，有時候在同一個框，有時候會被切成兩個。所以要先照高度排成一行一行，再去找需要的欄位。</p>
+<p>實際會遇到的狀況大概像這樣：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>讀到的</th>
+<th>問題</th>
+<th>怎麼處理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>2026/01/0209:15</code></td>
+<td>日期和時間黏在一起</td>
+<td>日期固定是兩位數，照位置切開</td>
+</tr>
+<tr>
+<td><code>交易時間：2</code></td>
+<td>多出一個 2</td>
+<td>不管它，直接找 <code>20</code> 開頭的日期</td>
+</tr>
+<tr>
+<td>店名斷成兩行</td>
+<td>最後一個字掉到下一行</td>
+<td>夠近而且有縮排，就接回來</td>
+</tr>
+</tbody>
+</table></div>
+<p>OCR 會替每個框打信心分數，但是分數高不代表內容對。多出來的那個 <code>2</code>，分數是滿分。所以除了看分數，也要檢查格式合不合理。</p>
+<h2>第二關：這兩張是同一筆嗎</h2>
+<p>自動合併要同時符合三個條件：</p>
+<ol>
+<li>一張來自銀行，一張來自 LINE 錢包。</li>
+<li>金額完全一樣。</li>
+<li>交易時間相差 5 分鐘以內。</li>
+</ol>
+<p>時間接近的，就會自動合成一筆。但是有一次，同一筆扣款的兩個通知差了一個半小時，結果變成兩筆，當天的花費就多算了一次。</p>
+<h2>為什麼不把 5 分鐘放寬</h2>
+<p>最直覺的做法，是把時間放寬成兩小時。但是同一天搭兩趟車，車資剛好一樣，也是會發生的事。放太寬，兩趟就會被合成一趟。</p>
+<p>這兩種錯不一樣：</p>
+<ul>
+<li><strong>沒合起來：</strong>畫面上多一筆，我看得到，可以補救。</li>
+<li><strong>合錯了：</strong>少了一筆，沒有任何提示，可能永遠不會發現。</li>
+</ul>
+<p>所以我決定自動合併的條件不變。24 小時內金額一樣、來源不同的，就在頁面最上面提示「疑似同一筆」，讓我自己按「合併」或「不是同一筆」。多按一下，但是不會默默出錯。</p>
+<h2>提示要放在看得到的地方</h2>
+<p>只有打開記帳頁才看得到提示，還是可能漏看。所以首頁的記帳按鈕旁邊，也加了一個標示：</p>
+<p><img src="../../assets/%E8%A8%98%E5%B8%B3%E9%85%8D%E5%B0%8D-%E5%85%A9%E7%A8%AE%E9%80%9A%E7%9F%A5%E5%90%88%E6%88%90%E4%B8%80%E7%AD%86%E8%88%87%E7%96%91%E4%BC%BC%E5%90%8C%E4%B8%80%E7%AD%86%E6%8F%90%E7%A4%BA/02-%E9%A6%96%E9%A0%81%E5%BE%85%E7%A2%BA%E8%AA%8D%E5%BE%BD%E7%AB%A0.png" alt="首頁的記帳按鈕旁邊，有橘色的「2 組待確認」標示"></p>
+<p><em>測試資料的畫面，是一開始的文字。</em></p>
+<p>後來又發現一個問題。記帳頁裡，截圖讀得不太清楚的那一筆，也叫「待確認」。我看到記帳頁有待確認，首頁卻沒有標示，就以為壞了，其實是兩件事用了同一個詞。現在分開寫成「幾筆待確認、幾組疑似重複」。</p>
+<h2>我學到的事</h2>
+<ul>
+<li><strong>兩種錯的代價不一樣時，把看不見的那種交給人決定。</strong> 這比一直調整數字有用。</li>
+<li><strong>自動略過的東西，也要讓人知道。</strong> 有一次我傳了截圖，一直沒有結果。查紀錄才知道，同一張圖已經處理過，所以被略過了。程式沒有錯，只是沒有告訴我。</li>
+<li><strong>把讀字和判斷分開。</strong> 讀過一次的結果可以存下來當測試資料，之後改規則，不用每次重新讀圖。</li>
+</ul>
+<p>這套規則是照我自己的截圖調出來的，換一家銀行，或通知的版面改了，就要重新測。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/engineering/%E8%A8%98%E5%B8%B3%E9%85%8D%E5%B0%8D-%E5%85%A9%E7%A8%AE%E9%80%9A%E7%9F%A5%E5%90%88%E6%88%90%E4%B8%80%E7%AD%86%E8%88%87%E7%96%91%E4%BC%BC%E5%90%8C%E4%B8%80%E7%AD%86%E6%8F%90%E7%A4%BA.md">記帳配對：兩種通知合成一筆與疑似同一筆提示</a>、<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/python/%E7%94%A8-RapidOCR-%E8%A7%A3%E6%9E%90%E6%89%8B%E6%A9%9F%E6%88%AA%E5%9C%96-%E6%96%87%E5%AD%97%E6%A1%86%E8%88%87%E5%B8%B8%E8%A6%8B%E8%BE%A8%E8%AD%98%E9%8C%AF%E8%AA%A4.md">用 RapidOCR 解析手機截圖：文字框與常見辨識錯誤</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>

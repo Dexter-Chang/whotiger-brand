@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>每天寄給自己的信，為什麼一直沒看到｜WhoTiger</title>
+<meta name="description" content="我一直以為求職網站沒寄通知信給我，結果它每天都寄，只是被 Gmail 分到「促銷內容」。記錄怎麼找到信在哪裡，以及篩選器漏勾一個選項，害我又多找了一輪。">
+<link rel="canonical" href="https://www.whotiger.com/articles/gmail-category-filter/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="每天寄給自己的信，為什麼一直沒看到｜WhoTiger">
+<meta property="og:description" content="我一直以為求職網站沒寄通知信給我，結果它每天都寄，只是被 Gmail 分到「促銷內容」。記錄怎麼找到信在哪裡，以及篩選器漏勾一個選項，害我又多找了一輪。">
+<meta property="og:url" content="https://www.whotiger.com/articles/gmail-category-filter/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>每天寄給自己的信，為什麼一直沒看到</h1>
+<div class="meta">系統串接・2027-01-02</div>
+<div class="tags"><span>#gmail</span><span>#filter</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>設了職缺通知，卻覺得幾乎沒收過。</li>
+<li><strong>原因：</strong>信被 Gmail 自動分到「促銷內容」。</li>
+<li><strong>找法：</strong>用 <code>category:</code> 搜尋，看信在哪一類。</li>
+<li><strong>修法：</strong>建篩選器，一定要勾「分類為：主要」。</li>
+</ul>
+</blockquote>
+<p>我在求職網站設了職缺通知，但是印象中，信箱裡幾乎沒收過符合條件的通知信，只有面試的信會寄來。</p>
+<p>所以當 AI 建議我讓它讀通知信的時候，我還說，給它權限也沒用，因為根本沒有信。</p>
+<p>結果一搜尋，每天都有一封，好好地躺在那裡。</p>
+<h2>信沒有不見，只是換了地方</h2>
+<p>Gmail 會自動把信分類，像是主要、社群網路、促銷內容。我平常只看「主要」，而那些通知信全部被分到「促銷內容」。</p>
+<p>它不是垃圾信，所以垃圾郵件裡找不到，也不會有任何提醒。</p>
+<p>手機上還有一個地方很容易誤會：搜尋結果裡，每封信都標著「收件匣」。我看到收件匣，就以為它在主要。其實促銷內容也算在收件匣裡，光看這個標籤分不出來。</p>
+<h2>用搜尋找出它在哪一類</h2>
+<p>把下面的 <code>jobs</code> 換成寄件者的關鍵字，一行一行搜尋看看：</p>
+<pre><code class="language-text">from:jobs category:primary
+from:jobs category:promotions
+from:jobs category:updates
+</code></pre>
+<p>哪一行找得到，信就在哪一類。這三個依序是主要、促銷內容，還有系統通知那一類。</p>
+<p>關鍵字中間不要有空格，不然搜尋的條件就變了。</p>
+<h2>在手機上移動，只對那一封有效</h2>
+<p>找到之後，我在手機上把信移到「主要」。回去看，當天最新的那一封還是沒有出現。</p>
+<p>因為移動的只有我選的那一封，其他的沒有跟著走。</p>
+<p>Gmail 的<a href="https://support.google.com/mail/answer/3094499?hl=zh-Hant" rel="noopener">官方說明</a>提到，在電腦上把信拖到正確的分類，它會慢慢學習你的偏好。但是我想要的是「這個寄件者以後都放主要」，比較直接的做法是建立篩選器，也就是一條自動處理信件的規則。</p>
+<h2>篩選器漏勾了一項</h2>
+<p>我在電腦版建好篩選器，想說應該解決了。結果再看，還有好幾封舊的通知信留在促銷內容。</p>
+<p>打開篩選器檢查，原來我只勾了這兩項：</p>
+<p><img src="../../assets/Gmail-%E5%88%86%E9%A1%9E%E8%88%87%E7%AF%A9%E9%81%B8%E5%99%A8-%E9%80%9A%E7%9F%A5%E4%BF%A1%E8%A2%AB%E6%AD%B8%E5%88%B0%E4%BF%83%E9%8A%B7%E5%85%A7%E5%AE%B9%E6%80%8E%E9%BA%BC%E8%BE%A6/09-%E7%AF%A9%E9%81%B8%E5%99%A8%E7%B7%A8%E8%BC%AF%E7%95%AB%E9%9D%A2-%E6%BC%8F%E5%8B%BE%E5%88%86%E9%A1%9E%E7%82%BA.png" alt="Gmail 篩選器的設定畫面，勾了「永不移至垃圾郵件」和「永遠將其標示為重要」，但是「分類為」沒有勾"></p>
+<p>「標示為重要」看起來很像會放到主要，其實是兩回事。重要只是一個標記，決定放在哪一類的，是下面那個沒勾到的「分類為」。</p>
+<p>正確的步驟是這樣：</p>
+<ol>
+<li>在電腦版 Gmail 的搜尋框輸入 <code>from:</code> 加上寄件者關鍵字。</li>
+<li>點搜尋框右邊的「顯示搜尋選項」，再按「建立篩選器」。</li>
+<li>勾選「分類為」，選「主要」。</li>
+<li>想連舊信一起處理，就勾「將篩選器同時套用到相符的會話群組」。</li>
+<li>儲存。</li>
+</ol>
+<p>第 4 項有一個小地方：下次再打開來看，它會變回沒有勾。我這次看到的就是這樣，但是舊信確實都移過去了。所以要看結果，不要看那個勾選框。</p>
+<h2>怎麼確認有沒有修好</h2>
+<p>我再搜尋一次 <code>category:promotions</code>，那個寄件者變成 0 封，「主要」裡也看得到當天的通知信了。</p>
+<p>不過這只證明舊信移好了。新的信會不會直接進主要，要等下一封寄來才知道。如果你也照著做，隔天記得再看一眼。</p>
+<h2>我學到的事</h2>
+<ul>
+<li><strong>「沒收到」和「沒看到」要分開查。</strong> 先搜尋信在不在，再去懷疑對方有沒有寄。</li>
+<li><strong>重要的通知信，設定完就先找到第一封。</strong> 確認它會出現在自己平常看的地方，才算設定完成。</li>
+</ul>
+<p>我一直以為是對方沒寄，結果信每天都在，只是我看錯分頁了哈哈。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/gmail/Gmail-%E5%88%86%E9%A1%9E%E8%88%87%E7%AF%A9%E9%81%B8%E5%99%A8-%E9%80%9A%E7%9F%A5%E4%BF%A1%E8%A2%AB%E6%AD%B8%E5%88%B0%E4%BF%83%E9%8A%B7%E5%85%A7%E5%AE%B9%E6%80%8E%E9%BA%BC%E8%BE%A6.md">Gmail 分類與篩選器：通知信被歸到促銷內容怎麼辦</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+</body>
+</html>
