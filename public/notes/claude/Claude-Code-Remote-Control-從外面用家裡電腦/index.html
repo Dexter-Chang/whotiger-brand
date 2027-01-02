@@ -30,11 +30,29 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
 <h1>Claude Code Remote Control：從外面用家裡電腦</h1>
-<div class="meta">Claude・建立 2026-10-25・更新 2026-11-20</div>
+<div class="meta">Claude・建立 2026-10-25・更新 2027-01-02</div>
 <div class="tags"><span>#claude</span><span>#claude-code</span><span>#remote-control</span><span>#手機</span><span>#筆電</span></div>
 <div class="summary">Remote Control 讓你從手機或任何瀏覽器（包括外出的筆電）操控<strong>在家裡電腦上執行</strong>的 Claude Code session，所以本機的檔案、程式和 MCP 工具在外面也用得到，而且不必開放任何對外入口。</div>
 <div class="body">
 <h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Desktop application（Claude Code Docs）</td>
+<td>2027-01-02</td>
+<td><a href="https://code.claude.com/docs/en/desktop" rel="noopener">原網頁</a></td>
+</tr>
+</tbody>
+</table></div>
 <p>另有 1 段私人 AI 對話作為來源，未公開。</p>
 <p><strong>AI 引用的資料：</strong> <a href="https://code.claude.com/docs/en/remote-control.md" rel="noopener">Remote Control（Claude Code Docs）</a></p>
 <blockquote>
@@ -177,6 +195,43 @@
 <li>在 session 裡輸入 <code>/remote-control</code>。</li>
 <li><strong>自動連線</strong>：<code>/config</code> 的「Enable Remote Control for all sessions」；VS Code 擴充套件與電腦版 App（Settings → Code 的「Connect new sessions to Remote Control」）也各有一個開關。開了之後每個新 session 都自動開放。</li>
 </ol>
+<p><strong>桌面版的設定改成選單了（2027-01-02 查官方文件）：</strong> 在設定的 Code（或 Claude Code）頁，「Use Remote Control from your phone and other devices」有四個選項。有些版本看到的仍是舊的開關。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>選項</th>
+<th>新 session 自動連線</th>
+<th>能從其他裝置開新 session</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Off</td>
+<td>否</td>
+<td>否</td>
+</tr>
+<tr>
+<td>Only continue existing sessions</td>
+<td>是</td>
+<td>否</td>
+</tr>
+<tr>
+<td>Only start new sessions</td>
+<td>否</td>
+<td>是</td>
+</tr>
+<tr>
+<td>Continue and start new sessions</td>
+<td>是</td>
+<td>是</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>單一 session 要斷線：關掉該 session 的 Remote Control 開關。</li>
+<li>已經出現在其他裝置的 session 要隱藏：在桌面版封存它。</li>
+<li>整台電腦都不要連：在 <code>~/.claude/settings.json</code> 設 <code>disableRemoteControl: true</code>；已經連著的 session 可能還會連著，要個別關掉。</li>
+</ul>
 <p>「不啟動」就是平常不執行 1～3，並確認 4 沒有被打開。</p>
 <h3>實際檢查的結果（唯讀，2026-11-02；2026-11-04 的調整見下一節）</h3>
 <ul>
@@ -230,7 +285,7 @@
 <ul>
 <li>事實（本機實際讀到）：<code>ccRemoteControlDefaultEnabled</code> 已是 false，但電腦上 10/31～11/2 開的許多 session 仍標示「遠端控制中」；桌面版 App 從 10/31 起沒重開過；<code>remote-control-state.json</code> 登記了 6 個資料夾（知識庫、<code>C:\temp</code>、<code>C:\Windows</code>、<code>C:\Projects</code>、line-ai-customer-service、<code>C:\&lt;handoff-dir&gt;</code>）；另有一個 <code>claude remote-control</code> 程式（伺服器模式）在跑，看不出它的資料夾。</li>
 <li>手機「選擇環境」清單剛好 = 4 個釘選資料夾 ＋ 有過去 session 的 <code>C:\Windows</code>（4 個）、<code>C:\Projects</code>（3 個）；排除清單裡的兩個專案 沒有出現在清單。這是對照畫面與設定檔的推論，不是官方說明。</li>
-<li>推論（未驗證）：「自動連線」開關只決定<strong>新開的</strong> session 要不要連，不會讓已連著的舊 session 斷線；重開 App 或結束舊 session 是否會斷，沒有試過。被排除資料夾裡也有舊 session 標示連著，兩者關係未確認。</li>
+<li>推論（2027-01-02 官方文件的說法一致：這個設定只管新的 session，單一 session 要用自己的開關關掉）：「自動連線」開關只決定<strong>新開的</strong> session 要不要連，不會讓已連著的舊 session 斷線；重開 App 或結束舊 session 是否會斷，沒有試過。被排除資料夾裡也有舊 session 標示連著，兩者關係未確認。</li>
 <li>風險提醒（我的建議）：<code>C:\Windows</code> 是系統資料夾，<code>C:\Projects</code> 涵蓋所有專案；從手機在這兩處新開 session，Claude 的工作範圍就很大，建議不要讓它們出現在清單。</li>
 <li><strong>排除資料夾要在哪設定？沒有找到畫面入口。</strong> 我在官方文件、網路搜尋與本機 App 的介面文字（ion-dist 裡的字串，只有「排除資料夾」是程式碼審查用的選項，與 Remote Control 無關）都沒找到設定這個清單的畫面；使用者表示自己沒設定過，該清單的來源（App 自動寫入或先前某個 AI 對話改的）也不明。可行做法：把不想出現的資料夾裡的舊 session 在桌面版封存或關掉遠端控制，看清單是否消失（推論，未試）；直接改 <code>claude_desktop_config.json</code> 屬於未文件化的做法，要先關 App、備份，並由本人操作。</li>
 </ul>
@@ -427,6 +482,7 @@
 </ul>
 <h2>相關筆記</h2>
 <ul>
+<li>Antigravity 手機版：Remote Agents 與 Remote Control：Antigravity 的對應功能</li>
 <li><a href="../../../notes/ai/DeepSeek-Super-agent-Router-Worker-%E9%9B%99%E5%B1%A4%E8%88%87%E4%BA%8B%E4%BB%B6%E9%A9%85%E5%8B%95%E6%9E%B6%E6%A7%8B/" rel="noopener">DeepSeek Super-agent：Router／Worker 雙層與事件驅動架構</a>：BYOM 是「雲端大腦操作本機」的設計，和這裡的遠端控制風險相同</li>
 <li><a href="../../../notes/claude/Claude-Skill-%E8%BC%89%E5%85%A5%E8%88%87%E5%8F%AF%E8%A6%8B%E7%AF%84%E5%9C%8D/" rel="noopener">Claude Skill 載入與可見範圍</a>：哪些入口看得到 skill、在哪裡執行</li>
 <li><a href="../../../notes/mcp/MCP-%E5%9F%BA%E7%A4%8E-Server-%E7%94%A8%E6%88%B6%E7%AB%AF%E8%88%87-Connector/" rel="noopener">MCP 基礎：Server、用戶端與 Connector</a>：為什麼網頁版連不到電腦上的 server；來自同一個對話</li>
@@ -451,6 +507,8 @@
 <li>2026-11-04：補「外出使用前的準備」（多台裝置登記與移除、手機登記步驟、對話太長的兩種做法、驗證層與限制、出門前清單）與三個名詞</li>
 <li>2026-11-19：補「臨時用外部電腦能不能連回家」（受信任裝置開著時的限制與三種做法；推論，未實測外部電腦流程）</li>
 <li>2026-11-20：補官方文件確認（硬體安全金鑰可替代生物辨識、文件沒寫的項目）與新筆記連結（來源：Claude 對話（標題未公開），逐字讀官方 Remote Control 文件）</li>
+<li>2026-12-29：加入相關筆記連結</li>
+<li>2027-01-02：補桌面版設定改成四選項選單、單一 session 斷線與封存隱藏的做法（來源：Claude Code Docs）</li>
 </ul>
 
 </div>

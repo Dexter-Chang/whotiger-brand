@@ -6,7 +6,7 @@ category: ai
 lang: zh
 notes:
   - notes/claude/Claude-Code-Remote-Control-從外面用家裡電腦.md
-notes_checked: "b877ce2"
+notes_checked: "5205d85"
 tags:
   - claude-code
   - remote-control

@@ -7,7 +7,7 @@ lang: zh
 notes:
   - notes/claude/無人排程任務的權限-指令比對與包成腳本.md
   - notes/claude/Claude-Code-排程任務-指定模型與強度.md
-notes_checked: "b877ce2"
+notes_checked: "5205d85"
 tags:
   - claude-code
   - automation

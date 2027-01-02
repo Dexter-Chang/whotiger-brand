@@ -30,11 +30,41 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
 <h1>Claude Skill 載入與可見範圍</h1>
-<div class="meta">Claude・建立 2026-10-25・更新 2026-12-23</div>
+<div class="meta">Claude・建立 2026-10-25・更新 2027-01-02</div>
 <div class="tags"><span>#claude</span><span>#skill</span><span>#claude-code</span><span>#桌面App</span><span>#網頁版</span></div>
 <div class="summary">新增的 skill 某個對話看不看得到，取決於 skill <strong>存在哪裡</strong>，以及那個對話<strong>需不需要重新啟動</strong>；舊對話不會永久看不到。要網頁版、手機也看得到，就要上傳到 <strong>claude.ai 帳號</strong>，裝在電腦上的網頁版永遠看不到。</div>
 <div class="body">
 <h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>How to create custom skills（Claude Help Center）</td>
+<td>2027-01-02</td>
+<td><a href="https://support.claude.com/en/articles/12512198-how-to-create-custom-skills" rel="noopener">原網頁</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Claude Cowork Changelog</td>
+<td>2027-01-02</td>
+<td><a href="https://claude.com/docs/cowork/changelog" rel="noopener">原網頁</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>Skills（Claude Code Docs）</td>
+<td>2027-01-02</td>
+<td><a href="https://code.claude.com/docs/en/skills" rel="noopener">原網頁</a></td>
+</tr>
+</tbody>
+</table></div>
 <p>另有 2 段私人 AI 對話作為來源，未公開。</p>
 <p><strong>AI 引用的資料：</strong> <a href="https://support.claude.com/en/articles/12512180-using-skills-in-claude" rel="noopener">Using skills in Claude（Claude Help Center）</a></p>
 <h2>核心觀念</h2>
@@ -53,7 +83,7 @@
 <tbody>
 <tr>
 <td><code>~/.claude/skills/</code>（使用者層級，所有對話共用）</td>
-<td>通常<strong>下一則訊息</strong>就看得到（自動重新載入）</td>
+<td><strong>同一個對話就會更新</strong>（官方文件）；沒出現就輸入 <code>/reload-skills</code></td>
 <td>看得到</td>
 </tr>
 <tr>
@@ -154,6 +184,14 @@
 </tbody>
 </table></div>
 <p>所以會用到電腦上程式的 skill（例如用 yt-dlp 下載影片），在網頁版看得到，但跑起來會失敗。要讓同一份 skill 在兩邊都不壞，寫法見<a href="../../../notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95/" rel="noopener">跨平台通用的 Skill 寫法</a>。</p>
+<h3>錄製 skill（Record a skill）：目前只有 Mac 版</h3>
+<p>在 Cowork 錄下螢幕操作，Claude 會把過程整理成 skill 草稿，看過再儲存。以下是 2027-01-02 查到的狀況：</p>
+<ul>
+<li><a href="https://support.claude.com/en/articles/12512198-how-to-create-custom-skills" rel="noopener">官方說明</a>寫明：只有 <strong>Mac 版的 Cowork</strong> 能用，Windows 和一般聊天都不支援；方案要 Pro、Max、Ultra 或 Team。</li>
+<li>Mac 版入口：輸入框的「+」→「Record a skill」。</li>
+<li><a href="https://claude.com/docs/cowork/changelog" rel="noopener">Cowork 更新紀錄</a> 2026-09-04 有一則 Windows 上 Record a skill 選擇視窗沒反應的修正，所以 Windows 版可能出現過這個選項，但是官方沒有宣布支援。</li>
+<li>Windows 的替代做法：在對話裡把流程做一遍，再請 Claude 用 <code>skill-creator</code> 整理成 skill；或用文字、截圖說明步驟。</li>
+</ul>
 <h2>名詞解析</h2>
 <div class="scroll"><table>
 <thead>
@@ -260,7 +298,7 @@
 <li><strong>不要手動改 App 同步下來的資料夾</strong>（<code>skills-plugin</code> 和 <code>~/.claude/skills/synced/</code> 都是）：那是 App 管理的，下次同步可能被覆蓋。只讀不改。</li>
 <li><strong>同步位置是實測找到的</strong>（2026-10-26）：網頁版上傳新版後，<code>skills-plugin</code> 裡的那份幾分鐘內就更新，而且和原始檔逐字相同；正在進行的對話不用重開，skill 清單就顯示新版說明。同一時間，<code>~/.claude/skills/synced/</code> 還停在前一天的版本。一開始只查 <code>synced</code>，誤判成「還沒同步」。</li>
 <li>桌面 App 裡沒選資料夾就開始的對話，檔案存在 App 的<strong>臨時資料夾</strong>，刪掉對話時會一起刪掉。要長期使用的 skill 或檔案，存到固定位置（例如 <code>C:\Projects\&lt;project&gt;</code>）。</li>
-<li>「正在進行的對話自動看到使用者層級 skill」是依 Claude Code 的設計推論，這次對話中<strong>尚未實際測試</strong>；若要求證，可在另一個對話新增 skill 後回來問。</li>
+<li>「正在進行的對話自動看到新的 skill」原本是推論，2027-01-02 已由<a href="https://code.claude.com/docs/en/skills" rel="noopener">官方文件</a>確認：Claude Code 會監看 <code>~/.claude/skills/</code> 和專案的 <code>.claude/skills/</code>，新增、修改、刪除都在同一個對話生效；沒出現時輸入 <code>/reload-skills</code>。自己還沒有實測。</li>
 <li>「帳號裡的 skill 會同步到電腦上的 Code session」<strong>已實際確認</strong>：在 Code session 的 skill 清單裡，看得到在網頁版上傳的 <code>anthropic-skills:youtube-download</code> 等 skill。</li>
 <li>上傳頁面的位置、方案限制來自 Claude Help Center，介面可能改版；找不到時以帳號設定頁實際看到的為準。</li>
 </ul>
@@ -286,6 +324,8 @@
 <li>2026-11-23：在相關筆記加上「skill 停用與隱藏」的連結（同步 skill 可用 <code>skillOverrides</code> 停用，已實測）</li>
 <li>2026-12-07：更新同步位置：自己上傳的 skill 改放 <code>%APPDATA%\Claude\rpm\…\plugin_&lt;id&gt;\skills\</code>，<code>skills-plugin</code> 只剩內建 skill；上傳後沒自動同步、重開 App 才同步（來源：Claude Code 對話（標題未公開））</li>
 <li>2026-12-23：補 <code>synced</code> 與 <code>rpm</code> 兩個同步資料夾的差異（來源：官方 Skills 文件與本機比對，Claude Code 對話）</li>
+<li>2027-01-02：補「錄製 skill」只支援 Mac 版 Cowork、Windows 不支援（來源：Claude Help Center 與 Cowork 更新紀錄）</li>
+<li>2027-01-02：官方文件確認電腦上的 skill 在同一個對話就會更新，補 <code>/reload-skills</code>（來源：Claude Code Docs）</li>
 </ul>
 
 </div>

@@ -7,7 +7,7 @@ lang: zh
 notes:
   - notes/claude/Claude-Skill-載入與可見範圍.md
   - notes/claude/Claude-Code-skill-停用與隱藏-skillOverrides-與-disable-model-invocation.md
-notes_checked: "b877ce2"
+notes_checked: "5205d85"
 tags:
   - claude
   - claude-code
