@@ -30,11 +30,29 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#powershell">PowerShell</a></div>
 <h1>PowerShell 增量備份到 NAS：雜湊比對、舊版保留與 UNC 路徑</h1>
-<div class="meta">PowerShell・建立 2026-12-01・更新 2026-12-09</div>
+<div class="meta">PowerShell・建立 2026-12-01・更新 2027-01-03</div>
 <div class="tags"><span>#powershell</span><span>#備份</span><span>#NAS</span><span>#SMB</span><span>#UNC</span><span>#sha256</span></div>
 <div class="summary">小量的 JSON 資料不必每次打包整份 zip：用 SHA-256 比對只複製有變的檔，被改的舊版移到 <code>history\&lt;時間&gt;\</code> 保留，目的地一律寫 UNC 路徑，連不到就停下來；再用工作排程每天自動跑，錯誤寫進本機 log。</div>
 <div class="body">
 <h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Mapped network drive may fail to reconnect（Microsoft Learn）</td>
+<td>2027-01-03</td>
+<td><a href="https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/mapped-network-drive-fail-reconnect" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
 <p>另有 1 段私人 AI 對話作為來源，未公開。</p>
 <p>例子是 <code>C:\Projects\&lt;project&gt;\backup-data.ps1</code>，把 <code>data\</code> 底下的資料檔備份到 NAS <code>\\&lt;nas&gt;\&lt;share&gt;\&lt;backup-dir&gt;</code>。在 Windows PowerShell 5.1 與 PowerShell 7 都測過。</p>
 <h2>核心觀念</h2>
@@ -57,6 +75,7 @@
 <p>新版先複製成 <code>檔名.partial</code>，算一次雜湊確認和來源相同，再改名成正式檔名。複製到一半斷線時，<code>current\</code> 裡不會出現寫一半的檔。</p>
 <h3>目的地寫 UNC，不寫磁碟代號</h3>
 <p>網路磁碟機代號（例如 <code>P:</code> 對應 <code>\\&lt;nas&gt;\&lt;share&gt;</code>）可能顯示 Unavailable：<code>Get-SmbMapping</code> 或 <code>net use</code> 看得到它，但 <code>Test-Path P:\</code> 是 <code>False</code>；同一時間 <code>Test-Path \\&lt;nas&gt;\&lt;share&gt;</code> 卻是 <code>True</code>，直接讀得到。腳本一律寫 UNC 路徑（<code>\\主機\分享\…</code>）就不受影響。</p>
+<p>微軟有一篇<a href="https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/mapped-network-drive-fail-reconnect" rel="noopener">同樣症狀的說明</a>：<code>net use</code> 顯示 Unavailable、檔案總管的磁碟機出現紅色 X。文件只寫適用 Windows 10 1809，也沒有說明原因；解法是登入時用腳本重新連線。這台是 Windows 11，是不是同一個問題沒有確認。</p>
 <p>連線檢查用 <code>[System.IO.Path]::GetPathRoot($Destination)</code> 取出分享根目錄（UNC 是 <code>\\主機\分享</code>、本機是 <code>C:\</code>），連不到就 <code>Write-Error</code> 停下，<strong>不要改寫到別的地方</strong>，否則會以為有備份、其實沒有。</p>
 <h2>操作流程</h2>
 <ol>
@@ -146,6 +165,7 @@ $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interac
 <li>2026-12-01：建立（來源：Claude Code（標題未公開））</li>
 <li>2026-12-01：加入改成每天固定時間排程的做法、<code>trap</code> 寫本機 log、排程身分與未實測項目（來源：同一個對話的追問）</li>
 <li>2026-12-09：加相關筆記連結（QNAP 驗證碼登入失敗）</li>
+<li>2027-01-03：加上微軟對網路磁碟機顯示 Unavailable 的說明與適用範圍</li>
 </ul>
 
 </div>

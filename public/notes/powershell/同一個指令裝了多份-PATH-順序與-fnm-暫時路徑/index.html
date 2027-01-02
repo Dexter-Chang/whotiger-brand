@@ -30,11 +30,29 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#powershell">PowerShell</a></div>
 <h1>同一個指令裝了多份：PATH 順序與 fnm 暫時路徑</h1>
-<div class="meta">PowerShell・建立 2026-10-31・更新 2026-12-14</div>
+<div class="meta">PowerShell・建立 2026-10-31・更新 2027-01-03</div>
 <div class="tags"><span>#powershell</span><span>#path</span><span>#npm</span><span>#fnm</span><span>#codex</span><span>#windows</span></div>
 <div class="summary">同一個指令名稱（例如 <code>codex</code>）可能裝了好幾份；打指令時跑哪一份取決於 PATH 的順序，而且終端機、Claude、排程看到的 PATH 不一定一樣，所以自動化要用完整路徑並記錄版本。</div>
 <div class="body">
 <h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>about_Command_Precedence（Microsoft Learn）</td>
+<td>2027-01-02</td>
+<td><a href="https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_command_precedence" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
 <p>另有 2 段私人 AI 對話作為來源，未公開。</p>
 <h2>核心觀念</h2>
 <h3>PATH 順序決定誰先被執行</h3>
@@ -70,6 +88,8 @@
 </tr>
 </tbody>
 </table></div>
+<h3>PowerShell 找執行檔之前，先找別名和函式</h3>
+<p>在 PowerShell 打指令名稱時，順序是別名 → 函式 → cmdlet → 執行檔（<a href="https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_command_precedence" rel="noopener">官方文件</a>）。所以 PATH 順序只決定「執行檔之間」誰先；同名的別名或函式會蓋過所有執行檔。<code>Get-Command &lt;名稱&gt; -All</code> 會全部列出，<code>where.exe</code> 只看檔案，兩邊結果不同時多半是這個原因。</p>
 <h3>為什麼「我的終端機」和「Claude」看到的不一樣</h3>
 <ul>
 <li>npm 的全域位置在 fnm 產生的 <code>fnm_multishells\&lt;編號&gt;</code> 底下，這是 <strong>每開一個終端機才建立的暫時資料夾</strong>（Junction，指向 fnm 的預設 Node 版本）。</li>
@@ -131,7 +151,7 @@
 <li><strong>列出所有同名指令（依 PATH 順序）。</strong><pre><code class="language-powershell">Get-Command codex -All | Select-Object Name, CommandType, Source
 where.exe codex
 </code></pre>
-</li>
+<code>where.exe</code> 的 <code>.exe</code> 不能省：PowerShell 裡的 <code>where</code> 是 <code>Where-Object</code> 的別名，少了 <code>.exe</code> 不會印出任何東西，容易誤以為沒有安裝。</li>
 <li><strong>查 npm 版：</strong> 全域位置與版本。<pre><code class="language-powershell">npm prefix -g
 npm list -g @openai/codex --depth=0
 </code></pre>
@@ -185,6 +205,7 @@ npm list -g @openai/codex --depth=0
 <li>2026-12-01：加上相關筆記「搬移專案資料夾」、「Claude Code 終端機版更新」</li>
 <li>2026-12-01：加上相關筆記「Windows 套件管理」</li>
 <li>2026-12-14：加上整併 Node.js 與 FFmpeg 成一份的實例、winget 留下舊 PATH 項目（來源：Claude 對話（標題未公開））</li>
+<li>2027-01-03：加上別名與函式優先於執行檔、<code>where</code> 少了 <code>.exe</code> 的陷阱（寫短文時實測並查官方文件）</li>
 </ul>
 
 </div>

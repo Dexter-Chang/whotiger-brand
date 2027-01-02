@@ -6,7 +6,7 @@ category: windows
 lang: zh
 notes:
   - notes/powershell/搬移專案資料夾-venv-git-worktree-與雜湊驗證.md
-notes_checked: "22ce930"
+notes_checked: "6ef576c"
 tags:
   - windows
   - git

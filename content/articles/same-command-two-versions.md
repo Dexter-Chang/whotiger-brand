@@ -6,7 +6,7 @@ category: windows
 lang: zh
 notes:
   - notes/powershell/同一個指令裝了多份-PATH-順序與-fnm-暫時路徑.md
-notes_checked: "22ce930"
+notes_checked: "6ef576c"
 tags:
   - windows
   - powershell

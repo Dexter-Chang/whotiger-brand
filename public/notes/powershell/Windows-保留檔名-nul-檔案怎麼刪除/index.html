@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Windows 保留檔名：nul 檔案怎麼刪除｜WhoTiger</title>
-<meta name="description" content="nul 是 Windows 保留給裝置的名稱，一般方式不好處理叫這個名字的檔案；在完整路徑前加 \\?\，用 PowerShell 就能檢查並刪除。">
+<meta name="description" content="nul 是 Windows 保留給裝置的名稱，一般方式不好處理叫這個名字的檔案；在完整路徑前加 \\?\，PowerShell 7 就能檢查並刪除；內建的 5.1 要改用 cmd /c del。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
@@ -30,9 +30,9 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#powershell">PowerShell</a></div>
 <h1>Windows 保留檔名：nul 檔案怎麼刪除</h1>
-<div class="meta">PowerShell・建立 2026-12-01</div>
+<div class="meta">PowerShell・建立 2026-12-01・更新 2027-01-03</div>
 <div class="tags"><span>#windows</span><span>#powershell</span><span>#保留檔名</span><span>#檔案系統</span></div>
-<div class="summary"><code>nul</code> 是 Windows 保留給裝置的名稱，一般方式不好處理叫這個名字的檔案；在完整路徑前加 <code>\\?\</code>，用 PowerShell 就能檢查並刪除。</div>
+<div class="summary"><code>nul</code> 是 Windows 保留給裝置的名稱，一般方式不好處理叫這個名字的檔案；在完整路徑前加 <code>\\?\</code>，PowerShell 7 就能檢查並刪除；內建的 5.1 要改用 <code>cmd /c del</code>。</div>
 <div class="body">
 <h2>來源</h2>
 <div class="scroll"><table>
@@ -61,7 +61,8 @@
 <ul>
 <li><strong>保留裝置名稱</strong>：<code>CON</code>、<code>PRN</code>、<code>AUX</code>、<code>NUL</code>、<code>COM1</code>～、<code>LPT1</code>～ 等名稱代表裝置，不建議拿來當檔名；官方說明後面直接加副檔名（例如 <code>NUL.txt</code>）也視同 <code>NUL</code>。</li>
 <li><strong><code>\\?\</code> 前置詞</strong>：放在完整路徑前面，告訴 Windows API 不要解析路徑字串、直接交給檔案系統，所以 <code>nul</code> 會被當成普通檔名。只能用在絕對路徑，而且不是所有 API 都支援。</li>
-<li><strong>怎麼出現的（推測，未查證）</strong>：常見情況是在 Git Bash 這類 POSIX shell 裡寫了 Windows 習慣的 <code>&gt; nul</code>，結果真的建立一個叫 <code>nul</code> 的檔案；POSIX shell 要寫 <code>/dev/null</code>。這次的檔案是 0 位元組，實際成因沒有追查。</li>
+<li><strong>怎麼出現的</strong>：在 Git Bash 裡寫 Windows 習慣的 <code>&gt; nul</code>，會真的建立一個叫 <code>nul</code> 的檔案（2027-01-02 實測可重現）；Git Bash 要寫 <code>/dev/null</code>。當初那個 0 位元組的檔案是不是這樣來的，沒有追查。</li>
+<li><strong>放著不管的影響</strong>：git 專案裡有 <code>nul</code> 時，<code>git add .</code> 會整個失敗（<code>error: unable to index file 'nul'</code>，結束碼 128），其他正常的檔案也加不進去（2027-01-02 實測）。</li>
 </ul>
 <h2>名詞解析</h2>
 <div class="scroll"><table>
@@ -86,6 +87,7 @@
 </tbody>
 </table></div>
 <h2>操作流程</h2>
+<h3>PowerShell 7</h3>
 <p>2026-12-01 在 Windows 11、PowerShell 7 實測成功。</p>
 <ol>
 <li>先看清楚要刪的是什麼（大小、時間）：<pre><code class="language-powershell">Get-Item -LiteralPath '\\?\C:\temp\nul' -Force | Select-Object Length, LastWriteTime
@@ -98,11 +100,17 @@
 </code></pre>
 </li>
 </ol>
+<h3>Windows PowerShell 5.1（7 也能用）</h3>
+<p>2027-01-02 兩版都實測成功。用命令提示字元的 <code>del</code> 刪，再列資料夾確認（<code>C:\temp</code> 換成檔案所在的資料夾）：</p>
+<pre><code class="language-powershell">cmd /c 'del "\\?\C:\temp\nul"'
+Get-ChildItem C:\temp -Force | Select-Object Name
+</code></pre>
+<p>有裝 Git 的話，在 Git Bash 裡 <code>rm nul</code> 也刪得掉。</p>
 <h2>心得與注意事項</h2>
 <ul>
 <li>用 <code>-LiteralPath</code>，避免路徑裡的字元被當成萬用字元。</li>
 <li>刪除前先看大小與內容，確認不是有資料的檔案。</li>
-<li>Windows PowerShell 5.1 沒有實測。</li>
+<li><strong>5.1 會假裝刪掉</strong>：用 <code>\\?\</code> 的 <code>Remove-Item</code> 沒有錯誤訊息，但是檔案還在；<code>Test-Path</code> 也回 <code>False</code>，因為它一開始就看不到這個檔案。要列出資料夾內容才能確認。</li>
 </ul>
 <h2>相關筆記</h2>
 <ul>
@@ -112,6 +120,7 @@
 <h2>更新紀錄</h2>
 <ul>
 <li>2026-12-01：建立（來源：Claude 對話中實際刪除一個 <code>nul</code> 檔，並對照 Microsoft Learn 搜尋摘要）</li>
+<li>2027-01-03：補上 5.1 的失效情況與 <code>cmd /c del</code> 做法、Git Bash 重現成因、<code>git add .</code> 會失敗（寫短文時實測）</li>
 </ul>
 
 </div>

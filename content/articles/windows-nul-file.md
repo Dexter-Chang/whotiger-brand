@@ -6,7 +6,7 @@ category: windows
 lang: zh
 notes:
   - notes/powershell/Windows-保留檔名-nul-檔案怎麼刪除.md
-notes_checked: "22ce930"
+notes_checked: "6ef576c"
 tags:
   - windows
   - powershell

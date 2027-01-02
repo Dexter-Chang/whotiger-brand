@@ -6,7 +6,7 @@ category: windows
 lang: zh
 notes:
   - notes/powershell/PowerShell-增量備份到-NAS-雜湊比對舊版保留與-UNC-路徑.md
-notes_checked: "22ce930"
+notes_checked: "6ef576c"
 tags:
   - powershell
   - backup
