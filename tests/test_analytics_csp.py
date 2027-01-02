@@ -39,6 +39,7 @@ class AnalyticsTest(unittest.TestCase):
         for url, text in pages.items():
             with self.subTest(url):
                 self.assertEqual(text.count(BEACON), 1)
+                self.assertEqual(text.count('"spa": false'), 1)
                 self.assertEqual(re.findall(r"<script(?![^>]*\bsrc=)", text), [])
         self.assertTrue((out / "filter.js").is_file())
         self.assertIn('src="../filter.js"', pages["articles/index.html"])
