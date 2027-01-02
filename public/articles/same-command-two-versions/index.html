@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>同一個指令裝了兩份，到底跑哪一份｜WhoTiger</title>
+<meta name="description" content="我在終端機看到的是新版，AI 幫我跑的卻是舊版，明明打的是同一個指令。原因是電腦裡裝了好幾份，而每個環境找的順序不一樣。記錄怎麼查、怎麼只留一份。">
+<link rel="canonical" href="https://www.whotiger.com/articles/same-command-two-versions/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="同一個指令裝了兩份，到底跑哪一份｜WhoTiger">
+<meta property="og:description" content="我在終端機看到的是新版，AI 幫我跑的卻是舊版，明明打的是同一個指令。原因是電腦裡裝了好幾份，而每個環境找的順序不一樣。記錄怎麼查、怎麼只留一份。">
+<meta property="og:url" content="https://www.whotiger.com/articles/same-command-two-versions/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>同一個指令裝了兩份，到底跑哪一份</h1>
+<div class="meta">Windows・2027-01-03</div>
+<div class="tags"><span>#windows</span><span>#powershell</span><span>#path</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>同一個指令，我跑是新版，AI 跑是舊版。</li>
+<li><strong>原因：</strong>裝了不只一份，每個環境找的順序不一樣。</li>
+<li><strong>查法：</strong><code>Get-Command 指令 -All</code> 列出每一份。</li>
+<li><strong>自動化：</strong>寫完整路徑，不要靠順序。</li>
+</ul>
+</blockquote>
+<p>我用的 AI 工具 Codex 有指令版，打 <code>codex</code> 就能用。有一次我在終端機查版本，是 0.166.0。同一台電腦，Claude 去執行 <code>codex</code>，卻是 0.155.0。</p>
+<p>兩邊打的字一模一樣，查下去才發現電腦裡總共有三份。</p>
+<h2>這三份是哪裡來的</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>怎麼裝的</th>
+<th>版本</th>
+<th>打 <code>codex</code> 找得到嗎</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用 npm 裝的</td>
+<td>0.166.0</td>
+<td>我的終端機找得到</td>
+</tr>
+<tr>
+<td>官方安裝程式</td>
+<td>0.155.0</td>
+<td>找得到</td>
+</tr>
+<tr>
+<td>桌面 App 自己帶的</td>
+<td>另一個測試版</td>
+<td>找不到，App 自己用</td>
+</tr>
+</tbody>
+</table></div>
+<p>前兩份都是我自己裝的。本來就有官方安裝的那份，後來我又用 npm 裝了最新版，但是它不會去更新原本那份，只是多裝了一份。</p>
+<h2>Windows 怎麼決定跑哪一份</h2>
+<p>電腦有一張清單叫 PATH，記著「要去哪些資料夾找指令」。打指令的時候，就從第一個資料夾開始找，<strong>先找到的就執行</strong>，後面同名的不會用到，也不會提醒。</p>
+<p>而這張清單，每個環境看到的可能不一樣。</p>
+<p>我當時用 fnm 管理 Node.js，它會在每次開終端機的時候，臨時加一個資料夾到清單最前面，npm 裝的 <code>codex</code> 就在裡面。Claude 執行指令時沒有經過這一步，所以它看不到那個資料夾，只找得到官方安裝的那份。</p>
+<h2>怎麼查</h2>
+<p>列出所有同名的指令，第一個就是會執行的：</p>
+<pre><code class="language-powershell">Get-Command codex -All | Select-Object CommandType, Source
+where.exe codex
+</code></pre>
+<p>兩行都跑，是因為 PowerShell 找指令前，會先看有沒有同名的別名和函式，<a href="https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_command_precedence" rel="noopener">順序排在執行檔前面</a>。<code>where.exe</code> 只看檔案，所以兩邊結果不同時，多半是被別名或函式蓋過去了。</p>
+<p><code>where.exe</code> 的 <code>.exe</code> 不能省。在 PowerShell 裡，<code>where</code> 是另一個指令的別名，少了 <code>.exe</code> 什麼都不會印出來，很容易以為是沒有安裝。</p>
+<p>還有一點要注意：這兩行要在<strong>出問題的那個環境</strong>裡跑。在自己的終端機查，看到的是自己的清單，不是 AI 或排程看到的。</p>
+<h2>要留哪一份</h2>
+<p>兩份放著不一定會壞，只是會一直搞混。我後來把 npm 那份移除，只留官方安裝的。</p>
+<p>過了一個多月，Node.js 和 FFmpeg 也遇到同樣的情況。那次是這樣決定的：</p>
+<ol>
+<li><strong>留自動化本來就在用的那份。</strong> 排程和 AI 已經在用它，移除另一份，影響最小。</li>
+<li><strong>留有別人依賴的那份。</strong> 我的影片下載工具是跟著其中一份 FFmpeg 一起裝的，移除它可能會弄壞下載工具。</li>
+<li><strong>用原本的工具移除。</strong> npm 裝的就用 npm 移除，不要直接刪資料夾。</li>
+</ol>
+<h2>移除之後，要開新的視窗確認</h2>
+<p>已經開著的終端機，記得的還是舊的清單。在舊視窗裡測，會以為沒有成功。</p>
+<p>另外，winget 移除軟體之後，可能會把舊的路徑留在 PATH 裡。這次它有提示，說無法確定那一筆是不是它加的，所以保留下來。如果那個資料夾已經不存在，可以自己到「編輯系統環境變數」裡刪掉那一筆。</p>
+<h2>自動化不要靠順序</h2>
+<p>給排程或 AI 用的腳本，我改成寫完整路徑，執行前先記下版本：</p>
+<pre><code class="language-powershell">$codex = "$env:LOCALAPPDATA\Programs\OpenAI\Codex\bin\codex.exe"
+&amp; $codex --version
+</code></pre>
+<p>這樣就算以後又多裝了一份，腳本跑的還是同一個。</p>
+<p>下次如果遇到「我這邊可以，它那邊不行」，要不要考慮先問一句：我們跑的是同一份嗎？</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/powershell/%E5%90%8C%E4%B8%80%E5%80%8B%E6%8C%87%E4%BB%A4%E8%A3%9D%E4%BA%86%E5%A4%9A%E4%BB%BD-PATH-%E9%A0%86%E5%BA%8F%E8%88%87-fnm-%E6%9A%AB%E6%99%82%E8%B7%AF%E5%BE%91.md">同一個指令裝了多份：PATH 順序與 fnm 暫時路徑</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85", "spa": false}'></script>
+</body>
+</html>

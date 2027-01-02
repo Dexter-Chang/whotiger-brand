@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>改規則之前，先拿舊資料試算一次｜WhoTiger</title>
+<meta name="description" content="漏抓了一筆資料，直覺是多加一個關鍵字。拿過去收集的資料試算才發現，那個字會多抓到上百筆不相關的。記錄改比對規則的順序，以及怎麼用數字決定門檻。">
+<link rel="canonical" href="https://www.whotiger.com/articles/test-rule-on-old-data/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="改規則之前，先拿舊資料試算一次｜WhoTiger">
+<meta property="og:description" content="漏抓了一筆資料，直覺是多加一個關鍵字。拿過去收集的資料試算才發現，那個字會多抓到上百筆不相關的。記錄改比對規則的順序，以及怎麼用數字決定門檻。">
+<meta property="og:url" content="https://www.whotiger.com/articles/test-rule-on-old-data/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>改規則之前，先拿舊資料試算一次</h1>
+<div class="meta">資料處理・2027-01-03</div>
+<div class="tags"><span>#python</span><span>#data-quality</span><span>#testing</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>情況：</strong>規則漏抓一筆，想多加一個關鍵字。</li>
+<li><strong>風險：</strong>加下去，不知道會多抓到多少不該抓的。</li>
+<li><strong>做法：</strong>用舊資料跑新舊兩版，只看結果有變的。</li>
+<li><strong>方向：</strong>放寬要看抓錯，改嚴要看漏掉。</li>
+</ul>
+</blockquote>
+<p>我有一個自己用的小工具，會整理求職網站上的職缺，用關鍵字判斷是不是遠端工作。有一天發現它漏了一筆：那個職缺標明完全遠端，但是內文只寫「授課地點：線上或不限區域」，沒有出現「遠端」兩個字。</p>
+<p>最直覺的修法，就是把「線上」也加進關鍵字。還好先試算了一次。</p>
+<h2>加一個字，會多抓到誰</h2>
+<p>手上剛好有 548 筆以前收集的資料。先數一下「線上」出現在哪裡，結果有 121 筆，很多是這種：</p>
+<ul>
+<li>負責<strong>線上</strong>問題排查</li>
+<li>維護<strong>線上</strong>遊戲</li>
+<li>透過電話或<strong>線上</strong>方式聯繫</li>
+</ul>
+<p>這些都和遠端工作沒有關係。如果直接加進去，會多出一大堆錯的，比漏一筆還麻煩。</p>
+<p>後來改成比較窄的規則：寫了「地點不限」，或是<strong>工作地點、授課地點</strong>寫線上，才算。重新試算，只多抓到 4 筆，逐筆看過，4 筆都是對的。</p>
+<h2>怎麼試算</h2>
+<p>重點是只列出<strong>結果有變的</strong>，數量少，才有辦法一筆一筆看：</p>
+<pre><code class="language-python">import re
+
+
+def is_remote(text, rule):
+    return bool(re.search(rule, text))
+
+
+OLD = r"遠端|在家工作"
+NEW = r"遠端|在家工作|線上"
+
+history = [
+    "可在家工作，每週開會一次",
+    "授課地點：線上或不限區域",
+    "負責線上問題排查",
+    "維護線上遊戲伺服器",
+]
+
+for text in history:
+    before, after = is_remote(text, OLD), is_remote(text, NEW)
+    if before != after:
+        print(before, "→", after, text)
+</code></pre>
+<p>這個小例子會列出 3 筆，只有第一筆是想要的，另外兩筆一看就知道不對。</p>
+<p>實際做的時候，有兩件事要注意：</p>
+<ul>
+<li><strong>用正式程式裡的同一個判斷函式。</strong> 另外寫一份，試算的結果和上線後可能不一樣。</li>
+<li><strong>在複製出來的資料上跑。</strong> 我的工具會記錄「看到哪裡了」，直接跑會把正式的紀錄改掉。</li>
+</ul>
+<p>看完之後，才改正式的程式，並且把「該抓的」和「不該抓的」例子都寫成測試。</p>
+<h2>順便抓到原本就錯的</h2>
+<p>試算的時候，還看到一個舊問題。規則裡有一條：出現「需進辦公室」，就不是遠端。</p>
+<p>但是「<strong>不</strong>需進辦公室」裡面，也有「需進辦公室」這幾個字。被這條規則排除的 7 筆，有 6 筆其實是全遠端。</p>
+<p>這種錯自己很難想到，因為寫規則的時候，腦中只有想抓的那種句子。</p>
+<h2>改嚴的時候，要反過來看</h2>
+<p>另一個專案是整理資安事件的公告，這次剛好相反，原本比對太寬，要改嚴。怕的就不是抓錯，而是<strong>不見了也沒人知道</strong>。</p>
+<p>所以多做了兩個檢查：</p>
+<ol>
+<li><strong>自己查自己。</strong> 一萬多筆公告，每一筆都用自己的名稱去查，都應該查得到自己。查不到的，就是規則太嚴。</li>
+<li><strong>對總數。</strong> 合併重複的公告之後，把每一組包含的筆數加起來，要等於原本的總數。</li>
+</ol>
+<p>第二項真的抓到問題：舊版會默默吃掉一筆公告。只看畫面完全看不出來，對總數才發現。</p>
+<h2>門檻不要用猜的</h2>
+<p>那個專案還要決定：兩個網站登的公告，日期差幾天以內，算是同一件事？</p>
+<p>與其猜 3 天還是 10 天，不如看資料怎麼說。兩邊都有登的有 2,061 組：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>日期相差</th>
+<th>包含多少</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 天內</td>
+<td>85.1%</td>
+</tr>
+<tr>
+<td>7 天內</td>
+<td>98.5%</td>
+</tr>
+<tr>
+<td>10 天內</td>
+<td>99.2%</td>
+</tr>
+</tbody>
+</table></div>
+<p>從 7 天放寬到 10 天，只多了 0.7%，卻開始有可能把同一家公司前後兩次的事件當成同一件。所以選 7 天。</p>
+<h2>試算也看不到的</h2>
+<p>舊資料裡沒有的情況，試算就測不到，例如中文網址，或是兩家同名的公司。這種要自己做假資料來測。</p>
+<p>還有，試算時看到的其他問題，我會先記下來，不順手一起改。一次改兩件事，結果變了，就不知道是哪一個造成的。</p>
+<p>下次想改規則，可以先問一句：加下去，會多出哪幾筆？答得出來再改。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/engineering/%E6%94%B9%E6%AF%94%E5%B0%8D%E8%A6%8F%E5%89%87%E5%89%8D%E5%85%88%E7%94%A8%E6%AD%B7%E5%8F%B2%E8%B3%87%E6%96%99%E8%A9%A6%E7%AE%97%E6%96%B0%E8%88%8A%E5%B7%AE%E7%95%B0.md">改比對規則前先用歷史資料試算新舊差異</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85", "spa": false}'></script>
+</body>
+</html>

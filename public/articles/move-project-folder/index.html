@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>搬專案資料夾，不是剪下貼上就好｜WhoTiger</title>
+<meta name="description" content="專案越積越多，想把舊的收進封存資料夾，才發現裡面常常記著原本的路徑，搬走就壞。記錄我搬 15 個資料夾之前查什麼、哪些東西會壞、怎麼確定內容沒少。">
+<link rel="canonical" href="https://www.whotiger.com/articles/move-project-folder/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="搬專案資料夾，不是剪下貼上就好｜WhoTiger">
+<meta property="og:description" content="專案越積越多，想把舊的收進封存資料夾，才發現裡面常常記著原本的路徑，搬走就壞。記錄我搬 15 個資料夾之前查什麼、哪些東西會壞、怎麼確定內容沒少。">
+<meta property="og:url" content="https://www.whotiger.com/articles/move-project-folder/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>搬專案資料夾，不是剪下貼上就好</h1>
+<div class="meta">Windows・2027-01-03</div>
+<div class="tags"><span>#windows</span><span>#git</span><span>#python</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>搬之前：</strong>查有沒有排程、捷徑、設定檔記著這個路徑。</li>
+<li><strong>會壞的：</strong>Python 虛擬環境、可編輯安裝、git worktree。</li>
+<li><strong>搬的方法：</strong>同一顆硬碟用「改名」，不要複製再刪。</li>
+<li><strong>搬完：</strong>比對每個檔案的內容，不要只看資料夾還在。</li>
+</ul>
+</blockquote>
+<p>我的專案都放在同一個資料夾下面，第一層累積到四十幾個，看起來很扁平，我擔心以後專案越多越難管理。一盤點，有些已經超過半年沒動了。</p>
+<p>我想把這些舊的收進一個封存資料夾。聽起來只是搬個位置，但是專案裡面常常藏著「我原本在哪裡」的紀錄，搬走之後就對不上了。</p>
+<h2>搬之前，先查誰在找它</h2>
+<p>我請 AI 先只看不改，查這些地方有沒有寫到要搬的路徑：</p>
+<ul>
+<li>工作排程、開機啟動項目、桌面捷徑。</li>
+<li>PATH 和其他環境變數。</li>
+<li>AI 工具的設定檔、自動執行的腳本。</li>
+<li>現在有沒有程式正在用這個資料夾。</li>
+</ul>
+<p>這次二十個候選裡，只有一個被設定檔提到，而且只是開啟偏好，不影響使用。如果有排程在用，就要先改排程再搬。</p>
+<h2>哪些東西搬了會壞</h2>
+<p>當時有些只是查到「裡面記著舊路徑」，沒有真的看到壞掉。寫這篇時，另外做了一個小專案搬搬看，結果是這樣：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>東西</th>
+<th>搬完之後</th>
+<th>怎麼修</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python 虛擬環境的 <code>pip.exe</code></td>
+<td>執行失敗</td>
+<td>重建虛擬環境</td>
+</tr>
+<tr>
+<td>虛擬環境的啟動腳本</td>
+<td>裡面還是舊路徑</td>
+<td>重建虛擬環境</td>
+</tr>
+<tr>
+<td>可編輯安裝（<code>pip install -e .</code>）</td>
+<td>找不到自己的套件</td>
+<td>在新位置重新安裝</td>
+</tr>
+<tr>
+<td>git worktree</td>
+<td>說它不是 git 專案</td>
+<td><code>git worktree repair</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>虛擬環境</strong>是專案自己的一套 Python 套件。<a href="https://docs.python.org/3/library/venv.html" rel="noopener">官方文件</a>直接說它不適合搬動或複製，到新位置重建就好。急著用的話，<code>python.exe -m pip</code> 在測試裡還能動，只是其他地方仍然記著舊路徑，不建議一直這樣用。</p>
+<p><strong>git worktree</strong> 是同一個專案多開出來的工作資料夾，它用一個小檔案記著主專案在哪裡。主專案搬走後，到新位置執行：</p>
+<pre><code class="language-powershell">git -C 'C:\新位置\專案' worktree repair
+</code></pre>
+<p>它會印出 <code>repair: .git file broken</code>。看到 broken 不用緊張，意思是它找到壞掉的連結並且修了。修完再到那個工作資料夾跑一次 <code>git status</code>，能正常顯示才算好。</p>
+<p>專案自己的 git 紀錄和遠端設定都在 <code>.git</code> 資料夾裡，會跟著搬，不用處理。</p>
+<h2>怎麼搬</h2>
+<p>同一顆硬碟裡，用改名的方式搬：</p>
+<pre><code class="language-powershell">[System.IO.Directory]::Move('C:\舊位置\專案', 'C:\新位置\專案')
+</code></pre>
+<p>它只是改掉資料夾登記的位置，不會真的複製裡面的檔案，所以一 GB 多的資料夾也不用等它複製，這次 15 個都沒有搬到一半的情況。目的地如果已經有同名的資料夾，它會直接失敗，不會合併在一起。</p>
+<p>這個方法不能跨硬碟。</p>
+<h2>怎麼確定沒有少東西</h2>
+<p>搬之前和搬之後，各記錄一次每個檔案的相對路徑、大小和內容指紋（SHA-256），兩份比對，差異要是 0。</p>
+<pre><code class="language-powershell">Get-ChildItem 'C:\舊位置\專案' -Recurse -File -Force |
+    Get-FileHash |
+    Select-Object Hash, Path |
+    Export-Csv 搬之前.csv -Encoding UTF8
+</code></pre>
+<p>搬完再做一次，把路徑前面不同的部分去掉再比。有用 git 的，另外比對最新的 commit 和還沒提交的修改。</p>
+<p>檔案很多的時候會很久。我有一個資料夾六萬多個檔案，前後兩次超過十分鐘，只能放在背景跑。</p>
+<h2>不是每個都值得搬</h2>
+<ul>
+<li><strong>分批搬。</strong> 每批先列清單確認過再動，出問題時範圍小。</li>
+<li><strong>很快會再用到的，就留著。</strong> 有五個示範專案本來也在名單上，但是搬完還要重建環境，所以留在原位。</li>
+<li><strong>重建環境要刪掉舊的。</strong> 這是另一件要確認的事，不要順手一起做。</li>
+</ul>
+<p>最後搬了 15 個，第一層從 44 個變成 29 個，檔案比對差異都是 0。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/powershell/%E6%90%AC%E7%A7%BB%E5%B0%88%E6%A1%88%E8%B3%87%E6%96%99%E5%A4%BE-venv-git-worktree-%E8%88%87%E9%9B%9C%E6%B9%8A%E9%A9%97%E8%AD%89.md">搬移專案資料夾：venv、git worktree 與雜湊驗證</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85", "spa": false}'></script>
+</body>
+</html>

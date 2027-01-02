@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>先做一條能走到底的路｜WhoTiger</title>
+<meta name="description" content="我的一個專案前五天進展很快，接下來十週幾乎都在討論文件。後來改成每一層只做最薄的一份，先串成一條能用的路，核准後一個對話就做出來了。">
+<link rel="canonical" href="https://www.whotiger.com/articles/one-end-to-end-path/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="先做一條能走到底的路｜WhoTiger">
+<meta property="og:description" content="我的一個專案前五天進展很快，接下來十週幾乎都在討論文件。後來改成每一層只做最薄的一份，先串成一條能用的路，核准後一個對話就做出來了。">
+<meta property="og:url" content="https://www.whotiger.com/articles/one-end-to-end-path/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>先做一條能走到底的路</h1>
+<div class="meta">AI 自動化・2027-01-03</div>
+<div class="tags"><span>#workflow</span><span>#claude-code</span><span>#planning</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>一層一層做完整，很久都沒有能用的東西。</li>
+<li><strong>改法：</strong>每一層只做最薄的一份，先從頭串到尾。</li>
+<li><strong>不能省：</strong>品質規則，還有單人使用也會遇到的問題。</li>
+<li><strong>要寫下來：</strong>先不做的事，什麼時候要回來做。</li>
+</ul>
+</blockquote>
+<p>我有一個分析圍棋棋譜的專案，前四個階段五天就做完了。然後接下來的十週，程式只動了四次。</p>
+<p>不是沒有在做事。一直都在和 AI 討論規格、改文件、擬草稿，但是專案看起來就是沒有往前。我忍不住問 AI：別人是越用越好用，為什麼到我這邊，感覺工作量反而變大？</p>
+<h2>卡在還用不到的東西</h2>
+<p>原本的計畫是一層一層來：先把所有的資料格式和規則定好，再做分析流程，最後才做找出問題手的功能。</p>
+<p>光是第一層，就有大約四十項規則要先寫清楚。其中不少是為了「以後很多人在雲端一起用」準備的，但是現在只有我一個人，在自己的電腦上用。</p>
+<p>照這個順序，要等到最後一層，才會有東西可以真的拿來用。</p>
+<h2>換一個切法</h2>
+<p>後來改成先選一個最小、但是從頭到尾完整的功能：</p>
+<blockquote>
+<p>放進一盤棋，跑完分析，告訴我損失最大的三手是哪裡。</p>
+</blockquote>
+<p>每一層只做這個功能需要的部分，其他的先不做。這種做法叫垂直切片（vertical slice），像切蛋糕一樣，切下來的每一片都有每一層，不是先吃完整層奶油。</p>
+<p>壞處也要先知道。一開始只做最薄的，之後要補，有些地方可能會重做。</p>
+<h2>結果</h2>
+<p>要改的規格寫成一頁，我看過同意之後，一個對話就把後端、畫面和測試都做完了。</p>
+<p>做完怎麼知道是對的？用的方法是<strong>先放進已知的答案</strong>：讓圍棋程式自己下一盤 200 手的棋，在第 41、90、151 手故意下壞棋，再拿去分析，看它找不找得到這三手。結果三手全中。</p>
+<p>個別的小測試，只能證明每一段沒錯。這種從頭跑到尾、有標準答案的測試，才看得出整條路有沒有接好。</p>
+<p>真的跑起來，也馬上看到討論時猜不到的事：分析 200 手要 311 秒。這個數字在規格裡討論再久都不會出現。</p>
+<h2>切薄，不是偷工</h2>
+<p>有幾個地方很容易省過頭：</p>
+<ul>
+<li><strong>品質規則不能順便放掉。</strong> 原本規定快速分析只能拿來挑候選，結論要用比較仔細的分析確認。為了簡單，很容易想說先全部用快速的。後來的做法是只對挑出來的三手做仔細分析，多花的時間很少，規則也不用改。</li>
+<li><strong>分清楚哪些真的用不到。</strong> 多人登入可以晚點做。但是取消之後要清理乾淨、程式不能重複啟動，這些一個人用也會遇到，要留著。</li>
+<li><strong>流程縮小，不是跳過。</strong> AI 一度提議先寫程式、文件之後再補。但是這個專案自己的規定就是先核准再動手，所以改成把文件縮到一頁。快的關鍵是文件變短，不是沒有文件。</li>
+</ul>
+<h2>「先不做」要寫什麼時候做</h2>
+<p>「這個先不做」說出口很容易，過幾個月就可能變成忘記做。</p>
+<p>所以每一項延後的，都寫一個觸發條件：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>先不做</th>
+<th>什麼時候回來做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>訪客登入</td>
+<td>出現第一個不是我的使用者</td>
+</tr>
+<tr>
+<td>資料保存期限</td>
+<td>要放到雲端之前</td>
+</tr>
+</tbody>
+</table></div>
+<p>條件出現了就回來處理，沒出現就不用一直掛在心上。</p>
+<h2>還沒證明的事</h2>
+<p>故意放進去的是很明顯的壞棋，找得到是應該的。挑出來的三手，對正在學棋的人是不是真的值得回頭看，還要用真實的棋譜試過才知道。</p>
+<p>不過現在至少有一個可以試的東西了。如果你的專案也討論了很久，要不要考慮先問自己：最小、但是能從頭走到尾的那一件事，是什麼？</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/engineering/%E5%9E%82%E7%9B%B4%E5%88%87%E7%89%87-%E5%85%88%E6%89%93%E9%80%9A%E4%B8%80%E6%A2%9D%E8%83%BD%E7%94%A8%E7%9A%84%E8%B7%AF.md">垂直切片：先打通一條能用的路</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85", "spa": false}'></script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>取消兩次，清理就斷在半路｜WhoTiger</title>
+<meta name="description" content="按了取消又馬上換頁，程式收到兩次取消，第二次剛好打斷了收尾的工作。用一段可以直接跑的 Python 說明原因，以及為什麼只加 shield 還不夠。">
+<link rel="canonical" href="https://www.whotiger.com/articles/asyncio-cancel-cleanup/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="取消兩次，清理就斷在半路｜WhoTiger">
+<meta property="og:description" content="按了取消又馬上換頁，程式收到兩次取消，第二次剛好打斷了收尾的工作。用一段可以直接跑的 Python 說明原因，以及為什麼只加 shield 還不夠。">
+<meta property="og:url" content="https://www.whotiger.com/articles/asyncio-cancel-cleanup/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>取消兩次，清理就斷在半路</h1>
+<div class="meta">系統串接・2027-01-03</div>
+<div class="tags"><span>#python</span><span>#asyncio</span><span>#debugging</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>第二次取消，打斷了第一次取消後的清理。</li>
+<li><strong>後果：</strong>程式以為資源空了，外部程式卻不一定結束了。</li>
+<li><strong>修法：</strong>清理交給獨立的工作，被取消的人只負責等。</li>
+<li><strong>注意：</strong>只加 <code>shield</code> 不夠，它不會等清理做完。</li>
+</ul>
+</blockquote>
+<p>我有一個分析圍棋棋譜的專案，網頁送出請求後，後端會啟動一個外部的分析程式，要跑一陣子。使用者等不及，可以按取消。</p>
+<p>請 AI 檢查這段程式時，它指出一個問題：如果按了取消，緊接著又換頁，後端會收到<strong>兩次</strong>取消。第二次來的時候，第一次的清理可能還沒做完。</p>
+<h2>取消不是立刻停掉</h2>
+<p>這個後端用的是 Python 的 <code>asyncio</code>，它讓程式在等待的時候先去做別的事。</p>
+<p>在 <code>asyncio</code> 裡呼叫 <code>cancel()</code>，只是送出一個要求。被取消的工作，會在它等待的地方（寫著 <code>await</code> 的那一行）收到一個例外，然後有機會先收拾東西再結束。例如關掉外部程式，確認它真的停了。</p>
+<p>問題是，「等外部程式停下來」本身也是一個等待。這時候再來一次取消，就會打在清理的半路上。</p>
+<h2>用一小段程式看出差別</h2>
+<p>這段可以直接存檔執行。<code>cleanup</code> 假裝在等外部程式結束：</p>
+<pre><code class="language-python">import asyncio
+
+
+async def cleanup(log):
+    await asyncio.sleep(0.5)  # 假裝在等外部程式結束
+    log.append("外部程式結束了")
+
+
+async def finish(coro):
+    task = asyncio.create_task(coro)
+    cancelled = False
+    while not task.done():
+        try:
+            await asyncio.shield(task)
+        except asyncio.CancelledError:
+            cancelled = True  # 記下來，繼續等
+    task.result()
+    if cancelled:
+        raise asyncio.CancelledError
+
+
+async def worker(log, mode):
+    try:
+        await asyncio.sleep(10)  # 假裝在分析
+    except asyncio.CancelledError:
+        log.append("開始清理")
+        if mode == "直接清理":
+            await cleanup(log)
+        elif mode == "只加 shield":
+            await asyncio.shield(cleanup(log))
+        else:
+            await finish(cleanup(log))
+        raise
+
+
+async def main(mode):
+    log = []
+    task = asyncio.create_task(worker(log, mode))
+    for _ in range(2):  # 取消兩次
+        await asyncio.sleep(0.1)
+        task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+    log.append("釋放資源")
+    await asyncio.sleep(1)
+    print(mode, "：", " → ".join(log))
+
+
+for mode in ("直接清理", "只加 shield", "等到做完"):
+    asyncio.run(main(mode))
+</code></pre>
+<p>用 Python 3.12 跑出來的結果：</p>
+<pre><code class="language-text">直接清理 ： 開始清理 → 釋放資源
+只加 shield ： 開始清理 → 釋放資源 → 外部程式結束了
+等到做完 ： 開始清理 → 外部程式結束了 → 釋放資源
+</code></pre>
+<ul>
+<li><strong>直接清理</strong>：第二次取消把清理打斷了，「外部程式結束了」從頭到尾沒有出現。</li>
+<li><strong>只加 <code>shield</code></strong>：清理有做完，但是順序不對。資源先放掉了，外部程式才結束。</li>
+<li><strong>等到做完</strong>：順序才是對的。</li>
+</ul>
+<p><code>shield</code> 的作用是保護裡面的工作不被取消，但是<a href="https://docs.python.org/3/library/asyncio-task.html#shielding-from-cancellation" rel="noopener">外面等它的人還是會收到取消</a>，不會留下來等。所以要再加一個迴圈：收到取消就記下來，回頭繼續等，等清理真的結束，再把取消傳出去。</p>
+<h2>為什麼順序很重要</h2>
+<p>我的後端一次只讓一個分析進來，做完才放下一個。如果清理還沒做完就說「空了」，下一個分析會馬上進來，這時候舊的分析程式可能還在跑。</p>
+<p>而且這種錯很難碰到。兩次取消如果緊接著送出，中間沒有讓工作跑到，會合併成一次，清理反而正常。要剛好在「清理進行中」來第二次才會出事。</p>
+<p>所以不能只用手按按看。測試是故意讓外部程式卡在「正要結束」的那一刻，再送出第二次取消，才穩定重現，修好之後也用同一個測試確認。</p>
+<h2>修的時候還改了兩個地方</h2>
+<ul>
+<li><strong>不要先把紀錄清掉。</strong> 原本一開始清理，就把「正在跑的是哪個程式」設成空的。一旦半路斷掉，連要去關誰都不知道。改成確認結束之後才清掉。</li>
+<li><strong>重複取消要無害。</strong> 已經在取消中的工作，再收到一次，就只等結果，不再送第二次。</li>
+</ul>
+<p>還有一件要留意的事：上面的迴圈會一直等到清理結束。如果清理本身可能卡住，裡面要有時間上限，例如等 3 秒還沒停就強制結束，不然換成整個程式卡在那裡。</p>
+<p>我從這次學到的是，收尾的工作也會被打斷。看到「取消」這兩個字，可能要多想一步：如果有人連按兩次呢？</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/python/asyncio-%E5%8F%96%E6%B6%88-%E9%87%8D%E8%A4%87-cancel-%E6%9C%83%E6%89%93%E6%96%B7%E6%B8%85%E7%90%86%E6%B5%81%E7%A8%8B.md">asyncio 取消：重複 cancel 會打斷清理流程</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85", "spa": false}'></script>
+</body>
+</html>

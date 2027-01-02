@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>兩個專案很像，該不該合併｜WhoTiger</title>
+<meta name="description" content="兩個專案都和 Claude、Codex 一起工作有關，我問 AI 能不能乾脆放在一起。問下來才知道，主題像不像不是重點，要看誰看得到、能推到哪裡、搬了會不會失效。">
+<link rel="canonical" href="https://www.whotiger.com/articles/merge-two-repos/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="兩個專案很像，該不該合併｜WhoTiger">
+<meta property="og:description" content="兩個專案都和 Claude、Codex 一起工作有關，我問 AI 能不能乾脆放在一起。問下來才知道，主題像不像不是重點，要看誰看得到、能推到哪裡、搬了會不會失效。">
+<meta property="og:url" content="https://www.whotiger.com/articles/merge-two-repos/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>兩個專案很像，該不該合併</h1>
+<div class="meta">AI 自動化・2027-01-03</div>
+<div class="tags"><span>#git</span><span>#claude-code</span><span>#codex</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>不是看主題：</strong>內容很像，不是合併的理由。</li>
+<li><strong>先問：</strong>放在一起後，AI 會不會讀到不該讀的？</li>
+<li><strong>再問：</strong>能推到哪裡、搬位置會不會讓東西失效？</li>
+<li><strong>有關聯：</strong>互相放連結就好，不一定要住在一起。</li>
+</ul>
+</blockquote>
+<p>我有兩個專案，一個在研究不同的 AI 怎麼分工，另一個是讓 Claude 去叫 Codex 做事的工具。都在同一台電腦，也都和「AI 一起工作」有關，我就問 AI：這兩個能不能合併成一個？</p>
+<p>它看完兩邊的文件，建議不要。理由都和「內容像不像」無關。</p>
+<h2>一個資料夾，其實管了四件事</h2>
+<p>專案資料夾看起來只是放檔案的地方。但是一個 git 專案的範圍，同時也決定了這些：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>管的事</th>
+<th>要問的問題</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>誰看得到</td>
+<td>在這裡工作的 AI，會不會讀到不該讀的？</td>
+</tr>
+<tr>
+<td>能推到哪裡</td>
+<td>兩邊都可以上傳到 GitHub 嗎？</td>
+</tr>
+<tr>
+<td>位置有沒有意義</td>
+<td>有沒有東西是靠路徑認檔案的？</td>
+</tr>
+<tr>
+<td>一起前進嗎</td>
+<td>常常要同時改兩邊嗎？</td>
+</tr>
+</tbody>
+</table></div>
+<p>只要有一件不一樣，合併之後就只剩兩條路：全部照比較嚴的那邊，或是把比較嚴的那邊放寬。通常都不太好。</p>
+<h2>最關鍵的是 AI 會看到什麼</h2>
+<p>那個研究專案裡，放著實驗的標準答案。受測的 AI 如果先看過答案，結果就不能用了，而且沒辦法補救。</p>
+<p>人在資料夾裡工作，不會每個檔案都打開來看。但是 AI 常常會先把整個資料夾掃過一遍，了解情況。</p>
+<p>那跟它說「這個資料夾不要看」行不行？這只是叮嚀，不是擋住。我另外那個工具用的「唯讀」模式也幫不上忙，它<a href="../../articles/claude-codex-readonly-sandbox/" rel="noopener">擋的是修改</a>，讀取還是可以。</p>
+<p>所以真的不能被看到的東西，標準答案、私人資料、金鑰，最直接的做法就是不要放在同一個資料夾裡。</p>
+<h2>另外兩件也對不起來</h2>
+<p><strong>能推到哪裡。</strong> 研究專案規定完全不上傳，工具那邊以後可能會備份到 GitHub。git 上傳的時候是整個專案的紀錄一起走，沒辦法指定「這個子資料夾不准上傳」。放在一起，哪天一推就全部出去了。</p>
+<p><strong>位置有沒有意義。</strong> 那個工具的腳本每次改版，我都要確認過才能用，認的是檔案的位置加上內容指紋。合併的時候，通常會把其中一邊搬進子資料夾，路徑變了，核對的程式就要改，也要重新確認一輪。</p>
+<p>第四件事也一樣，兩邊卡住的問題完全無關，合在一起並不會讓任何一邊變快。</p>
+<h2>照這個順序問</h2>
+<ol>
+<li>有沒有一邊放著不能讓 AI 或別人看到的資料？<strong>有，就分開。</strong></li>
+<li>兩邊能上傳的地方一樣嗎？<strong>不一樣，就分開。</strong></li>
+<li>有沒有東西靠路徑或指紋認檔案，搬了會失效？<strong>有，就分開。</strong></li>
+<li>兩邊是不是常常要同時改？<strong>是，才考慮合併。</strong></li>
+</ol>
+<p>前三題比較重要，因為出錯了很難收回。第四題只是方不方便。</p>
+<p>這個順序是那次討論整理出來的，不是什麼標準流程。如果是好幾個一起改、一起發布的程式，放在同一個專案反而方便。</p>
+<h2>有關聯，就放連結</h2>
+<p>這兩個專案當然有關係，工具那邊踩過的坑，研究的時候用得到。只是這種關係用連結就夠了：</p>
+<ul>
+<li>兩邊的進度紀錄互相連結。</li>
+<li>想一次看到兩邊，另外做一份總覽，專案不用動。</li>
+<li>真的要共用程式，就複製一份過去，記下是從哪個版本來的。</li>
+</ul>
+<h2>想合併，可能只是追蹤得很累</h2>
+<p>專案一多，每個都要記得做到哪裡，就會想「乾脆放一起」。但是這個問題，合併專案解決不了，需要的是一張看得到全部進度的表。</p>
+<p>目前兩個專案還是分開放，我也還沒有下最後的決定。至少現在知道，要合併之前該先問什麼。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/engineering/repo-%E8%A9%B2%E5%90%88%E4%BD%B5%E9%82%84%E6%98%AF%E5%88%86%E9%96%8B-%E9%9A%94%E9%9B%A2%E9%82%8A%E7%95%8C%E8%88%87%E6%A0%B8%E5%87%86%E9%8F%88.md">repo 該合併還是分開：隔離邊界與核准鏈</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85", "spa": false}'></script>
+</body>
+</html>

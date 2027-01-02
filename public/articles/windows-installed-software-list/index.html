@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自己裝過什麼軟體，怎麼記得住｜WhoTiger</title>
+<meta name="description" content="電腦裡有好幾種安裝工具，久了就忘記裝過什麼、為什麼裝。我改成留一份清單，只記電腦查不到的用途，再定期和電腦對帳。附盤點與查不認得軟體的指令。">
+<link rel="canonical" href="https://www.whotiger.com/articles/windows-installed-software-list/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="自己裝過什麼軟體，怎麼記得住｜WhoTiger">
+<meta property="og:description" content="電腦裡有好幾種安裝工具，久了就忘記裝過什麼、為什麼裝。我改成留一份清單，只記電腦查不到的用途，再定期和電腦對帳。附盤點與查不認得軟體的指令。">
+<meta property="og:url" content="https://www.whotiger.com/articles/windows-installed-software-list/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>自己裝過什麼軟體，怎麼記得住</h1>
+<div class="meta">Windows・2027-01-03</div>
+<div class="tags"><span>#windows</span><span>#winget</span><span>#scoop</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>清單記什麼：</strong>用途。版本和名稱電腦查得到，用途查不到。</li>
+<li><strong>怎麼不漏：</strong>定期對帳，找出「裝了沒記」和「記了不見」。</li>
+<li><strong>更新：</strong>工具本身、軟體清單、軟體，是三件不同的事。</li>
+<li><strong>原則：</strong>誰裝的，就用誰更新。</li>
+</ul>
+</blockquote>
+<p>有一次要裝四個安全掃描工具，我擔心的是：這樣一直裝下去，久了會忘記自己裝過什麼。</p>
+<p>我的電腦裡有 winget、Scoop、uv、npm，都可以用指令裝軟體，另外還有自己下載安裝檔裝的。每一種都只知道自己裝了什麼，沒有一個地方看得到全部。</p>
+<h2>清單只記電腦查不到的事</h2>
+<p>一開始想的是「裝的時候記下來」。但是哪天直接打了安裝指令，就漏掉了。</p>
+<p>所以改成兩件事一起做：</p>
+<ul>
+<li><strong>清單</strong>：記每個軟體的用途，為什麼裝它。</li>
+<li><strong>對帳</strong>：拿清單和電腦的實際情況比對，列出「裝了但是沒記」和「記了但是不見」的。</li>
+</ul>
+<p>我請 AI 寫了一支小程式來對帳。不寫程式也可以，先把各家的清單匯出來，就有一個起點：</p>
+<pre><code class="language-powershell">winget export --output winget.json --source winget --include-versions
+scoop export
+uv tool list
+npm ls -g --depth=0
+</code></pre>
+<p>沒有裝的工具，那一行跳過就好。</p>
+<p>對帳時有一個要注意的地方：某個工具查詢失敗，要記成「不知道」，不能當成軟體都不見了。</p>
+<h2>winget 匯出的，不是全部</h2>
+<p><code>winget export</code> 只會匯出它找得到來源的軟體。自己下載安裝檔裝的，它會在畫面上提醒一下，但是不會寫進檔案。偏偏這些就是最容易忘記的。</p>
+<p>要看全部，用這個：</p>
+<pre><code class="language-powershell">winget list --details
+</code></pre>
+<p>它會一筆一筆列出來，前面有「第幾筆／總共幾筆」，可以確認有沒有漏。本機識別碼是 <code>ARP\</code> 開頭的，就是用一般安裝檔裝的軟體。</p>
+<p>至於解壓縮就能用的免安裝版，沒有留下登記，這個方法找不到。</p>
+<h2>更新其實分三層</h2>
+<p>盤點時順便弄清楚一件事。我的 Scoop 清單停了大約八個月沒更新，這時候去裝軟體，裝到的會是八個月前的版本。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>要更新的</th>
+<th>winget</th>
+<th>Scoop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>工具本身</td>
+<td><code>winget upgrade --id Microsoft.AppInstaller --exact</code></td>
+<td><code>scoop update</code></td>
+</tr>
+<tr>
+<td>有哪些軟體、最新版是多少</td>
+<td>查詢時會自己更新</td>
+<td><code>scoop update</code></td>
+</tr>
+<tr>
+<td>裝好的軟體</td>
+<td><code>winget upgrade --id 軟體代號 --exact</code></td>
+<td><code>scoop update 軟體名稱</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>容易誤會的是 <code>scoop update</code>。它不會升級已經裝好的軟體，只是讓 Scoop 知道現在有哪些新版。更新完再用 <code>scoop status</code> 看哪些可以升級。</p>
+<p>另外，用 winget 裝的就用 winget 更新。如果換成 Scoop 再裝一次，電腦裡就會有兩份，<a href="../../articles/same-command-two-versions/" rel="noopener">打指令時不一定跑到哪一份</a>。</p>
+<h2>看到不認得的軟體</h2>
+<p>盤點的時候，很可能會看到想不起來的名字。先不要急著刪，可以用這兩個只讀不改的指令查：</p>
+<pre><code class="language-powershell"># 誰做的、什麼時候裝的、裝在哪裡
+$keys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+Get-ItemProperty $keys -ErrorAction SilentlyContinue |
+    Where-Object DisplayName -Match '軟體名稱' |
+    Format-List DisplayName, Publisher, InstallDate, InstallLocation
+
+# 有沒有在背景常駐
+Get-CimInstance Win32_Service |
+    Where-Object PathName -Match '軟體名稱' |
+    Format-List Name, State, StartMode, PathName
+</code></pre>
+<p>欄位是空白的很常見，不代表有問題。如果還是看不出來，再查執行檔是誰簽署的：</p>
+<pre><code class="language-powershell">Get-AuthenticodeSignature 'C:\完整路徑\程式.exe' | Format-List Status, SignerCertificate
+</code></pre>
+<p>沒有簽署也不等於惡意程式，這只是多一條線索。</p>
+<h2>現在做到哪裡</h2>
+<p>第一次對完帳，清單有一百多筆。軟體都列出來了，只是用途還有九十幾筆沒補，哈哈。</p>
+<p>所以如果要開始做，可能不用追求一次補完。新裝的當下就寫一句「為什麼裝」，舊的慢慢補，至少之後不會再增加新的謎。</p>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/powershell/Windows-%E5%A5%97%E4%BB%B6%E7%AE%A1%E7%90%86-scoop-winget-uv-%E7%9A%84%E6%9B%B4%E6%96%B0%E8%88%87%E7%9B%A4%E9%BB%9E.md">Windows 套件管理：scoop、winget、uv 的更新與盤點</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85", "spa": false}'></script>
+</body>
+</html>

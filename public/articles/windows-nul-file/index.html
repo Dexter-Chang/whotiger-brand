@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>刪不掉的 nul 檔案：明明看得到，系統卻說不存在｜WhoTiger</title>
+<meta name="description" content="資料夾裡多了一個叫 nul 的檔案，刪除時卻說找不到。原因是 Windows 把這個名字留給裝置用。記錄怎麼刪、它可能怎麼跑出來的，以及內建的舊版 PowerShell 會假裝刪掉。">
+<link rel="canonical" href="https://www.whotiger.com/articles/windows-nul-file/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="刪不掉的 nul 檔案：明明看得到，系統卻說不存在｜WhoTiger">
+<meta property="og:description" content="資料夾裡多了一個叫 nul 的檔案，刪除時卻說找不到。原因是 Windows 把這個名字留給裝置用。記錄怎麼刪、它可能怎麼跑出來的，以及內建的舊版 PowerShell 會假裝刪掉。">
+<meta property="og:url" content="https://www.whotiger.com/articles/windows-nul-file/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>刪不掉的 nul 檔案：明明看得到，系統卻說不存在</h1>
+<div class="meta">Windows・2027-01-03</div>
+<div class="tags"><span>#windows</span><span>#powershell</span><span>#debugging</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>問題：</strong>看得到 <code>nul</code> 這個檔案，刪除時卻說它不存在。</li>
+<li><strong>原因：</strong><code>nul</code> 是 Windows 保留給裝置的名字。</li>
+<li><strong>修法：</strong>在完整路徑前面加 <code>\\?\</code>，再刪除。</li>
+<li><strong>小心：</strong>內建的 PowerShell 5.1 不會報錯，但是檔案還在。</li>
+</ul>
+</blockquote>
+<p>整理專案資料夾的時候，最外層留著一個叫 <code>nul</code> 的檔案，大小是 0，看起來沒有用，我就請 AI 幫我刪掉。</p>
+<p>結果這種檔案不能用平常的方式刪。</p>
+<h2>看得到，卻說找不到</h2>
+<p>為了寫這篇，重新做了一個同名的檔案來試。列出資料夾內容，<code>nul</code> 就在那裡。但是執行刪除：</p>
+<pre><code class="language-powershell">Remove-Item .\nul
+</code></pre>
+<p>得到的是「找不到路徑，因為它不存在」。</p>
+<p>因為 <code>nul</code> 在 Windows 裡不是一般的名字，它代表一個「丟進去就消失」的裝置。指令看到這個名字，就以為你在說那個裝置，不會去找檔案。</p>
+<p>類似的名字還有 <code>con</code>、<code>prn</code>、<code>aux</code>、<code>com1</code>、<code>lpt1</code> 等等，<a href="https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file" rel="noopener">微軟的文件</a>有完整的清單。</p>
+<h2>怎麼刪</h2>
+<p>在完整路徑前面加上 <code>\\?\</code>，意思是請 Windows 不要解讀這串文字，直接交給檔案系統。這樣 <code>nul</code> 就只是一個普通的檔名。</p>
+<p>如果用的是 PowerShell 7，先看清楚再刪：</p>
+<pre><code class="language-powershell">Get-Item -LiteralPath '\\?\C:\temp\nul' -Force | Select-Object Length, LastWriteTime
+Remove-Item -LiteralPath '\\?\C:\temp\nul' -Force
+</code></pre>
+<p>把 <code>C:\temp</code> 換成檔案所在的資料夾。第一行會顯示大小和時間，確認不是有內容的檔案，再執行第二行。</p>
+<h2>舊版 PowerShell 會假裝刪掉</h2>
+<p>Windows 內建的是 5.1 版。用同樣的寫法試，沒有任何錯誤訊息，看起來成功了。再列一次資料夾，檔案還在。</p>
+<p>更容易誤會的是，用 <code>Test-Path</code> 去確認，它會回答 <code>False</code>，也就是「不存在」。因為它一開始就看不到這個檔案，不是真的刪掉了。</p>
+<p>所以 5.1 改用這一行，請命令提示字元的 <code>del</code> 來刪，7 版也能用：</p>
+<pre><code class="language-powershell">cmd /c 'del "\\?\C:\temp\nul"'
+</code></pre>
+<p>刪完之後，列一次資料夾確認：</p>
+<pre><code class="language-powershell">Get-ChildItem C:\temp -Force | Select-Object Name
+</code></pre>
+<p>有裝 Git 的話，在 Git Bash 裡直接 <code>rm nul</code> 也刪得掉。</p>
+<h2>它是怎麼跑出來的</h2>
+<p>我當時沒有追查那個檔案的來源，所以不能確定。不過有一種情況，在我的電腦上可以重現。</p>
+<p>在 Windows 的命令提示字元裡，指令後面加 <code>&gt; nul</code>，意思是「結果丟掉，不要顯示」。但是同樣的寫法拿到 Git Bash 裡，它不認得這個裝置，就真的建立了一個叫 <code>nul</code> 的檔案。</p>
+<p>Git Bash 裡要寫的是 <code>/dev/null</code>。</p>
+<p>像 Claude Code 在 Windows 上，也會用 Git Bash 執行指令。兩邊的寫法混在一起，就可能留下這種檔案。</p>
+<h2>放著不管會怎樣</h2>
+<p>它不會佔空間，但是會擋到別的事。在一個測試用的 git 專案裡放了 <code>nul</code>，執行 <code>git add .</code>，結果整個停下來：</p>
+<pre><code class="language-text">error: short read while indexing nul
+error: unable to index file 'nul'
+fatal: adding files failed
+</code></pre>
+<p>其他正常的檔案也跟著加不進去。如果看到這個訊息，可以先找找看有沒有 <code>nul</code>。</p>
+<h2>我學到的事</h2>
+<ul>
+<li><strong>沒有錯誤訊息，不代表做到了。</strong> 這次是列出資料夾才看出來檔案還在。</li>
+<li><strong>檢查的方法也可能看不到。</strong> <code>Test-Path</code> 說不存在，要再用另一種方式確認。</li>
+<li><strong>指令跨環境要留意。</strong> 同一行 <code>&gt; nul</code>，在兩種視窗裡是兩件事。</li>
+</ul>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/powershell/Windows-%E4%BF%9D%E7%95%99%E6%AA%94%E5%90%8D-nul-%E6%AA%94%E6%A1%88%E6%80%8E%E9%BA%BC%E5%88%AA%E9%99%A4.md">Windows 保留檔名：nul 檔案怎麼刪除</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85", "spa": false}'></script>
+</body>
+</html>

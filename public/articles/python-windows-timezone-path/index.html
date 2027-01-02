@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python 程式在 Windows 會遇到的兩個坑：時區和路徑｜WhoTiger</title>
+<meta name="description" content="同一份 Python 程式，換到 Windows 可能找不到台灣時區，也可能把好好的檔案說成多餘的。兩個都不是程式邏輯寫錯，記錄原因和比較穩的寫法。">
+<link rel="canonical" href="https://www.whotiger.com/articles/python-windows-timezone-path/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="WhoTiger">
+<meta property="og:title" content="Python 程式在 Windows 會遇到的兩個坑：時區和路徑｜WhoTiger">
+<meta property="og:description" content="同一份 Python 程式，換到 Windows 可能找不到台灣時區，也可能把好好的檔案說成多餘的。兩個都不是程式邏輯寫錯，記錄原因和比較穩的寫法。">
+<meta property="og:url" content="https://www.whotiger.com/articles/python-windows-timezone-path/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="wrap small">
+<div class="mast">
+<div><a class="name" href="../../index.html">WhoTiger</a>
+<div class="sub">小虎的 AI 與自動化學習手記</div></div>
+</div>
+<nav aria-label="主選單">
+<a href="../../index.html#feature">本期主題</a>
+<a href="../../articles/" aria-current="page">短文</a>
+<a href="../../index.html#latest">最新筆記</a>
+<a href="../../notes/">全部筆記</a>
+<a href="../../index.html#follow">追蹤</a>
+<a href="../../index.html#about">關於作者</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+<div class="post">
+<div class="crumb"><a href="../../index.html">首頁</a>・<a href="../../articles/">短文</a></div>
+<h1>Python 程式在 Windows 會遇到的兩個坑：時區和路徑</h1>
+<div class="meta">Windows・2027-01-03</div>
+<div class="tags"><span>#python</span><span>#windows</span><span>#debugging</span></div>
+<div class="body">
+<blockquote>
+<ul>
+<li><strong>時區：</strong>Windows 沒有 Python 要的時區資料，換個環境就可能出錯。</li>
+<li><strong>只用台灣時間：</strong>直接寫 UTC+8，不用裝任何東西。</li>
+<li><strong>路徑：</strong>Windows 用 <code>\</code>，清單裡寫 <code>/</code>，比對就會失敗。</li>
+<li><strong>修法：</strong>比對之前都用 <code>as_posix()</code> 轉成 <code>/</code>。</li>
+</ul>
+</blockquote>
+<p>這兩個坑有一個共同點：程式在某個地方跑得好好的，換個地方就不對。一個會直接報錯，另一個會給你錯的結果。</p>
+<h2>坑一：找不到台灣時區</h2>
+<p>Python 內建的 <code>zoneinfo</code> 可以用名稱指定時區：</p>
+<pre><code class="language-python">from zoneinfo import ZoneInfo
+
+ZoneInfo("Asia/Taipei")
+</code></pre>
+<p>在我電腦平常用的 Python 可以跑。但是新建一個乾淨的虛擬環境，同一行就變成：</p>
+<pre><code class="language-text">ZoneInfoNotFoundError: 'No time zone found with key Asia/Taipei'
+</code></pre>
+<p>原因是 <code>zoneinfo</code> 只負責讀，時區資料要另外有。Linux 通常系統裡就有，<a href="https://docs.python.org/3/library/zoneinfo.html" rel="noopener">Windows 沒有</a>，要靠一個叫 <code>tzdata</code> 的套件。我平常的環境能跑，只是剛好裡面已經有它。</p>
+<p><strong>只需要台灣時間的話</strong>，可以不用它。台灣現在沒有日光節約時間，固定加 8 小時就好：</p>
+<pre><code class="language-python">from datetime import datetime, timedelta, timezone
+
+TAIWAN = timezone(timedelta(hours=8))
+now = datetime.now(TAIWAN)
+</code></pre>
+<p><strong>需要處理其他國家的時間</strong>，特別是美國、歐洲這種會調整時鐘的，就在專案裡裝 <code>tzdata</code>，並且寫進套件清單，換電腦時才不會漏掉。</p>
+<h2>同一個原因，還有一個不報錯的版本</h2>
+<p>Git Bash 也沒有這份時區資料，但是它不會告訴你。實際跑出來是這樣，當時台灣時間是晚上 11 點 33 分：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>指令</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TZ=Asia/Taipei date +%H:%M</code></td>
+<td>15:33，其實是 UTC</td>
+</tr>
+<tr>
+<td><code>TZ=UTC-8 date +%H:%M</code></td>
+<td>23:33，正確</td>
+</tr>
+</tbody>
+</table></div>
+<p>它認不得 <code>Asia/Taipei</code>，就默默當成 UTC。</p>
+<p>AI 幫我寫工作日誌時就這樣錯過一次，凌晨 00:52 的紀錄寫成 16:52，後來和另一支程式的時間對不上才發現。</p>
+<p>第二種寫法的 <code>-8</code> 沒有寫錯。這個格式的正負號和平常相反，<code>UTC-8</code> 代表比 UTC 快 8 小時。</p>
+<h2>坑二：好好的檔案，被說成多餘的</h2>
+<p>有一次另一個 AI 交過來一包檔案，裡面附了一份清單，還有一支檢查程式，用來確認有沒有多出清單以外的檔案。</p>
+<p>清單裡的路徑長這樣：</p>
+<pre><code class="language-text">docs/a.md
+</code></pre>
+<p>程式在 Windows 上掃描到的，卻是這樣：</p>
+<pre><code class="language-text">docs\a.md
+</code></pre>
+<p>對人來說是同一個檔案，對程式來說是兩串不同的文字。結果子資料夾裡的 71 個檔案，全部會被當成多餘的。只有放在最外層的沒事，因為它們的路徑裡沒有斜線。</p>
+<p>修法是比對之前，把兩邊都轉成 <code>/</code>：</p>
+<pre><code class="language-python">from pathlib import Path
+
+root = Path("package")
+known = {"docs/a.md", "readme.md"}
+
+actual = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+extras = sorted(actual - known)
+</code></pre>
+<p><code>as_posix()</code> 不管在哪個系統，給的都是 <code>/</code>。寫清單的時候，也統一存成 <code>/</code>。</p>
+<h2>順便看到另一個問題</h2>
+<p>同一支檢查程式還有一個地方：它找到多餘的檔案，會印在畫面上，但是結束時回報的數字還是 0，也就是「成功」。</p>
+<p>如果是人在看，會注意到畫面上的字。如果是自動化流程，只看那個數字，就會當成沒事。</p>
+<p>所以檢查程式只要發現值得停下來的事，結束碼就不要是 0：</p>
+<pre><code class="language-python">raise SystemExit(1 if extras else 0)
+</code></pre>
+<p>那次我們沒有直接相信它的結果。AI 先讀程式碼，看出路徑的問題，再另外用別的方法重算每個檔案的指紋，80 個檔案全部相符，沒有多也沒有少。</p>
+<h2>寫完之後可以試的兩件事</h2>
+<ul>
+<li><strong>在乾淨的虛擬環境跑一次。</strong> 平常的環境裝了太多東西，缺什麼看不出來。</li>
+<li><strong>測試資料放一個子資料夾。</strong> 只放最外層的檔案，路徑的問題永遠不會出現。</li>
+</ul>
+
+</div>
+<p class="full">想看指令和細節，完整筆記在 GitHub：<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/python/Python-zoneinfo-%E5%9C%A8-Windows-%E8%A6%81%E9%9D%A0-tzdata.md">Python zoneinfo 在 Windows 要靠 tzdata</a>、<a href="https://github.com/Dexter-Chang/tiger-notes-public/blob/main/notes/python/Windows-%E8%B7%AF%E5%BE%91%E5%88%86%E9%9A%94%E7%AC%A6-%E7%94%A8-pathlib-%E6%AF%94%E5%B0%8D%E6%AA%94%E6%A1%88%E6%B8%85%E5%96%AE%E6%9C%83%E8%AA%A4%E5%88%A4.md">Windows 路徑分隔符：用 pathlib 比對檔案清單會誤判</a></p>
+<div class="source"><a href="../../articles/">看全部短文</a><span>想一起做事？<a href="https://dexter.whotiger.com/">與我合作</a></span></div>
+</div>
+</main>
+<footer>© 2026 WhoTiger・小虎 Dexter Chang</footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85", "spa": false}'></script>
+</body>
+</html>
