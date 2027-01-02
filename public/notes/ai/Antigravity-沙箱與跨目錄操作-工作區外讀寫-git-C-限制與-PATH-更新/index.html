@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
 <h1>Antigravity 沙箱與跨目錄操作：工作區外讀寫、git -C 限制與 PATH 更新</h1>
-<div class="meta">AI・建立 2026-12-01・更新 2026-12-23</div>
+<div class="meta">AI・建立 2026-12-01・更新 2026-12-29</div>
 <div class="tags"><span>#antigravity</span><span>#sandbox</span><span>#git</span><span>#powershell</span><span>#windows</span><span>#知識庫</span></div>
 <div class="summary">在 Antigravity 中，內建讀寫工具可操作工作區內外檔案；預設終端機沙箱在「跨工作區」時會擋下 <code>git -C &lt;外部路徑&gt;</code>，在「工作區就是知識庫」時可跑唯讀 git 與 <code>check_kb.py</code>，但建立 <code>.git/index.lock</code>（<code>git add</code>／<code>commit</code>）與連線本機服務仍需核准於沙箱外執行。</div>
 <div class="body">
@@ -194,6 +194,7 @@
 </ul>
 <h2>相關筆記</h2>
 <ul>
+<li>Antigravity 手機版：Remote Agents 與 Remote Control：手機版的雲端與遙控模式</li>
 <li><a href="../../../notes/security/%E5%AE%89%E5%85%A8%E6%8E%83%E6%8F%8F%E5%9B%9B%E5%B7%A5%E5%85%B7-%E5%AE%89%E8%A3%9D%E8%88%87%E7%AC%AC%E4%B8%80%E6%AC%A1%E4%BD%BF%E7%94%A8%E6%B3%A8%E6%84%8F/" rel="noopener">安全掃描四工具：安裝與第一次使用注意</a>：同日安裝 Semgrep、Gitleaks、OSV-Scanner、Trivy 的方式與 <code>PYTHONUTF8</code> 注意事項</li>
 <li><a href="../../../notes/security/UserScript-%E8%88%87%E6%93%B4%E5%85%85%E5%8A%9F%E8%83%BD%E9%9D%9C%E6%85%8B%E5%AF%A9%E6%9F%A5-MV3-%E6%B3%A8%E5%85%A5%E4%B8%96%E7%95%8C-%E4%BE%9B%E6%87%89%E9%8F%88%E8%88%87%E6%AC%8A%E9%99%90%E9%82%8A%E7%95%8C/" rel="noopener">UserScript 與擴充功能靜態審查：MV3 注入世界、供應鏈與權限邊界</a>：本次安全審查的技術發現與靜態檢核要點</li>
 <li><a href="../../../notes/ai/Skill-%E8%B7%A8-Harness-%E5%8F%AF%E6%94%9C%E8%88%87%E8%A9%95%E6%B8%AC-%E8%BC%89%E5%85%A5%E4%BD%8D%E7%BD%AE%E8%88%87%E5%9B%BA%E5%AE%9A%E9%A9%97%E6%94%B6/" rel="noopener">Skill 跨 Harness 可攜與評測：載入位置與固定驗收</a>：Antigravity 與 Codex 共用 <code>~/.agents/skills/</code> 與透過 <code>ConversationService</code> 取得對話標題的實測</li>
@@ -203,6 +204,7 @@
 <li>2026-12-01：建立（來源：Antigravity 對話（標題未公開））</li>
 <li>2026-12-01：補充預設沙箱執行 Gitleaks 與 Semgrep（<code>socketpair</code> 遭拒）之實測差異，並新增相關筆記連結</li>
 <li>2026-12-23：補充「工作區就是知識庫本身」時的預設沙箱實測（唯讀 git 與 <code>check_kb.py</code> 可過、<code>.git/index.lock</code> 寫入與本機 <code>ConversationService</code> 連線需沙箱外執行）（來源：Antigravity 對話（標題未公開））</li>
+<li>2026-12-29：加入相關筆記連結</li>
 </ul>
 
 </div>

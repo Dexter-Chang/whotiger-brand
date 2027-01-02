@@ -6,7 +6,7 @@ category: ai
 lang: zh
 notes:
   - notes/ai/AI-任務交接要保住的狀態-HSC-Bench-與四項資訊.md
-notes_checked: "c81c29c"
+notes_checked: "6e91cd3"
 tags:
   - ai
   - handoff

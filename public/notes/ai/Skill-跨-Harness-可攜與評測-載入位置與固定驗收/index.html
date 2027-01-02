@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
 <h1>Skill 跨 Harness 可攜與評測：載入位置與固定驗收</h1>
-<div class="meta">AI・建立 2026-11-28・更新 2026-12-23</div>
+<div class="meta">AI・建立 2026-11-28・更新 2027-01-02</div>
 <div class="tags"><span>#skill</span><span>#agent-skills</span><span>#codex</span><span>#claude-code</span><span>#antigravity</span><span>#junction</span><span>#hook</span><span>#評測</span><span>#可攜</span><span>#harness</span></div>
 <div class="summary"><code>SKILL.md</code> 的格式各家相同，但「去哪裡找 skill」「讀哪個指示檔」各家不同：Claude Code 讀 <code>.claude/skills/</code> 與 CLAUDE.md，Codex 讀 <code>.agents/skills/</code> 與 AGENTS.md。要判斷一份 skill 有沒有用，驗收方式要先固定，並記下實際載入了哪些 skill，否則看到的「進步」可能是評分方式造成的。</div>
 <div class="body">
@@ -64,15 +64,15 @@
 <td><a href="https://learn.chatgpt.com/docs/build-skills" rel="noopener">原始網址</a></td>
 </tr>
 <tr>
-<td>論文（預印本）</td>
-<td>SkillsBench 原始碼稽核與重析（arXiv:2611.33943，2026-11-25）</td>
-<td>2026-11-28 讀摘要</td>
+<td>論文（研討會工作坊已接受）</td>
+<td>SkillsBench 原始碼稽核與重析（arXiv:2611.33943，v1 2026-11-25、v3 2026-12-22）</td>
+<td>2026-11-28 讀摘要，2027-01-02 讀 v3 摘要</td>
 <td><a href="https://arxiv.org/abs/2611.33943" rel="noopener">原始網址</a>・<a href="https://github.com/rrrrr4788/skillsbench-lift-reanalysis" rel="noopener">資料與腳本</a></td>
 </tr>
 <tr>
-<td>論文（預印本）</td>
-<td>SkillBuffBench（arXiv:2611.22017，v2 2026-11-23）</td>
-<td>2026-11-28 讀摘要</td>
+<td>論文（預印本 preprint）</td>
+<td>SkillBuffBench（arXiv:2611.22017，v2 2026-11-23、v3 2026-12-20）</td>
+<td>2026-11-28 讀摘要，2027-01-02 讀 v3 摘要</td>
 <td><a href="https://arxiv.org/abs/2611.22017" rel="noopener">原始網址</a></td>
 </tr>
 <tr>
@@ -255,16 +255,17 @@
 <h3>規格裡的實驗欄位</h3>
 <p><code>allowed-tools</code>（列出 skill 可以先行核准使用的工具）在規格上標為<strong>實驗性</strong>，規格本身就寫各家實作的支援可能不同。流程不要依賴它，這和<a href="../../../notes/claude/%E8%B7%A8%E5%B9%B3%E5%8F%B0%E9%80%9A%E7%94%A8%E7%9A%84-Skill-%E5%AF%AB%E6%B3%95/" rel="noopener">跨平台通用的 Skill 寫法</a>「只有 Claude Code 認得的欄位不要依賴」是同一件事。</p>
 <h3>「skill 有用」可能是量錯了：SkillsBench 重析</h3>
-<p>一篇 11/25 的預印本重新分析 SkillsBench 公開的 7,554 次試驗，摘要寫到：</p>
+<p>一篇 11/25 公開的論文重新分析 SkillsBench 公開的 7,554 次試驗，當時的摘要寫到：</p>
 <ul>
 <li>有些題目的<strong>評分器</strong>（grader，判定答對與否的程式）本身會影響看起來由 skill 帶來的增益。</li>
 <li>某個 harness 在多數試驗裡<strong>額外載入了 48 個內建 skill</strong>（摘要沒點名是哪個），所以「有 skill」和「沒 skill」兩組其實不只差一份 skill。</li>
 <li>做多重比較校正後，沒有任何單一任務的退步達到統計顯著。</li>
 <li>一種「依不用 skill 時的分數決定要不要啟用 skill」的策略，在原紀錄裡看起來進步 2～3 個百分點，但把標籤打亂後還是有 4～7 個百分點，在留出試驗（held-out，沒拿來調整策略的資料）上也沒有顯著改善。</li>
 </ul>
+<p>2026-12-22 的 v3 註明已被 AGENT 2027（ICSE 的工作坊）接受，摘要的數字也更新了：試驗數改為 8,769 次；排除評分有問題的題目後，平均增益從 17.6 降到 15.3 個百分點，所以整體增益仍然成立；額外載入 48 個內建 skill 的是 OpenHands；上面那種策略改為進步 1.7～2.8 個百分點，打亂標籤後仍有 3.5～6.1 個百分點。</p>
 <p>意思是：<strong>評分方式和實際載入的東西沒固定，比出來的差距可能不是 skill 本身造成的。</strong></p>
 <h3>評測設計可以借用：SkillBuffBench</h3>
-<p>另一篇（v1 11/17、v2 11/23 只更新作者名單）把 skill 的使用方式分三種：<strong>不給 skill、給一份挑好的 skill、從已安裝的 skill 庫自動選用</strong>，再和「有沒有記憶」交叉，同一個模型放進四種 harness 都跑一遍。摘要寫明評測還在進行，<strong>成績還沒公布</strong>。目前能借用的是設計：把「找不到」「沒觸發」「觸發了但做不好」分開看。</p>
+<p>另一篇預印本（preprint，還沒經過同儕審查的論文；v1 11/17、v2 11/23 只更新作者名單）把 skill 的使用方式分三種：<strong>不給 skill、給一份挑好的 skill、從已安裝的 skill 庫自動選用</strong>，再和「有沒有記憶」交叉，同一個模型放進四種 harness 都跑一遍。v2 摘要寫明評測還在進行、成績還沒公布。2026-12-20 的 v3 有了<strong>第一批結果</strong>，只有一種題目（粉末 X 光繞射的晶格精修，3 個圖譜）、兩組模型配 harness：Codex 配 GPT-6 Astra 時，挑好的 skill 讓時間與 token 減少一半以上，分數則一個圖譜上升、一個下降；換成 Claude Code 配 Claude Fable 5.2，沒有重現這些差異。樣本還很少，目前能借用的仍是設計：把「找不到」「沒觸發」「觸發了但做不好」分開看。</p>
 <h3>三家的 hook 與指示檔：同一套規則怎麼讓每家都吃到（2026-11-29 查證＋實測）</h3>
 <p>在 〈個人 AI 專案〉 做「全平台通用」規則的提醒與關卡時，查了 Codex、Antigravity CLI 的官方 hook 文件，並在 Windows 實測：</p>
 <div class="scroll"><table>
@@ -431,7 +432,7 @@
 <ul>
 <li>「格式通用」不等於「放著就通用」：今天在 〈個人 AI 專案〉 做的 today-brief 放在 <code>.claude/skills/</code>，載入記憶寫在 CLAUDE.md，換到 Codex 兩個都找不到。可攜層要處理的第一件事就是這種載入位置的差異。</li>
 <li>對個人使用來說，不必照論文做「三種條件 × 多次重跑」；最有用的是<strong>固定驗收清單</strong>和<strong>記下實際載入了什麼</strong>，成本低，又擋得住「自己標準變鬆」的誤判。</li>
-<li>兩篇論文都是預印本，只讀了摘要；SkillBuffBench 還沒有成績，不能拿來說哪個 harness 比較好。</li>
+<li>兩篇論文都只讀了摘要；SkillBuffBench 是預印本（preprint），目前只有第一批結果，還不能拿來說哪個 harness 比較好。</li>
 <li>週報對 SkillsBench 的轉述有一處和摘要不同（寫成「依歷史成績決定是否啟用」），引用時以原文為準。</li>
 </ul>
 <h2>原文對照</h2>
@@ -441,7 +442,7 @@
 </blockquote>
 <blockquote>
 <p>"The evaluation is in progress: results will be added once the runs are complete."
-（SkillBuffBench 摘要）評測仍在進行，跑完才會補上結果。</p>
+（SkillBuffBench v2 摘要，v3 已改寫）評測仍在進行，跑完才會補上結果。</p>
 </blockquote>
 <h2>相關筆記</h2>
 <ul>
@@ -453,6 +454,7 @@
 </ul>
 <h2>更新紀錄</h2>
 <ul>
+<li>2027-01-02：更正兩篇論文的狀態：SkillsBench 重析已被工作坊接受並更新數字，SkillBuffBench 有了第一批結果；「預印本」補上英文與說明（來源：arXiv v3 摘要）</li>
 <li>2026-12-23：補 Antigravity 全域模組化規則（<code>~/.gemini/config/rules/*.md</code>）的四種 <code>trigger</code> 模式、容量預算與拆檔管理跨專案規則實測（來源：Antigravity Rules 官方文件、內建 <code>agy-customizations</code> 文件與 Antigravity 對話（標題未公開））</li>
 <li>2026-12-23：新增「個人層的共通位置」：Codex 與 Antigravity 都讀 <code>~/.agents/skills/</code>（來源：Codex Build skills、Antigravity Agent Skills 官方頁，加本機實測）</li>
 <li>2026-12-23：補 Codex 與 Antigravity 桌面 App 載入 <code>~/.agents/skills</code> 實測，以及在 Antigravity 用內建 <code>ConversationService/GetConversation</code> 取得目前對話標題與 ID 的做法（來源：Antigravity 對話（標題未公開））</li>

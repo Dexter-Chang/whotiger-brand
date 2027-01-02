@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#claude">Claude</a></div>
 <h1>Claude Code hook 結束碼與 Stop hook 實測</h1>
-<div class="meta">Claude・建立 2026-11-18・更新 2026-11-23</div>
+<div class="meta">Claude・建立 2026-11-18・更新 2027-01-02</div>
 <div class="tags"><span>#claude-code</span><span>#hook</span><span>#stop-hook</span><span>#exit-code</span><span>#知識庫</span></div>
 <div class="summary">hook 的結束碼有明確約定：exit 2 硬擋、exit 0 加 JSON 才能「詢問」、exit 1 只是非阻擋錯誤；Stop hook 在 Claude 收工時跑，exit 2 會把 Claude 退回去繼續做，要靠 <code>stop_hook_active</code> 防止無限迴圈。這份知識庫的 <code>stop_check_kb.py</code> 已實測有效。</div>
 <div class="body">
@@ -166,7 +166,7 @@
 <p>目標：確認 <code>~/.claude/settings.json</code> 登記的 <code>stop_check_kb.py</code> 真的在跑。</p>
 <ol>
 <li>唯讀確認 <code>settings.json</code> 的 <code>hooks.Stop</code> 已登記，指令路徑存在。</li>
-<li>用 <code>git add -N</code>（intent-to-add，只登記「打算新增」）加入一個壞連結、不在 index、缺 frontmatter 的暫存筆記。因為 <code>check_kb.py</code> 只看 <code>git ls-files</code>，<strong>未追蹤的檔案不會被檢查</strong>，這是第一次沒觸發的原因。</li>
+<li>用 <code>git add -N</code>（intent-to-add，只登記「打算新增」）加入一個壞連結、不在 index、缺 frontmatter 的暫存筆記。因為 <code>check_kb.py</code> 只看 <code>git ls-files</code>，<strong>未追蹤的檔案不會被檢查</strong>，這是第一次沒觸發的原因。（2027-01-02 起腳本已改，內容資料夾裡未追蹤的新檔也會檢查，不用再靠 <code>git add -N</code>。）</li>
 <li>結束一輪後收到 Stop hook 退回：訊息列出 3 個錯誤，並附「若不是你造成的就不要修、回報使用者」。</li>
 <li>還原（<code>git rm --cached</code> 加刪檔）後，<code>check_kb.py</code> 回到 0 錯誤；用 <code>{"stop_hook_active": true}</code> 餵給 hook 確認放行。</li>
 </ol>
@@ -186,6 +186,7 @@
 <ul>
 <li>2026-11-18：建立（來源：官方 Hooks 文件與本機實測）</li>
 <li>2026-11-23：增補 Stop 輸入欄位（<code>last_assistant_message</code> 等）、<code>additionalContext</code> 也會續行、連續上限遇工具呼叫歸零、Stop 不支援 matcher 與 <code>if</code>、prompt／agent 型 Stop hook，以及 hookify 做 Stop 規則的限制（來源：官方 <code>hooks.md</code> 原文、hookify 原始碼）；同日再補「多支 Stop hook 共用 <code>stop_hook_active</code>」與「Stop hook 會不會耗額度」（來源：本對話的設計討論）</li>
+<li>2027-01-02：更正 <code>check_kb.py</code> 不檢查未追蹤檔案的說明（來源：Claude Code 對話（標題未公開））</li>
 </ul>
 
 </div>

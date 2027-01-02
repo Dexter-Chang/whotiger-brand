@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#deploy">部署</a></div>
 <h1>Railway 部署：GitHub 自動部署、Dockerfile 與自訂網域</h1>
-<div class="meta">部署・建立 2026-12-09・更新 2026-12-26</div>
+<div class="meta">部署・建立 2026-12-09・更新 2027-01-01</div>
 <div class="tags"><span>#railway</span><span>#部署</span><span>#cloudflare</span><span>#dns</span><span>#https</span><span>#ci-cd</span></div>
 <div class="summary">Railway 連上 GitHub repo 後，push 就自動用根目錄的 Dockerfile 建置部署；自訂網域要在 DNS 加 CNAME＋TXT，等 Railway 簽發 Let's Encrypt 憑證（通常一小時內，最長 72 小時）才算完成。</div>
 <div class="body">
@@ -99,9 +99,15 @@
 <td>2026-12-25</td>
 <td><a href="https://docs.railway.com/config-as-code" rel="noopener">原始網址</a></td>
 </tr>
+<tr>
+<td>網頁（官方）</td>
+<td>Railway：Volumes、<a href="https://docs.railway.com/reference/app-sleeping" rel="noopener">Serverless</a>、<a href="https://railway.com/legal/acceptable-use" rel="noopener">使用規範</a></td>
+<td>2026-12-28</td>
+<td><a href="https://docs.railway.com/reference/volumes" rel="noopener">原始網址</a></td>
+</tr>
 </tbody>
 </table></div>
-<p>另有 2 段私人 AI 對話作為來源，未公開。</p>
+<p>另有 4 段私人 AI 對話作為來源，未公開。</p>
 <blockquote>
 <p>圖片出處：使用者自己的螢幕截圖（SSL Labs 檢測頁、Railway 後台）。</p>
 </blockquote>
@@ -207,6 +213,41 @@
 <li>放在其他位置時，設環境變數 <code>RAILWAY_DOCKERFILE_PATH</code> 指定路徑。</li>
 <li><strong>Generate Domain</strong> 會產生 <code>*.up.railway.app</code> 網址。程式只聽一個連接埠時，Railway 自動偵測並設成目標連接埠；聽多個連接埠時要自己選，之後也能改。</li>
 <li>本次 <code>personal-homepage</code> 的 Dockerfile 用 <code>${PORT}</code> 啟動，Railway 顯示目標連接埠 8080。</li>
+</ul>
+<h3>把原本只給本機用的程式放上 Railway</h3>
+<ul>
+<li><strong>要自己加登入：</strong> 查過方案、Volume、FastAPI、Serverless 與使用規範這幾頁，都沒看到替公開網址加密碼的功能（其他頁面沒查）。</li>
+<li><strong>來源檢查要用對外網址：</strong> Railway 在外層處理 HTTPS，再用 HTTP 轉給程式。程式若拿自己看到的 <code>http://</code> 去比對瀏覽器送的 <code>Origin: https://…</code>，自己的網頁也會被擋成 403。做法是把對外網址寫進設定；<code>RAILWAY_PUBLIC_DOMAIN</code> 可取得網域。</li>
+<li><strong>缺設定就不要啟動：</strong> 登入設定不完整時直接報錯，不要默默變成沒有登入的公開網站。</li>
+<li><strong>每人一組邀請碼：</strong> 只存雜湊值，刪掉一組只影響那個人，比共用密碼好管理。</li>
+<li><strong>SQLite 要掛 Volume 才適合長期保存：</strong> Free 0.5 GB、Hobby 5 GB；掛了 Volume 的服務不能開多個副本。</li>
+<li><strong>休眠後第一次開啟</strong> 可能較慢或出現 502，重新整理即可。</li>
+<li><strong>使用規範禁止經營代理或匿名服務</strong>，帶 Tor 功能的程式上雲端前先關掉。</li>
+</ul>
+<h3>掛 Volume 保存 SQLite（2027-01-01 實作）</h3>
+<p>容器的硬碟是暫時的，每次部署換一個新容器，寫在裡面的資料庫檔會消失。<strong>Volume</strong> 是另外掛上去、重新部署也保留的硬碟。</p>
+<pre><code class="language-text">/srv            程式（Dockerfile 的 WORKDIR，每次部署重新產生；自己電腦的專案裡沒有這個資料夾）
+/data           Volume 掛在這裡（重新部署保留）
+ └─ app.db
+</code></pre>
+<ol>
+<li>專案畫布按 <code>Ctrl+K</code>（官方寫 ⌘K）或按右鍵，建立 Volume，選要接的服務。</li>
+<li>掛載路徑（mount path）填 <code>/data</code>。不要掛在程式所在的資料夾，空硬碟會蓋住程式（補充）。</li>
+<li>服務的 Variables 加上資料庫位置。本次的程式讀 <code>APP_DB_PATH</code>，值是 <code>/data/app.db</code>（變數名稱由各程式自己決定）。</li>
+<li>部署後確認三件事：服務卡片下方有 Volume、Volume → Settings 的 Mount Path、變數值在掛載路徑裡面。只掛 Volume、沒改資料庫路徑，資料照樣會消失，而且程式不會報錯。</li>
+</ol>
+<p><strong>看用了多少、剩多少</strong>（2027-01-01 後台實際畫面）：</p>
+<ul>
+<li>Volume → <strong>Metrics</strong> 的 Volume Usage 是已用量，預設只看最近 15 分鐘。</li>
+<li>Volume → <strong>Settings</strong> 的 Volume Size 是上限；畫面寫明只按實際儲存的資料量收費。</li>
+<li>整個帳號的花費看首頁左側的 <strong>Usage</strong>。</li>
+</ul>
+<p><strong>限制</strong>（<a href="https://docs.railway.com/reference/volumes" rel="noopener">官方文件</a>，2027-01-01 查）：</p>
+<ul>
+<li>一個服務只能掛一個 Volume，不能開多個副本。</li>
+<li>有 Volume 的服務重新部署時會短暫停機。</li>
+<li>Volume 以 root 身分掛載；容器用非 root 使用者執行時，要在服務加 <code>RAILWAY_RUN_UID=0</code>。本次的 <code>python:3.12-slim</code> 沒改使用者，沒有加。</li>
+<li>換資料庫路徑時，原本容器裡的資料不會自動搬過來（補充）。</li>
 </ul>
 <h3>自訂網域：CNAME＋TXT</h3>
 <ol>
@@ -441,6 +482,16 @@ Check-DNS "dexter.whotiger.com" "CNAME"
 <td>根網域</td>
 <td>不含子網域的網域本身，例如 <code>whotiger.com</code>；DNS 介面常用 <code>@</code> 表示。</td>
 </tr>
+<tr>
+<td>Volume</td>
+<td>持久化硬碟</td>
+<td>重新部署也保留的硬碟，掛進容器的某個資料夾。</td>
+</tr>
+<tr>
+<td>mount path</td>
+<td>掛載路徑</td>
+<td>Volume 在容器裡出現的資料夾位置。</td>
+</tr>
 </tbody>
 </table></div>
 <h2>心得與注意事項</h2>
@@ -522,6 +573,8 @@ DNSSEC 啟用中就更換 NameServer，可能讓網域無法連線。（Cloudfla
 <li>2026-12-25：加入根網域轉址到 www 的做法（同一對話實測）</li>
 <li>2026-12-25：加入「沒有部署觸發器」的排查，補上 Git Bash 跑 <code>plan</code> 誤報的成因（Claude 對話實測）</li>
 <li>2026-12-26：加入「機器人 commit 需要人工核准」的症狀與處理（Claude 對話實測）</li>
+<li>2026-12-28：加入「把原本只給本機用的程式放上 Railway」：登入、來源檢查、Volume 與休眠（來源：Railway 官方文件、Claude 對話實作）</li>
+<li>2027-01-01：加入掛 Volume 保存 SQLite 的步驟、核對方式與用量查看（來源：Railway 官方文件、Claude 對話實作與後台畫面）</li>
 </ul>
 
 </div>

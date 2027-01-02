@@ -9,7 +9,7 @@ notes:
   - notes/ai/ChatGPT-Skills-上傳格式-從-Claude-skill-轉換.md
   - notes/ai/Gemini-技能-Gem-轉換與從-Claude-skill-上傳.md
   - notes/claude/跨平台通用的-Skill-寫法.md
-notes_checked: "b877ce2"
+notes_checked: "6e91cd3"
 tags:
   - skill
   - chatgpt

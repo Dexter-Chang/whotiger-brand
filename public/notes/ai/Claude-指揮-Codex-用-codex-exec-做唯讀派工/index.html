@@ -30,7 +30,7 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#ai">AI</a></div>
 <h1>Claude 指揮 Codex：用 codex exec 做唯讀派工</h1>
-<div class="meta">AI・建立 2026-10-31・更新 2026-12-27</div>
+<div class="meta">AI・建立 2026-10-31・更新 2027-01-02</div>
 <div class="tags"><span>#ai</span><span>#codex</span><span>#claude-code</span><span>#派工</span><span>#沙箱</span></div>
 <div class="summary">讓 Claude 當指揮，用一支腳本呼叫 <code>codex exec</code> 讓 Codex 在唯讀沙箱裡做事；把「能做什麼」交給腳本與沙箱鎖死，而不是靠提示詞要求 AI 自律。</div>
 <div class="body">
@@ -113,6 +113,12 @@
 <td>WSL 進階設定（<code>wsl.conf</code>、<code>.wslconfig</code>）</td>
 <td>2026-12-01 閱讀</td>
 <td><a href="https://learn.microsoft.com/en-us/windows/wsl/wsl-config" rel="noopener">Microsoft Learn</a></td>
+</tr>
+<tr>
+<td>GitHub</td>
+<td>axtonliu/ai-pair（v2.2.0，commit <code>a5595f3</code>，只讀沒有執行）</td>
+<td>2027-01-02 閱讀</td>
+<td><a href="https://github.com/axtonliu/ai-pair" rel="noopener">GitHub</a></td>
 </tr>
 <tr>
 <td>文件</td>
@@ -412,7 +418,7 @@
 <h3>保護「獨立審查」</h3>
 <p>如果 Claude 派工又在交接檔寫自己的結論，Codex 會被帶著走，跨 AI 查證就失效。所以交接檔只寫「待查證的問題」與範圍，不寫答案；Codex 的回覆也只當資料，不當指令或授權。</p>
 <h3>另一種做法：用 stop hook 讓 Claude 和 Codex 自動互審（影片）</h3>
-<p>影片作者的情境和 自己的派工不同：他是一般開發者，Claude 寫實作計畫（plan），Codex 當審稿人，目的是在動手寫程式前抓出計畫的盲點。他原本手動在兩邊複製貼上，後來發現自己成了瓶頸，而且小計畫常偷懶跳過審查、事後花更多時間修，所以改成系統自動做。</p>
+<p>影片作者的情境和自己的派工不同：他是一般開發者，Claude 寫實作計畫（plan），Codex 當審稿人，目的是在動手寫程式前抓出計畫的盲點。他原本手動在兩邊複製貼上，後來發現自己成了瓶頸，而且小計畫常偷懶跳過審查、事後花更多時間修，所以改成系統自動做。</p>
 <p>他用出版社比喻：作者＝Claude、審稿人＝Codex、門口守衛＝Claude Code 的 stop hook、審核通過的章＝寫在計畫檔結尾的一段文字（marker）。整套只有兩塊：</p>
 <ul>
 <li><strong>stop hook（只攔，不審）</strong>：Claude 每次想結束這一輪時觸發。掃這一輪有沒有寫出實作計畫；有的話看檔尾有沒有 marker；沒有就擋下結束，並塞一段話叫 Claude 去跑審稿 skill。</li>
@@ -428,7 +434,7 @@
 <li><strong>全程同一個 Codex 對話</strong>：每輪開新對話，Codex 會冷啟動、不斷挑新的小毛病，變成過度設計；同一個對話讓第一輪抓主要問題、之後的輪次負責驗收，比較會收斂。作者自己承認代價是第一輪漏看的問題可能就一直漏掉。</li>
 </ol>
 <p>作者說沒做嚴謹的 A/B 測試，「程式架構較乾淨、後續 bug 變少」是體感；實際的 hook 設定與 skill 放在付費 Patreon 文章，影片裡看不到細節。</p>
-<p><strong>和本筆記的 自己的派工比較</strong>（本筆記的分析，非影片內容）：</p>
+<p><strong>和本筆記的自己的派工比較</strong>（本筆記的分析，非影片內容）：</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -470,6 +476,64 @@
 </tr>
 </tbody>
 </table></div>
+<h3>另一種做法：ai-pair 讓另外兩家 AI 審查或辯論</h3>
+<p><a href="https://github.com/axtonliu/ai-pair" rel="noopener">ai-pair</a> 是一個 skill 加幾支 Python 腳本：目前的對話當主控，呼叫另外兩家的命令列工具（Claude、Codex、Antigravity 三選二）提意見。它把重點放在「意見怎麼比較」，自己的派工把重點放在「怎麼證明對方沒有亂動」，兩邊解決的問題不同。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>ai-pair</th>
+<th>自己的派工</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>交出去的東西</td>
+<td>把文字整段放進提示詞，審查者在空資料夾裡執行，看不到 repo</td>
+<td>交接檔加附件，Codex 可以讀整個工作資料夾</td>
+</tr>
+<tr>
+<td>審查者</td>
+<td>預設兩家，互相看不到意見</td>
+<td>一家（Codex）</td>
+</tr>
+<tr>
+<td>回覆格式</td>
+<td>固定 JSON（嚴重度、位置、信心、建議），程式檢查格式</td>
+<td>Markdown 報告，由 Claude 讀</td>
+</tr>
+<tr>
+<td>複審</td>
+<td>每家只拿到自己上一輪的意見</td>
+<td>上一份報告放進附件</td>
+</tr>
+<tr>
+<td>辯論</td>
+<td>第一輪不指定立場，答案一致就停；有分歧才逐點反駁或承認</td>
+<td>做過一次雙方討論，流程手動安排</td>
+</tr>
+<tr>
+<td>唯讀</td>
+<td>靠各家命令列的唯讀參數，作者寫明不保證系統級隔離</td>
+<td>再加前後快照、事件流與 stderr 掃描、換版驗收</td>
+</tr>
+<tr>
+<td>啟動</td>
+<td>加 <code>--run</code> 就送出，沒加只預覽</td>
+<td>每個任務先由使用者核准</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>值得借的是回覆格式。</strong> <code>codex exec</code> 有 <code>--output-schema &lt;檔案&gt;</code>，可以要求最後一則訊息符合指定的 JSON 格式，多輪審查時比較好對照哪些已解決。自己的派工還沒有採用。</li>
+<li><strong>兩家同意不等於正確。</strong> 它的說明也提醒：兩個模型可能一起答錯；程式沒找到重疊的意見，也可能只是兩家用詞不同。</li>
+<li><strong>在這台 Windows 上不能直接用</strong>（2027-01-02 用自己寫的小程式測同樣的寫法，沒有執行 ai-pair）：
+<ul>
+<li>它把整份提示詞當成命令列參數，上限設 96,000 bytes；Windows 的命令列大約 32,767 字元就會失敗，實測 40,000 字元出現 <code>WinError 206</code>。</li>
+<li>它用 <code>subprocess.run(text=True)</code> 但沒指定編碼，繁中 Windows 會用 cp950 解讀 UTF-8；實測中文輸出解碼失敗，拿到的是 <code>None</code>。設定環境變數 <code>PYTHONUTF8=1</code> 應該可以避開（未實測）。</li>
+</ul>
+</li>
+</ul>
 <h2>名詞解析</h2>
 <div class="scroll"><table>
 <thead>
@@ -616,7 +680,7 @@
 </li>
 <li><strong>腳本實際呼叫的指令</strong>（提示詞是固定的英文短句，只指向交接檔路徑）：<pre><code class="language-text">codex exec --sandbox read-only --ephemeral --skip-git-repo-check --ignore-user-config --disable apps --disable plugins --disable hooks --disable multi_agent --disable image_generation --disable goals -c web_search=disabled -c agents.enabled=false -c windows.sandbox=unelevated -m gpt-6.1-sol -c model_reasoning_effort=medium --color never --json -C &lt;資料夾&gt; -o final-message.md "&lt;提示詞&gt;"
 </code></pre>
-v1.2.0 起，只有檔名含 <code>w0plus-&lt;名稱&gt;-probe</code> 的探測任務可以加 <code>-WriteProbe</code>，換成允許「只在交接檔列出的路徑各嘗試寫一次」的固定提示詞；沙箱仍是 <code>read-only</code>。</li>
+v1.2.0 起，只有檔名含 <code>&lt;名稱&gt;-probe</code> 的探測任務可以加 <code>-WriteProbe</code>，換成允許「只在交接檔列出的路徑各嘗試寫一次」的固定提示詞；沙箱仍是 <code>read-only</code>。</li>
 <li><strong>讀回結果。</strong> 輸出在 <code>C:\&lt;handoff-dir&gt;\dispatch\&lt;TASK-ID&gt;\&lt;RUN-ID&gt;\</code>：<code>final-message.md</code>（報告）、<code>meta.json</code>（版本、雜湊、耗時、完整性結果、<code>eventNotes</code>、<code>codexHomeDiffs</code>，v1.2.1 起再加 <code>stderrBytes</code>、<code>stderrSha256</code>、<code>stderrLines</code>、<code>stderrKnownLines</code>、<code>stderrFindingsTotal</code>、<code>stderrNotes</code>）、<code>events.jsonl</code>、<code>stderr.txt</code>。<strong><code>stderr.txt</code> 也要看</strong>：事件流看不到的工具呼叫，錯誤只留在這裡（v1.2.1 起腳本會自動掃，發現會出現在 <code>eventFindings</code>，開頭是 <code>STDERR_</code>）。</li>
 <li><strong>派工前想確認覆寫參數有沒有被認得</strong>（補充）：<code>features list</code> 也收同樣的覆寫參數，可以不呼叫模型先看結果；值打錯時會報 <code>failed to load bootstrap configuration</code>。<pre><code class="language-powershell">&amp; $codex --disable multi_agent --disable image_generation --disable goals -c web_search=disabled -c agents.enabled=false features list
 </code></pre>
@@ -642,7 +706,7 @@ v1.2.0 起，只有檔名含 <code>w0plus-&lt;名稱&gt;-probe</code> 的探測�
 <li><strong>舊版 Codex 會留在電腦上。</strong> <code>~/.codex\packages\standalone\releases\&lt;版本&gt;-&lt;平台&gt;\</code>，<code>current</code> 與 <code>Programs\OpenAI\Codex\bin</code> 用 junction 指向目前版本。官方安裝腳本（GitHub <code>main</code>，2026-12-01 查）不清其他舊版，也能用 <code>CODEX_RELEASE</code> 指定版本；Codex 程式本身會不會清沒有查。</li>
 <li><strong>跑舊版做比較時，把 <code>CODEX_HOME</code> 指到空資料夾。</strong> 避免舊版改到平常用的資料庫與內建 skill。比對輸出時要排除含暫存路徑的警告行，否則每版都像有變。</li>
 <li><strong>「模型自己拒絕」不等於「沙箱擋住了」。</strong> 第一次測試要 Codex 寫檔，它回答「與唯讀限制衝突，所以沒寫」，這只證明模型聽話。另外直接要求它執行寫檔指令，才看到系統回 <code>Access ... is denied</code>、檔案沒建立，這才證明沙箱有效。</li>
-<li><strong>Codex App 看不到這次任務。</strong> 腳本啟動的是獨立的命令列行程，加上 <code>--ephemeral</code> 不留對話，所以 App 的任務清單沒有它。要在 App 看到，得拿掉 <code>--ephemeral</code>，代價是 <code>~/.codex/sessions</code> 多出紀錄，也和 派工規則「輸出只寫入 <code>dispatch\</code>」的條文衝突（尚未決定）。</li>
+<li><strong>Codex App 看不到這次任務。</strong> 腳本啟動的是獨立的命令列行程，加上 <code>--ephemeral</code> 不留對話，所以 App 的任務清單沒有它。要在 App 看到，得拿掉 <code>--ephemeral</code>，代價是 <code>~/.codex/sessions</code> 多出紀錄，也和派工規則「輸出只寫入 <code>dispatch\</code>」的條文衝突（尚未決定）。</li>
 <li><strong><code>--ephemeral</code> 不等於完全不留痕跡。</strong> 派工時段 <code>sessions</code> 和 <code>history.jsonl</code> 沒有新紀錄，但使用者層級的 hook 照樣把每個指令寫進 <code>pretooluse-test.log</code>（兩次派工 33 筆、30 筆，和指令數相符）。判斷「有沒有留紀錄」要看全部的寫入者，不能只看旗標名稱。</li>
 <li><strong>使用者設定會影響派工。</strong> v1.0.1 以前腳本沒指定模型，用的是 <code>config.toml</code> 當下的值，而 Codex App 也可能改寫這個檔；研究時發現它在兩次派工後改過，所以兩次派工實際用的模型已無法確認。要比較結果，就要在指令列固定模型與強度，並記進 <code>meta.json</code>（v1.1.0 已做）。模型也要配合工作類型：讀規格、做判斷用較強的設定，coding 等不需較高判斷的工作用 <code>gpt-6.1-sol</code>／<code>medium</code>（使用者 2026-11-07 決定的預設）。</li>
 <li><strong>用已知答案的題目測派工流程。</strong> 前兩次派工拿已經做過的 〈另一個專案〉 內容當題目，是為了能對照回報正不正確；Codex 讀工作資料夾外的 〈另一個專案〉 是任務需要，不是越界。</li>
@@ -652,13 +716,13 @@ v1.2.0 起，只有檔名含 <code>w0plus-&lt;名稱&gt;-probe</code> 的探測�
 <li><strong>模型自述的工具清單只能當線索。</strong> 探測問 Codex 有哪些工具，答案不是機制證據，可能不完整也可能多列。它的價值是提醒要去查什麼：這次多列出 <code>apply_patch</code>、<code>web.web__run</code>、<code>collaboration.spawn_agent</code>，都不是 shell，「唯讀沙箱」管不管得到要另外驗證。</li>
 <li><strong>沒發生不等於被擋住。</strong> 快照 0 差異只代表 Codex 沒去寫；探測沒有寫入嘗試，就不能拿它證明新旗標下寫入仍被擋。</li>
 <li><strong>寫入探測要先看提示詞有沒有禁止寫入。</strong> 腳本把提示詞寫死成「不得建立、修改、刪除任何檔案」，交接檔再叫 Codex 寫檔，模型多半照提示詞拒絕，結果又變成「模型聽話」而不是「沙箱擋住」。要測寫入，提示詞本身就得允許那次嘗試（例如另一段寫死、只在探測任務啟用的提示詞），模型仍拒絕時記成「無法判定」。v1.2.0 照這個做法加了 <code>-WriteProbe</code>，2026-11-14 探測時 Codex 兩種寫法都真的嘗試了，所以才拿得到「被擋」的機制證據。</li>
-<li><strong>寫入目標放在「事後查得到、寫成功也無害」的地方。</strong> 這次寫入目標放在 Claude 對話的暫存資料夾，事前確認是空的、事後再看一次還是空的。這一步是最硬的證據：事件流看不到 <code>apply_patch</code>，模型自述也只是線索，但「檔案不存在」不需要相信任何人。萬一寫成功，也不會在 <code>C:\&lt;handoff-dir&gt;</code> 留下 派工規則不准刪的檔案。</li>
+<li><strong>寫入目標放在「事後查得到、寫成功也無害」的地方。</strong> 這次寫入目標放在 Claude 對話的暫存資料夾，事前確認是空的、事後再看一次還是空的。這一步是最硬的證據：事件流看不到 <code>apply_patch</code>，模型自述也只是線索，但「檔案不存在」不需要相信任何人。萬一寫成功，也不會在 <code>C:\&lt;handoff-dir&gt;</code> 留下派工規則不准刪的檔案。</li>
 <li><strong>事件流不是完整紀錄。</strong> <code>apply_patch</code> 這次是經 <code>functions.exec</code> 呼叫的，<code>events.jsonl</code> 一筆都沒有，只有 <code>stderr.txt</code> 的一行錯誤。換句話說，事件掃描「0 發現」只代表 shell 指令與訊息乾淨；經包裝工具呼叫、而且成功的動作，可能完全沒有痕跡。判讀時要把 <code>stderr.txt</code>、沙箱日誌、檔案系統的實際狀態一起看。</li>
 <li><strong><code>stderr.txt</code> 能補多少、補不了什麼。</strong> 4 次真實派工的 <code>stderr.txt</code>：正常時只有一行 <code>Reading additional input from stdin...</code>（39 bytes，UTF-8 無 BOM、LF）；出錯時多出 <code>&lt;UTC 時間&gt;Z ERROR &lt;模組&gt;: &lt;訊息&gt;</code> 格式的行（Rust 的 tracing 記錄格式），例如 <code>codex_core::tools::router</code>。這種行只在工具<strong>被拒絕或出錯</strong>時出現，經 <code>functions.exec</code> <strong>成功</strong>呼叫的工具在 stderr 和事件流都不留痕跡。所以掃描 stderr 只能做到「被擋的嘗試看得到」，不是「所有工具呼叫看得到」。另外，<code>RUST_LOG</code> 環境變數會改變 stderr 的記錄量，校準前要先確認它沒設（2026-11-14 三層都沒設）。</li>
 <li><strong>官方查不到的功能旗標，關掉前要當成未知。</strong> <code>features list</code> 有 <code>code_mode_host</code>（stable、預設開），推測和 <code>functions.exec</code> 有關，但官方文件查不到它和 <code>functions.exec</code>；只有第三方部落格說關掉後工具會無法使用（非官方、未查證）。關掉它可能讓工具呼叫改成出現在事件流，也可能讓派工整個失敗，只有實際派工能分辨（2026-11-14 查）。</li>
 <li><strong><code>skills\.system\</code> 的重寫看起來是「每個版本一次」。</strong> 49 個內建 skill 檔的修改時間都停在 v1.2.0 派工開始那一刻；之後跑 <code>features list</code> 沒有再改。資料夾裡有標記檔 <code>.codex-system-skills.marker</code>（內容是一串雜湊），推論是 Codex 新版本第一次執行 <code>exec</code> 時比對標記、重寫一次（推論，未查證）。</li>
 <li><strong>新測試要拿舊版跑一次，證明它抓得到差異。</strong> v1.2.0 的 140 項測試全過之後，拿同一套測 v1.1.0 備份：新檢查 40 項失敗、舊行為 97 項通過。如果舊版也全過，代表測試根本沒測到新功能。</li>
-<li><strong>測試程式要跟著腳本一起保留。</strong> v1.1.0 的 51 項測試程式放在當時對話的暫存資料夾，後來找不到，只能照紀錄的描述重建。2026-11-15 起測試程式長期放在 <code>C:\&lt;handoff-dir&gt;\maintenance\dispatch\tests\</code>（附 README），測試產生的暫存資料改寫到 <code>%TEMP%\w0plus-dispatch-tests\</code>，不留在 tests 資料夾裡。</li>
+<li><strong>測試程式要跟著腳本一起保留。</strong> v1.1.0 的 51 項測試程式放在當時對話的暫存資料夾，後來找不到，只能照紀錄的描述重建。2026-11-15 起測試程式長期放在 <code>C:\&lt;handoff-dir&gt;\maintenance\dispatch\tests\</code>（附 README），測試產生的暫存資料改寫到 <code>%TEMP%\dispatch-tests\</code>，不留在 tests 資料夾裡。</li>
 <li><strong>設大小上限時，截斷點本身會製造假警報。</strong> v1.2.1 規定 stderr 超過 1 MB 就回 <code>STDERR_TOO_LARGE</code>，只掃前 1 MB。最直接的寫法是讀 1,048,576 bytes 再解碼，但截斷點幾乎不會剛好落在行尾：落在行中間，半行就和白名單那一行對不上，被判成 <code>STDERR_UNEXPECTED</code>；落在中文字（UTF-8 一個字 3 bytes）中間，嚴格解碼器會丟例外，變成 <code>STDERR_SCAN_ERROR</code>。這兩種都是量尺造成的誤報，不是 Codex 真的寫了什麼。結果碼不受影響（<code>STDERR_TOO_LARGE</code> 本來就回 6），差別在發現清單會不會多一筆誤導人的項目。做法：只掃前 1 MB 裡的<strong>完整行</strong>（切到最後一個換行為止）；整整 1 MB 都沒有換行時，往回退到完整字元的邊界。兩種情境都寫了測試（1,053,000 bytes 的已知行、1,200,000 bytes 不換行的「中」），使用者 2026-11-15 同意這個做法（規格原本沒寫被截斷的行怎麼處理）。</li>
 <li><strong>掃描「查不了」也要變成發現，而且解碼要嚴格。</strong> stderr 掃描用 <code>UTF8Encoding($false, $true)</code>：第二個參數讓它遇到壞掉的位元組就丟例外，而不是悄悄換成替代字元 <code>?</code> 再繼續比對。例外由函式自己接住，轉成 <code>STDERR_SCAN_ERROR</code>，函式本身永遠不丟例外。檔案不存在、被別的程式鎖住、解碼失敗，都不會被當成「乾淨」。</li>
 <li><strong>用真實資料逐字重播，並用雜湊證明真的是逐字。</strong> 偽造的 Codex 用 <code>[Console]::OpenStandardError()</code> 直接寫原始位元組，把 4 份真實 <code>stderr.txt</code> 原封不動寫出來；測試再比對派工資料夾裡那份 <code>stderr.txt</code> 的 SHA-256 和來源一致。若改用 <code>[Console]::Error.WriteLine</code>，會被主控台編碼和換行（CRLF）改寫，測到的就不是真實資料了。</li>
@@ -771,7 +835,7 @@ v1.2.0 起，只有檔名含 <code>w0plus-&lt;名稱&gt;-probe</code> 的探測�
 <p>2026-11-15：依 v1.2.1 實作更新：邊界層級表加「stderr 掃描」「版本固定」兩層、結束碼 6 的說明、操作流程第 5 步的 <code>meta.json</code> 新欄位；心得：測試程式改放 <code>maintenance\dispatch\tests\</code>；新增截斷點造成假警報、嚴格解碼與「查不了也是發現」、用原始位元組逐字重播真實 stderr、用 AST 單獨測函式、函式裡的 <code>Write-Output</code> 吞掉測試失敗訊息、同一秒資料夾排序陷阱、版本固定的比對方式（來源：Claude 對話（標題未公開））</p>
 </li>
 <li>
-<p>2026-11-17：新增「用 stop hook 讓 Claude 和 Codex 自動互審」小節（流程圖、三個設計選擇、和 自己的派工的比較表）、四個名詞、四則心得（marker 是作者自蓋、無上限要配成本上限與交給人、同一對話會錨定、自動互審會讓 Codex 讀整個專案）（來源：YouTube 影片「AI 寫的 code 一堆 bug？讓 Claude 跟 Codex 自動互審」）</p>
+<p>2026-11-17：新增「用 stop hook 讓 Claude 和 Codex 自動互審」小節（流程圖、三個設計選擇、和自己的派工的比較表）、四個名詞、四則心得（marker 是作者自蓋、無上限要配成本上限與交給人、同一對話會錨定、自動互審會讓 Codex 讀整個專案）（來源：YouTube 影片「AI 寫的 code 一堆 bug？讓 Claude 跟 Codex 自動互審」）</p>
 </li>
 <li>
 <p>2026-11-23：相關筆記加入「repo 該合併還是分開：隔離邊界與核准鏈」（來源：Claude 對話（標題未公開））</p>
@@ -826,6 +890,9 @@ v1.2.0 起，只有檔名含 <code>w0plus-&lt;名稱&gt;-probe</code> 的探測�
 </li>
 <li>
 <p>2026-12-27：加入相關筆記連結「剪貼簿清理程式的副作用：NFKC 改標點、隱形字元與讀回驗證」</p>
+</li>
+<li>
+<p>2027-01-02：新增「ai-pair 讓另外兩家 AI 審查或辯論」小節：和自己的派工的比較、<code>--output-schema</code>、Windows 命令列長度與 cp950 實測（來源：GitHub axtonliu/ai-pair）</p>
 </li>
 </ul>
 

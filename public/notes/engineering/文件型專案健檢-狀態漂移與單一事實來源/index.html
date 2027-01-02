@@ -30,13 +30,13 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#engineering">軟體工程</a></div>
 <h1>文件型專案健檢：狀態漂移與單一事實來源</h1>
-<div class="meta">軟體工程・建立 2026-11-17</div>
+<div class="meta">軟體工程・建立 2026-11-17・更新 2027-01-02</div>
 <div class="tags"><span>#文件</span><span>#單一事實來源</span><span>#專案健檢</span><span>#規則分層</span><span>#git</span></div>
 <div class="summary">以文件為主的專案，文件就是它的「狀態」；同一個狀態寫在多處、更新頻率又不同，就一定會互相矛盾。解法是每個事實只留一個出處，其他地方用連結指過去，並用機械檢查定期核對。</div>
 <div class="body">
 <h2>來源</h2>
 <p>另有 2 段私人 AI 對話作為來源，未公開。</p>
-<p>實例是對 <code>C:\Projects\&lt;project&gt;</code>（64 個檔案，幾乎全是 Markdown）做的唯讀掃描，完整報告在該專案的 該專案裡的掃描報告。</p>
+<p>實例是對 <code>C:\Projects\&lt;project&gt;</code>（64 個檔案，幾乎全是 Markdown）做的唯讀掃描，完整報告未公開。</p>
 <h2>核心觀念</h2>
 <h3>文件就是狀態</h3>
 <p>這類專案沒有程式在跑，新對話（或新的 AI）接手時靠讀文件知道「現在做到哪、下一步是什麼」。文件寫錯的後果，和程式讀到過期的設定檔一樣：照著錯的狀態往下做。</p>
@@ -169,6 +169,7 @@ git remote -v
 <li><strong>用 Python 寫入 Windows 路徑時的跳脫字元</strong>：這次又踩到一次，細節寫在 <a href="../../../notes/powershell/PowerShell-%E7%B7%A8%E7%A2%BC%E9%99%B7%E9%98%B1-%E7%84%A1-BOM-UTF-8-%E8%85%B3%E6%9C%AC%E8%AE%8A%E4%BA%82%E7%A2%BC/" rel="noopener">PowerShell 編碼陷阱</a> 的「用腳本改檔案時小心跳脫字元」。</li>
 <li>這份筆記來自 AI 對話；「單一事實來源」是常見的工程原則，其餘是這次掃描的實際觀察。</li>
 <li><strong>檢查腳本自己也會誤判，結果要抽樣複核</strong>：第一版腳本只看內文的 Markdown 連結，回報 6 份對話原文「沒有被引用」；實際上它們寫在紀錄 frontmatter 的 <code>transcript:</code> 欄位。寫進報告前用 <code>grep</code> 檔名複核才發現。腳本說「有問題」的每一類，至少抽一筆人工確認。</li>
+<li><strong>檔案存在，不等於 git 知道它</strong>：檢查腳本用 <code>git ls-files</code> 列檔案，只會列出已追蹤的。剛新建、還沒 <code>git add</code> 的筆記因此被報成壞連結，內容也沒被檢查到。改成再加 <code>git ls-files --others --exclude-standard</code>（未追蹤、但不含 <code>.gitignore</code> 排除的），並另外列出提醒，才不會忘了 add。</li>
 <li><strong>位元組數不是字數</strong>：Git Bash 的 <code>awk '{print length($0)}'</code> 在這台電腦上算的是位元組，中文一個字 3 個位元組。第一版報告把「1,586 位元組」寫成「1,586 個字元」，實際是 776 個字。要算字數用 Python 的 <code>len()</code>。</li>
 <li><strong>用 heredoc 把 Python 程式塞給終端機時，反斜線會被多吃一層</strong>：<code>C:\\temp\\…</code> 寫進檔案後變成 <code>C:\&lt;TAB&gt;emp…</code>（<code>\t</code> 被當成 Tab）。含 Windows 路徑的內容改用寫檔工具，或把腳本存成 <code>.py</code> 檔再執行。</li>
 <li><strong>多個對話同時寫同一個資料夾會互相蓋掉</strong>：整理期間另一個對話也在這個知識庫新增筆記，結果那份筆記沒進 <code>index.md</code>。大範圍整理共用檔案（目錄、進度總覽、名詞表）前，先停掉其他會寫入的對話；做不到就小批次修改、每批立刻 commit，最後再跑一次檢查。</li>
@@ -186,6 +187,7 @@ git remote -v
 <ul>
 <li>2026-11-17：建立（來源：Claude Code 對話（標題未公開），對 〈學習專案〉 的全專案掃描）</li>
 <li>2026-11-17：加入「把健檢做成固定的檢查腳本」與五條踩坑心得（來源：Claude Code 對話（標題未公開），對我的知識庫的掃描）</li>
+<li>2027-01-02：加入「檔案存在，不等於 git 知道它」（來源：Claude Code 對話（標題未公開））</li>
 </ul>
 
 </div>

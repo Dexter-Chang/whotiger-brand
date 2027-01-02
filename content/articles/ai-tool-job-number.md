@@ -8,7 +8,7 @@ notes:
   - notes/mcp/MCP-長時間工作設計-背景工作與-check_job.md
   - notes/mcp/local-mcp-toolbox-本機-MCP-工具箱實作紀錄.md
   - notes/mcp/Tool-與-Skill-的分工.md
-notes_checked: "800c910"
+notes_checked: "6e91cd3"
 tags:
   - mcp
   - automation
