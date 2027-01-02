@@ -51,7 +51,7 @@ foreach ($v in '1.0', '1.1', '1.2', '1.3') {
 
 連線是兩邊的事。Windows 內建的 curl，用的是 Windows 自己的加密元件。如果這台電腦本身就停用了 TLS 1.0，那不管連到哪裡都會失敗，和網站有沒有關沒有關係。
 
-微軟也[說明過](https://learn.microsoft.com/en-us/windows/win32/secauthn/protocols-in-tls-ssl--schannel-ssp-)，新版的 Windows 會把 1.0 和 1.1 預設關掉。所以以後這種情況只會更多。
+微軟也[說明過](https://learn.microsoft.com/en-us/windows/win32/secauthn/protocols-in-tls-ssl--schannel-ssp-)，Windows 11 的測試版已經把 1.0 和 1.1 預設關掉，正式版目前還開著（2027 年 1 月查詢）。所以以後這種情況可能會更多。
 
 | 結果 | 可以說什麼 |
 |---|---|
