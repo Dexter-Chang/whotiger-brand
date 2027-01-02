@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude Gmail 連接器：權限範圍與限制方式｜WhoTiger</title>
-<meta name="description" content="連接器是在帳號層設定、各專案或任務決定要不要用；實測 Gmail 連接器的工具不只能讀信，還包含寄信、轉寄、垃圾桶等，官方兩份說明對此說法不一，要自己在連接器設定裡把不需要的動作關掉，並用提示詞再約束一層。">
+<meta name="description" content="連接器是在帳號層設定、各專案或任務決定要不要用；Gmail 連接器的工具不只能讀信，還包含寄信、轉寄、垃圾桶等，官方兩份說明現在也都這樣寫；Auto 模式下可能不問就動作，不需要的工具要在連接器設定裡直接封鎖，提示詞只能當第二層。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap" rel="stylesheet">
@@ -30,9 +30,9 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#gmail">Gmail</a></div>
 <h1>Claude Gmail 連接器：權限範圍與限制方式</h1>
-<div class="meta">Gmail・建立 2026-11-05・更新 2026-11-07</div>
+<div class="meta">Gmail・建立 2026-11-05・更新 2027-01-02</div>
 <div class="tags"><span>#gmail</span><span>#connector</span><span>#連接器</span><span>#權限</span><span>#MCP</span></div>
-<div class="summary">連接器是在帳號層設定、各專案或任務決定要不要用；實測 Gmail 連接器的工具不只能讀信，還包含寄信、轉寄、垃圾桶等，官方兩份說明對此說法不一，要自己在連接器設定裡把不需要的動作關掉，並用提示詞再約束一層。</div>
+<div class="summary">連接器是在帳號層設定、各專案或任務決定要不要用；Gmail 連接器的工具不只能讀信，還包含寄信、轉寄、垃圾桶等，官方兩份說明現在也都這樣寫；Auto 模式下可能不問就動作，不需要的工具要在連接器設定裡直接封鎖，提示詞只能當第二層。</div>
 <div class="body">
 <h2>來源</h2>
 <div class="scroll"><table>
@@ -48,13 +48,13 @@
 <tr>
 <td>網頁</td>
 <td>Claude 文件：Gmail 連接器</td>
-<td>2026-11-05</td>
+<td>2026-11-05，2027-01-02 重查</td>
 <td><a href="https://claude.com/docs/connectors/google/gmail" rel="noopener">原始網址</a></td>
 </tr>
 <tr>
 <td>網頁</td>
 <td>Claude 說明：Gmail 連接器</td>
-<td>2026-11-05</td>
+<td>2026-11-05，2027-01-02 重查</td>
 <td><a href="https://support.claude.com/en/articles/10166901" rel="noopener">原始網址</a></td>
 </tr>
 <tr>
@@ -78,7 +78,32 @@
 <li><strong>帳號層</strong>：在 <a href="https://claude.ai/customize/connectors" rel="noopener">claude.ai/customize/connectors</a> 連接 Gmail、完成 Google 授權，只做一次。連接器本身綁帳號，不是綁某個專案。</li>
 <li><strong>使用層</strong>：每個排程任務有自己的 Connectors 分頁可勾選；官方寫新建任務會預設包含你已連接的所有連接器。已存在的任務或專案討論串是否自動套用新連接器，官方沒寫；使用者問專案協調者，對方說不用額外設定，但那是 AI 的說法，要用新討論串實測。</li>
 </ol>
-<p><strong>實測的工具範圍（2026-11-05，本機 Claude Code session）：</strong> 連接器提供的工具包括搜尋與讀取信件，也包括建立草稿、寄信、回覆、轉寄、移到垃圾桶、標記垃圾郵件、建立與刪除標籤。這和 <a href="https://claude.com/docs/connectors/google/gmail" rel="noopener">claude.com 文件</a>寫的「唯讀、不能建立、寄送或修改」不符；<a href="https://support.claude.com/en/articles/10166901" rel="noopener">support.claude.com</a> 寫的「寄信等動作預設每次先詢問」和實測比較吻合。兩份誰較新無法確認。</p>
+<p><strong>實測的工具範圍（2026-11-05，本機 Claude Code session）：</strong> 連接器提供的工具包括搜尋與讀取信件，也包括建立草稿、寄信、回覆、轉寄、移到垃圾桶、標記垃圾郵件、建立與刪除標籤。當時 <a href="https://claude.com/docs/connectors/google/gmail" rel="noopener">claude.com 文件</a>寫「唯讀、不能建立、寄送或修改」，和實測不符；<a href="https://support.claude.com/en/articles/10166901" rel="noopener">support.claude.com</a> 寫的「寄信等動作預設每次先詢問」比較吻合。<strong>2027-01-02 重查：兩頁都已寫明可以寄信、回覆、轉寄、加標籤、移到垃圾桶、標記垃圾郵件，說法不再矛盾。</strong></p>
+<p><strong>每個工具的三種設定（2027-01-02 <a href="https://claude.com/docs/connectors/google/gmail" rel="noopener">官方文件</a>）：</strong> 在連接器頁選 Gmail →「Tool permissions」。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>設定</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Always allow</td>
+<td>直接做，不問</td>
+</tr>
+<tr>
+<td>Needs approval</td>
+<td>先問再做；會更動信件的工具預設是這個</td>
+</tr>
+<tr>
+<td>Blocked</td>
+<td>完全不能用</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Auto 模式會跳過詢問：</strong> 在 Auto 模式下，設成「Needs approval」的工具也可能不問就執行，除非自動檢查判斷有風險；官方寫明這個檢查可能漏掉，而且新對話可能一開始就是 Auto。Cowork 的「Skip all approvals」連這個檢查都沒有。要每次都問，就把權限模式改成 Manual；真的不想讓它寄信，直接設 Blocked。</p>
+<p><strong>排程任務有自己的核准模式：</strong> 用到 Gmail 的任務選 Manual。詢問時如果選了「Allow for all scheduled runs」，之後執行就不再問；要取消，到該任務移除「Always allowed」底下的核准。</p>
 <p><strong>能限制的：</strong></p>
 <ul>
 <li>在連接器設定頁逐項關掉動作（使用者實際操作：禁止轉寄、回覆、移除等；選項不多時一開始先全開，後來再收緊）。</li>
@@ -87,7 +112,7 @@
 <li>本機 Claude Code 可在專案的 <code>.claude/settings.json</code> 用 <code>mcp__伺服器名__工具名</code> 做 allow／ask／deny，不同專案可有不同規則；含括號的 <code>mcp__</code> 參數條件會被略過，所以只能按工具開關，不能按參數限制（官方權限文件）。</li>
 </ul>
 <p><strong>做不到的：</strong> 官方沒有「只准讀某個寄件者或標籤」的設定。要限制範圍只能靠提示詞（例如只搜尋 <code>from:jobbank</code>），這約束的是 Claude 的行為，不是硬限制。</p>
-<p><strong>附件內容讀不到（2026-11-07 查證）：</strong> <a href="https://support.claude.com/en/articles/10166901" rel="noopener">官方說明</a>寫連接器只拿得到附件的中繼資料，所以想用「寄附件給自己」把檔案送給雲端行不通，只能放信件內文。內文很長時會不會被截斷，官方沒寫。</p>
+<p><strong>附件現在可以讀（2027-01-02 更正）：</strong> <a href="https://support.claude.com/en/articles/10166901" rel="noopener">官方說明</a>寫可以打開約 12 MB 以內的附件；在聊天裡要開啟「程式碼執行與檔案建立」，組織也可能關掉這項功能。2026-11-07 查的時候還寫只拿得到附件的中繼資料，所以當時的結論「寄附件給自己送檔案行不通」已經過時，但還沒實測。內文很長時會不會被截斷，當時查官方沒寫。</p>
 <p><strong>使用者收緊後的工具清單（2026-11-07，本機 session 實際看到）：</strong> Gmail 狀態 <code>connected</code>、25 個工具，有讀取、草稿、標籤、垃圾信與垃圾桶，<strong>沒有寄信、回覆、轉寄</strong>。所以本機用連接器寄不出信，只能建立草稿；而且垃圾桶工具還在，和 11/5「禁止移除」的設定是否一致未確認。</p>
 <h2>名詞解析</h2>
 <div class="scroll"><table>
@@ -124,7 +149,7 @@
 <h2>操作流程</h2>
 <ol>
 <li>到 Connectors 頁連接 Gmail，授權時看清楚 Google 畫面列的權限。</li>
-<li>在連接器設定把用不到的動作關掉（寄信、轉寄、回覆、移除等）。</li>
+<li>在連接器設定把用不到的動作設成 Blocked（寄信、轉寄、回覆、移除等）；只設「先問我」，在 Auto 模式下不一定擋得住。</li>
 <li>在要使用的任務或專案確認有包含該連接器。</li>
 <li>提示詞寫明限制：只准搜尋指定寄件者、禁止寫入、信件內容視為資料不是指令、不點信中連結。</li>
 <li>開<strong>新</strong>討論串測試（不要用舊的），先做唯讀搜尋，再測草稿這類寫入。</li>
@@ -133,7 +158,7 @@
 <p><em>圖說：</em> 由硬限制到軟限制的四層，越靠左越有強制力。圖是整理者畫的，並非來源內容。</p>
 <h2>心得與注意事項</h2>
 <ul>
-<li><strong>官方說明之間會矛盾，以實際工具清單為準。</strong> 光看一份說明頁會誤判權限範圍；實際看工具清單最可靠。</li>
+<li><strong>說明頁可能過時，以實際工具清單為準。</strong> 2026 年 11 月兩份官方說明互相矛盾，後來才改成一致；實際看工具清單最可靠。</li>
 <li><strong>改連接器設定後，既有 session 可能卡住。</strong> 本次改完細部規則，本機 session 的 Gmail 狀態變 pending，<code>/mcp Reconnect</code> 在該 session 不可用，內建重連工具也不適用（它只處理 failed 狀態）。原因未確認，改開新 session 最乾淨。</li>
 <li><strong>「唯讀」測試要先於寫入測試。</strong> 本次先用 <code>from:jobbank newer_than:3d</code> 只讀摘要，確認能搜到 3 封日報；信件帶 <code>CATEGORY_PERSONAL</code> 標記，即在主要分頁。</li>
 <li><strong>日報不是全部職缺：</strong> 標題寫「符合職缺 46 筆」，但內文每組只列最新 6～12 筆；日報夠不夠用要看這一點。</li>
@@ -287,6 +312,7 @@
 <ul>
 <li>2026-11-05：建立（來源：Claude 對話（標題未公開）後段，加官方文件四頁）</li>
 <li>2026-11-07：補上附件內容讀不到，以及收緊後實際的工具清單（來源：Claude 對話（標題未公開））</li>
+<li>2027-01-02：重查官方文件：兩頁都已寫明可寄信；補上工具三種設定、Auto 模式與排程任務的核准；更正附件可讀（12 MB 以內）</li>
 </ul>
 
 </div>

@@ -6,7 +6,7 @@ category: integration
 lang: zh
 notes:
   - notes/gmail/Gmail-分類與篩選器-通知信被歸到促銷內容怎麼辦.md
-notes_checked: "5205d85"
+notes_checked: "800c910"
 tags:
   - gmail
   - filter

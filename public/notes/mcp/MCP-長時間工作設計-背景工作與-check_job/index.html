@@ -30,11 +30,35 @@
 <div class="post">
 <div class="crumb"><a href="../../../index.html">首頁</a>・<a href="../../../notes/">全部筆記</a>・<a href="../../../notes/#mcp">MCP</a></div>
 <h1>MCP 長時間工作設計：背景工作與 check_job</h1>
-<div class="meta">MCP・建立 2026-10-25</div>
+<div class="meta">MCP・建立 2026-10-25・更新 2027-01-02</div>
 <div class="tags"><span>#mcp</span><span>#背景工作</span><span>#佇列</span><span>#逾時</span></div>
 <div class="summary">耗時的工具不要讓呼叫者乾等：server 只當「總機」，工作交給獨立程式在背景跑，工具立刻回傳工作編號，再用 <code>check_job</code> 這個普通工具取回結果。</div>
 <div class="body">
 <h2>來源</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>名稱</th>
+<th>日期</th>
+<th>連結</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網頁</td>
+<td>Claude Code 文件：MCP</td>
+<td>2027-01-02</td>
+<td><a href="https://code.claude.com/docs/en/mcp" rel="noopener">原始網址</a></td>
+</tr>
+<tr>
+<td>網頁</td>
+<td>MCP 文件：Tasks 擴充</td>
+<td>2027-01-02</td>
+<td><a href="https://modelcontextprotocol.io/extensions/tasks/overview" rel="noopener">原始網址</a></td>
+</tr>
+</tbody>
+</table></div>
 <p>另有 1 段私人 AI 對話作為來源，未公開。</p>
 <h2>核心觀念</h2>
 <h3>多個工具放同一個 server，可能出什麼事</h3>
@@ -88,7 +112,43 @@
 </ol>
 <p><strong>為什麼一定要有 check_job：</strong> MCP 的工具呼叫是<strong>一問一答</strong>，這一輪結束後，server <strong>沒辦法主動</strong>把「做完了」塞回對話。結果只能靠下一次呼叫取回。</p>
 <p><strong>逾時不等於工作停了：</strong> 用戶端不等了，server 那邊可能還在跑。AI 以為失敗再送一次，就會重複下載或兩個工作搶寫同一個檔案。背景模式立刻拿到編號，AI 只要查進度，不會誤以為失敗而重送。</p>
-<p>新版 MCP 規格有把長時間工作標準化的實驗性功能，但各家用戶端支援程度不一；<strong>自己做一個 <code>check_job</code> 普通工具最保險</strong>，哪個用戶端都能用。</p>
+<p>MCP 現在有專門處理長時間工作的 Tasks 擴充，Claude Code 也會自己把久的呼叫移到背景（見下一節），但各家用戶端支援程度不一；要給不同 App 共用時，<strong>自己做一個 <code>check_job</code> 普通工具最保險</strong>。</p>
+<h3>Claude Code 現在會自己處理的部分（2027-01-02 查<a href="https://code.claude.com/docs/en/mcp" rel="noopener">官方文件</a>）</h3>
+<p><strong>自動移到背景：</strong> 主對話裡的 MCP 工具呼叫超過 2 分鐘，會自動變成背景工作，Claude 可以先做別的事，結束後拿到結果；用 <code>/tasks</code> 查看或停止。</p>
+<ul>
+<li>一般情況下，子代理（subagent）和非互動模式（<code>claude -p</code>）的呼叫不會移到背景。</li>
+<li>結束 session，這個背景工作就跟著結束。所以要跨對話查得到，還是要自己存狀態。</li>
+<li>門檻用 <code>CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS</code>（毫秒）調整。</li>
+</ul>
+<p><strong>MCP Tasks：</strong> 由 server 自己執行的長時間工作，server 接下後呼叫就先返回，Claude Code 再去查狀態，想法和 <code>check_job</code> 一樣。需要 Claude Code 2.1.304 以上，server 也要支援這個擴充。</p>
+<p><strong>逾時的預設值：</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>預設</th>
+<th>調整方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>整個呼叫的上限</td>
+<td>約 28 小時</td>
+<td>單一 server 的 <code>timeout</code>，或 <code>MCP_TOOL_TIMEOUT</code></td>
+</tr>
+<tr>
+<td>沒有回應也沒有進度</td>
+<td>stdio server 30 分鐘；HTTP、SSE、WebSocket 與 claude.ai 連接器 5 分鐘</td>
+<td><code>CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT</code></td>
+</tr>
+<tr>
+<td>遠端 server 開始回應每個請求</td>
+<td>60 秒</td>
+<td><code>MCP_TIMEOUT</code> 或該 server 的 <code>timeout</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>這些只適用 Claude Code；我的工具箱用 <code>check_job</code> 的做法不用改。</p>
 <h3>check_job 放在哪、狀態存在哪</h3>
 <ul>
 <li><code>check_job</code> 就放在同一個 MCP server 裡，用戶端不用安裝任何東西，連上時會自動拿到工具清單。</li>
@@ -182,6 +242,11 @@
 <td>Python 專案專用的獨立套件環境，不同專案的套件版本互不干擾。</td>
 </tr>
 <tr>
+<td>MCP Tasks</td>
+<td>MCP 長時間工作擴充</td>
+<td>讓 MCP server 自己執行長時間工作、用戶端再查狀態的標準擴充；用戶端和 server 都要支援。</td>
+</tr>
+<tr>
 <td>SQLite</td>
 <td>檔案型資料庫</td>
 <td>存在單一檔案裡的小型資料庫，不需要另外架資料庫伺服器。</td>
@@ -195,7 +260,7 @@
 <ul>
 <li>「同時處理多個請求」和「丟背景」是兩件不同的事：前者讓不同呼叫者互不阻擋，後者讓呼叫者本身也不用等。</li>
 <li>逾時後重送造成的重複工作，是最容易被忽略的坑。</li>
-<li>各用戶端逾時的確切秒數沒有官方數字可查，對話中說的「幾十秒」是保守估計。</li>
+<li>逾時長短依用戶端而定：Claude Code 有官方數字（見上面的表）；其他用戶端沒有查，對話中說的「幾十秒」是保守估計。</li>
 <li>把功能做成「普通工具」，比依賴較新的規格功能更能保證每個用戶端都能用。</li>
 </ul>
 <h2>相關筆記</h2>
@@ -205,6 +270,7 @@
 </ul>
 <h2>更新紀錄</h2>
 <ul>
+<li>2027-01-02：補上 Claude Code 自動移到背景、MCP Tasks 與逾時預設值；更正「逾時沒有官方數字可查」（來源：官方文件）</li>
 <li>2026-10-25：建立（來源：Claude 對話（標題未公開））</li>
 </ul>
 

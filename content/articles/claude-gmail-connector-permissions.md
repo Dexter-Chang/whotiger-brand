@@ -6,7 +6,7 @@ category: ai
 lang: zh
 notes:
   - notes/gmail/Claude-Gmail-連接器-權限範圍與限制方式.md
-notes_checked: "5205d85"
+notes_checked: "800c910"
 tags:
   - gmail
   - claude
