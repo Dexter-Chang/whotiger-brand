@@ -66,7 +66,7 @@ tags:
 - `category` 要在 `site.yaml` 的 `article_categories` 裡：`ai`、`integration`、`data`、`security`、`windows`。
 - `notes` 是這篇短文的來源筆記，文末會自動加上 GitHub 完整筆記的連結；`notes_checked` 是內容核對到的 tiger-notes-public commit（要加引號），重新核對後才更新。一篇筆記只能對應一篇短文。沒有來源筆記就兩個都不寫。
 - 發布後有實質修改時加 `updated: 日期`。
-- `site.yaml` 的 `notes_pages` 改成 `github` 時，網站只列短文，筆記舊網址變成轉址頁；目前是 `full`。預覽切換後的樣子：加 `--notes-pages github`；連草稿一起看：再加 `--drafts <草稿資料夾>`（都不能輸出到 `public`）。
+- `site.yaml` 的 `notes_pages` 目前是 `github`（2027-01-03 切換）：網站只列短文，筆記舊網址變成轉址頁，有短文的轉到短文，其他轉到 GitHub。改回 `full` 再重新產生，就會恢復每篇筆記的網頁。預覽另一種設定：加 `--notes-pages full`；連草稿一起看：再加 `--drafts <草稿資料夾>`（都不能輸出到 `public`）。
 - `draft: true` 不發布；確定要發布時刪掉這行。
 - 連到另一篇短文時寫 `[文字](另一篇代號.md)`，產生時會換成網址。
 - 短文可以放圖片，寫 `![圖片說明](assets/<資料夾>/<檔名>)`，指的是 tiger-notes-public 的 `assets/`（不是本 repo），產生時自動複製。只能用那裡已公開的圖片；路徑有空格或括號時要用 `<>` 包起來。圖片說明要寫清楚圖裡是什麼。找不到圖片時會停止。
@@ -108,7 +108,7 @@ npm ci --ignore-scripts --prefix tools/diagrams
 - Mermaid 區塊會在產生時畫成 SVG；顏色在 `static/style.css` 的 `.diagram`，深淺色共用。太寬的橫向圖會自動改成由上往下排，只影響網站。語法有錯的圖會保留原始碼，並印出「注意：」。升級 mermaid 後要重看幾頁，所有圖都可能變動。
 - 首頁開頭的順序是頭像與主張、「看起來／實際一測」對照（`site.yaml` 的 `checks`）、本期主題。整頁只有主張用 `h1`，本期主題用 `h2`。選單的「關於作者」連到開頭這一段，頁尾不再重複。
 - `checks` 的內容要和對應短文寫的一致，只有 AI 寫的東西才能寫成 AI 的問題；同一篇不要又放進 `picks`。
-- 首頁「最新筆記」依更新日期排列，「全部筆記」頁依建立日期排列。
+- 首頁「最新短文」依更新日期排列。`notes_pages` 是 `full` 時，這一區改列「最新筆記」，另有依建立日期排列的「全部筆記」頁。
 - 本期主題的配圖在 `build.py` 的 `FEATURE_ART`（依短文代號），沒有專屬圖的短文會用通用圖 `DEFAULT_ART`。
 - tiger-notes-public 新增分類資料夾時，到 `site.yaml` 的 `categories` 補顯示名稱（沒補會直接顯示資料夾名稱）。
 - 筆記 Markdown 開頭要有 `---` 欄位區塊，否則會略過；略過的檔案、壞掉的連結與圖片會在產生結束時印出「注意：」。

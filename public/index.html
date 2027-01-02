@@ -20,8 +20,7 @@
 <nav aria-label="主選單">
 <a href="#feature">本期主題</a>
 <a href="articles/">短文</a>
-<a href="#latest">最新筆記</a>
-<a href="notes/">全部筆記</a>
+<a href="#latest">最新短文</a>
 <a href="#follow">追蹤</a>
 <a href="#about">關於作者</a>
 </nav>
@@ -66,17 +65,17 @@
 </section>
 
 <section id="latest">
-<h2>最新筆記</h2>
-<p class="lead">邊學邊做時整理的筆記，最近新增或更新的排在前面。</p>
+<h2>最新短文</h2>
+<p class="lead">從筆記和實作裡整理出來的短文，最近新增或更新的排在前面。</p>
 <div class="grid">
-<article class="card" data-cat="powershell"><div class="m">PowerShell・更新 2027-01-03</div><h3><a href="notes/powershell/%E6%90%AC%E7%A7%BB%E5%B0%88%E6%A1%88%E8%B3%87%E6%96%99%E5%A4%BE-venv-git-worktree-%E8%88%87%E9%9B%9C%E6%B9%8A%E9%A9%97%E8%AD%89/">搬移專案資料夾：venv、git worktree 與雜湊驗證</a></h3><p>專案資料夾裡常藏著絕對路徑，搬之前先查誰引用它，搬的時候用改名，搬完用雜湊和 git 狀態證明內容沒變。</p></article>
-<article class="card" data-cat="powershell"><div class="m">PowerShell・更新 2027-01-03</div><h3><a href="notes/powershell/Windows-%E4%BF%9D%E7%95%99%E6%AA%94%E5%90%8D-nul-%E6%AA%94%E6%A1%88%E6%80%8E%E9%BA%BC%E5%88%AA%E9%99%A4/">Windows 保留檔名：nul 檔案怎麼刪除</a></h3><p>nul 是 Windows 保留給裝置的名稱，一般方式不好處理叫這個名字的檔案；在完整路徑前加 \\?\，PowerShell 7 就能檢查並刪除；內建的 5.1 要改用 cmd /c del。</p></article>
-<article class="card" data-cat="powershell"><div class="m">PowerShell・更新 2027-01-03</div><h3><a href="notes/powershell/PowerShell-%E5%A2%9E%E9%87%8F%E5%82%99%E4%BB%BD%E5%88%B0-NAS-%E9%9B%9C%E6%B9%8A%E6%AF%94%E5%B0%8D%E8%88%8A%E7%89%88%E4%BF%9D%E7%95%99%E8%88%87-UNC-%E8%B7%AF%E5%BE%91/">PowerShell 增量備份到 NAS：雜湊比對、舊版保留與 UNC 路徑</a></h3><p>小量的 JSON 資料不必每次打包整份 zip：用 SHA-256 比對只複製有變的檔，被改的舊版移到 history\&lt;時間&gt;\ 保留，目的地一律寫 UNC 路徑，連不到就停下來；再用工作排程每天自動跑，錯誤寫進本機 log。</p></article>
-<article class="card" data-cat="powershell"><div class="m">PowerShell・更新 2027-01-03</div><h3><a href="notes/powershell/%E5%90%8C%E4%B8%80%E5%80%8B%E6%8C%87%E4%BB%A4%E8%A3%9D%E4%BA%86%E5%A4%9A%E4%BB%BD-PATH-%E9%A0%86%E5%BA%8F%E8%88%87-fnm-%E6%9A%AB%E6%99%82%E8%B7%AF%E5%BE%91/">同一個指令裝了多份：PATH 順序與 fnm 暫時路徑</a></h3><p>同一個指令名稱（例如 codex）可能裝了好幾份；打指令時跑哪一份取決於 PATH 的順序，而且終端機、Claude、排程看到的 PATH 不一定一樣，所以自動化要用完整路徑並記錄版本。</p></article>
-<article class="card" data-cat="network"><div class="m">網路・更新 2027-01-02</div><h3><a href="notes/network/%E7%94%A8-Gmail-%E4%BB%A5%E8%87%AA%E5%B7%B1%E7%B6%B2%E5%9F%9F%E5%AF%84%E4%BF%A1-Resend-SMTP-%E8%88%87-Cloudflare-%E6%94%B6%E4%BF%A1/">用 Gmail 以自己網域寄信：Resend SMTP 與 Cloudflare 收信</a></h3><p>沒有付費信箱也能在 Gmail 用 you@example.com 收寄信：收信靠 Cloudflare Email Routing 轉寄，寄信靠 Resend 的 SMTP。</p></article>
-<article class="card" data-cat="browser"><div class="m">瀏覽器・更新 2027-01-02</div><h3><a href="notes/browser/Claude-in-Chrome-javascript_tool-%E9%9D%9E%E5%90%8C%E6%AD%A5%E7%B5%90%E6%9E%9C%E8%88%87%E7%A2%BA%E8%AA%8D%E8%AB%8B%E6%B1%82%E6%98%AF%E5%90%A6%E9%80%81%E5%87%BA/">Claude in Chrome 的 javascript_tool：非同步結果與確認請求是否送出</a></h3><p>在 javascripttool 裡把程式包成 (async () =&gt; {...})()，工具不會等它跑完、只回傳 {}，但裡面的請求照樣送出；要用最外層 await。想確認請求到底有沒有送出，看頁面的資源計時紀錄（Resource Timing）。</p></article>
+<article class="card" data-cat="security"><div class="m">安全把關・2027-01-03</div><h3><a href="articles/before-giving-data-to-ai/">資料丟給 AI 之前，先分三級</a></h3><p>把資料貼給 AI 只要一秒，貼出去就很難收回來。整理一個簡單的分法：綠燈直接用，黃燈先處理過，紅燈不送。也查了 ChatGPT、Claude、Gemini 的訓練設定在哪裡，還有分享連結刪掉之後會怎樣。</p></article>
+<article class="card" data-cat="security"><div class="m">安全把關・2027-01-03</div><h3><a href="articles/before-installing-browser-extension/">裝瀏覽器擴充功能之前，我會看哪裡</a></h3><p>想用一個小工具匯出 ChatGPT 對話，但是它看得到我所有的對話內容。安裝之前請 AI 把程式碼看過一遍，沒有找到惡意行為，卻發現真正要注意的是另外幾件事：自動更新、權限範圍，還有給 AI 用的連線功能。</p></article>
+<article class="card" data-cat="security"><div class="m">安全把關・2027-01-03</div><h3><a href="articles/check-old-tls-disabled/">舊版 TLS 關了沒？連不上不代表修好了</a></h3><p>想確認網站還有沒有開著舊版的 TLS，用 Windows 內建的 curl 就能測。但是連不上有兩種可能：網站關了，或是自己的電腦不支援。記錄怎麼測、怎麼用對照組分辨，還有工具評分的陷阱。</p></article>
+<article class="card" data-cat="windows"><div class="m">Windows・2027-01-03</div><h3><a href="articles/windows-installed-software-list/">自己裝過什麼軟體，怎麼記得住</a></h3><p>電腦裡有好幾種安裝工具，久了就忘記裝過什麼、為什麼裝。我改成留一份清單，只記電腦查不到的用途，再定期和電腦對帳。附盤點與查不認得軟體的指令。</p></article>
+<article class="card" data-cat="data"><div class="m">資料處理・2027-01-03</div><h3><a href="articles/test-rule-on-old-data/">改規則之前，先拿舊資料試算一次</a></h3><p>漏抓了一筆資料，直覺是多加一個關鍵字。拿過去收集的資料試算才發現，那個字會多抓到上百筆不相關的。記錄改比對規則的順序，以及怎麼用數字決定門檻。</p></article>
+<article class="card" data-cat="windows"><div class="m">Windows・2027-01-03</div><h3><a href="articles/move-project-folder/">搬專案資料夾，不是剪下貼上就好</a></h3><p>專案越積越多，想把舊的收進封存資料夾，才發現裡面常常記著原本的路徑，搬走就壞。記錄我搬 15 個資料夾之前查什麼、哪些東西會壞、怎麼確定內容沒少。</p></article>
 </div>
-<div class="links"><a href="notes/">看全部 114 篇筆記</a></div>
+<div class="links"><a href="articles/">看全部 64 篇短文</a></div>
 </section>
 
 <section id="picks">

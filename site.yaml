@@ -29,14 +29,14 @@ checks:
     result: 缺資料的那幾筆全被當成有效
     article: pandas-3-missing-values
 
-# 首頁「最新筆記」要列幾篇
+# 首頁「最新短文」（notes_pages 是 full 時為「最新筆記」）要列幾篇
 latest_count: 6
 
 # 筆記原始檔位置（文章頁底部「在 GitHub 看原始檔」用）
 notes_repo: https://github.com/Dexter-Chang/tiger-notes-public
 
 # 筆記頁：full 是每篇筆記都有網頁；github 是網站只列短文，筆記舊網址轉到短文或 GitHub
-notes_pages: full
+notes_pages: github
 
 # 本期主題：填一篇短文的代號，標題、摘要、分類會自動帶出
 feature: gas-gemini-form-classify   # 表單一送出就自動分類、寄確認信：用 Google Apps Script 串 Gemini

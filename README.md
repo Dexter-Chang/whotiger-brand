@@ -8,10 +8,9 @@
 
 ## 從這裡開始
 
-- 🌐 [www.whotiger.com](https://www.whotiger.com/)：本期主題、最新筆記與精選短文
+- 🌐 [www.whotiger.com](https://www.whotiger.com/)：本期主題、最新短文與精選短文
 - ✍️ [短文](https://www.whotiger.com/articles/)：從筆記和實作裡挑出來、重新寫過的文章
-- 📚 [全部筆記](https://www.whotiger.com/notes/)：可按分類瀏覽
-- 🗂️ [tiger-notes-public](https://github.com/Dexter-Chang/tiger-notes-public)：筆記的原始檔
+- 🗂️ [tiger-notes-public](https://github.com/Dexter-Chang/tiger-notes-public)：完整筆記，可按分類瀏覽
 
 ## 在別的地方找到我
 
