@@ -614,7 +614,7 @@ DIAGRAM_MARK = "@@whotiger-diagram-"
 # Cloudflare Web Analytics：代號會公開在網頁原始碼裡，不是密碼；兩個網站（www、dexter）共用
 # Caddyfile 的 CSP 只放行這支 script，換網址時兩邊要一起改
 ANALYTICS = ('<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" '
-             """data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85"}'></script>""")
+             """data-cf-beacon='{"token": "aa682f3245f547a0a55950604c930f85", "spa": false}'></script>""")
 
 
 def is_mermaid(tok):

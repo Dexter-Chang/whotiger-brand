@@ -92,7 +92,7 @@ npm ci --ignore-scripts --prefix tools/diagrams
 
 ## 流量統計與 CSP
 
-- 每頁都由 `build.py` 的 `ANALYTICS` 帶入 Cloudflare Web Analytics，新頁面不用另外設定；舊網址的轉址頁不放，避免重複計算。代號本來就公開在網頁上，不是密碼。
+- 每頁都由 `build.py` 的 `ANALYTICS` 帶入 Cloudflare Web Analytics，新頁面不用另外設定；舊網址的轉址頁不放，避免重複計算。`"spa": false` 也是為了這個：列表頁的分類按鈕會改網址，不關掉會多算一次瀏覽。代號本來就公開在網頁上，不是密碼。
 - `Caddyfile` 的 CSP 只放行自己網站的檔案、Google Fonts 和那一支統計 script。要用新的外部 script、圖片或嵌入內容時，得先改 CSP，否則瀏覽器會擋掉而且畫面上不會有錯誤訊息。
 - 不要在頁面裡直接寫 `<script>` 內容，會被 CSP 擋掉；放成 `static/` 的檔案再引用。
 
