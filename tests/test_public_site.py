@@ -2,14 +2,17 @@
 import json
 import re
 import unittest
+import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 BEACON = "https://static.cloudflareinsights.com/beacon.min.js"
 # 故意在這裡另寫一份，不從產生器讀：產生器改錯時才測得出來。真的要換設定時，兩邊一起改
 SETTINGS = {"token": "aa682f3245f547a0a55950604c930f85", "spa": False}
 PUBLIC = ROOT / "public"
+SITE_URL = "https://www.whotiger.com/"
 
 
 class _Scripts(HTMLParser):
@@ -60,6 +63,13 @@ class PublicSiteTest(unittest.TestCase):
                     continue
                 self.assertEqual(len(beacons), 1, "每頁要剛好一份流量統計：看 build.py 的 ANALYTICS，改完要重新產生 public/")
                 self.assertEqual(json.loads(beacons[0].get("data-cf-beacon") or "{}"), SETTINGS, "流量統計的設定不對")
+
+    def test_sitemap_lists_every_real_page_once(self) -> None:
+        root = ET.parse(PUBLIC / "sitemap.xml").getroot()
+        ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+        urls = [unquote(loc.text or "") for loc in root.iter(f"{ns}loc")]
+        expected = [SITE_URL + name.removesuffix("index.html") for name, page in self.pages.items() if not page.redirect]
+        self.assertCountEqual(urls, expected, "sitemap 要剛好列出全部正式頁面，不含轉址頁：請重新執行 build.py")
 
     def test_other_scripts_are_own_files(self) -> None:
         for name, page in self.pages.items():

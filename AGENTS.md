@@ -109,6 +109,7 @@ npm ci --ignore-scripts --prefix tools/diagrams
 - 首頁開頭的順序是頭像與主張、「看起來／實際一測」對照（`site.yaml` 的 `checks`）、本期主題。整頁只有主張用 `h1`，本期主題用 `h2`。選單的「關於作者」連到開頭這一段，頁尾不再重複。
 - `checks` 的內容要和對應短文寫的一致，只有 AI 寫的東西才能寫成 AI 的問題；同一篇不要又放進 `picks`。
 - 首頁「最新短文」依更新日期排列。`notes_pages` 是 `full` 時，這一區改列「最新筆記」，另有依建立日期排列的「全部筆記」頁。
+- `public/sitemap.xml` 由 `build.py` 自動產生，給搜尋引擎看：只列正式頁面、不列轉址頁，日期取自原稿的 `updated` 或 `date`。發新短文不用另外處理。
 - 本期主題的配圖在 `build.py` 的 `FEATURE_ART`（依短文代號），沒有專屬圖的短文會用通用圖 `DEFAULT_ART`。
 - tiger-notes-public 新增分類資料夾時，到 `site.yaml` 的 `categories` 補顯示名稱（沒補會直接顯示資料夾名稱）。
 - 筆記 Markdown 開頭要有 `---` 欄位區塊，否則會略過；略過的檔案、壞掉的連結與圖片會在產生結束時印出「注意：」。

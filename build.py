@@ -8,6 +8,7 @@
   public/notes/index.html                 全部筆記列表（可按分類切換）
   public/notes/<分類>/<檔名>/index.html    每篇筆記的文章頁
   public/assets/...                       筆記和短文用到的圖片
+  public/sitemap.xml                      給搜尋引擎的網址清單
 site.yaml 的 notes_pages 設成 github 時，網站只列短文：筆記不產生文章頁，舊網址改成轉址頁。
 
 用法：
@@ -564,6 +565,25 @@ class Site:
 </html>
 """)
 
+    def build_sitemap(self):
+        """給搜尋引擎的網址清單：只列正式頁面，轉址頁不列。日期取自原稿，不用建置時間。"""
+        base = self.cfg["site"]["url"].rstrip("/") + "/"
+        items = self.articles + (self.notes if self.show_notes else [])
+        latest = lambda docs: max((d["updated"] for d in docs), default="")
+        pages = [("", latest(items)), ("articles/", latest(self.articles))]
+        if self.show_notes:
+            pages.append(("notes/", latest(self.notes)))
+        pages += sorted((d["url"], d["updated"]) for d in items)
+        rows = []
+        for url, day in pages:
+            # 網址裡的中文要先編碼；日期格式不對就不寫，沒有日期也是合格的 sitemap
+            loc = esc(base + urllib.parse.quote(urllib.parse.unquote(url)))
+            mod = f"<lastmod>{day}</lastmod>" if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) else ""
+            rows.append(f"<url><loc>{loc}</loc>{mod}</url>")
+        self.write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
+                   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                   + "\n".join(rows) + "\n</urlset>\n")
+
     def write(self, url, text):
         path = os.path.join(self.out, *url.split("/"))
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -603,6 +623,7 @@ class Site:
             self.build_article(a)
         self.build_article_list()
         self.build_home()
+        self.build_sitemap()
         self.copy_images()
         print(f"完成：{len(self.notes)} 篇筆記、{len(self.articles)} 篇短文 → {self.out}")
         for p in self.problems:
